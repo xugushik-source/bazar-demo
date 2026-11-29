@@ -171,3 +171,6 @@ test('owner 26.11: tongue, chakapuli and kharcho are back (closures removed), th
  c=await call(e,'catalog?city='+cid);for(const k of forelReopen)assert.ok(c.products.some(p=>p.id===pid('forel_'+k)),k+' is back');
  for(const k of forelRemoved)assert.ok(!c.products.some(p=>p.id===pid('forel_'+k)),k+' is gone');assert.ok(await q(e.DB,'SELECT id FROM products WHERE id=?',pid('forel_lamb_ribs_shashlik')).first(),'closed, not deleted');
  assert.ok(!c.products.some(p=>p.id===pid('forel_pork_shashlik')),'another closure is untouched')}finally{e.DB.close()}});
+
+test('owner 29.11: a direct link opens a section — …/#restaurant',()=>{const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(app,/if\(chipGroups\.some\(\(\[g\]\)=>g===id\)\)\{filter=id;renderProducts\(\)/);assert.match(app,/\['restaurant',/)});
