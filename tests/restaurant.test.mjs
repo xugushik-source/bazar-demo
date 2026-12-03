@@ -190,3 +190,12 @@ test('owner 03.12: «Автотовары» — 605 goods of David (Avtandil) in
   const wiper=mine.find(p=>p.category==='ap_wipers');assert.equal(wiper.profile.mode,'REQUEST','wipers: size and price in WhatsApp');
   const {photoPath}=await import('../public/photos.js'),noPhoto=all.find(p=>!p.hasPhoto);assert.match(photoPath(noPhoto.art,noPhoto.section),/auto\/placeholder\.jpg/);
   const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(app,/\['auto',autoCategoryIds\]/);assert.equal(fs.readFileSync(new URL('../public/i18n.js',import.meta.url),'utf8').match(/group_auto:/g).length,3)}finally{e.DB.close()}});
+
+test('owner 04.12: auto goods show a short name — kind, brand, car; engines, years and part numbers go to «Подходит для» and search; migration equals the generator',async()=>{
+ const {autoShortSql,autoProducts,autoSql}=await import('../src/auto-parts.mjs');assert.ok(fs.readFileSync(new URL('../migrations/0136_auto_short_names.sql',import.meta.url),'utf8').endsWith(autoShortSql().join('\n')+'\n'));
+ const all=autoProducts(),filters=all.filter(p=>p.section==='ap_filters');
+ assert.ok(filters.every(p=>!/\bW[HYBPK]{1,2}\d{2,}|\d\.\d|TDI|CDI|--/.test(p.names.ru)),'no part numbers, engines or years on the card');assert.ok(filters.every(p=>p.names.ru.length<=90));
+ const passat=filters.find(p=>/Passat/.test(p.names.ru));assert.ok(passat.names.fit&&/WY|WH|WP|WB|\d/.test(passat.names.search),'the part number is still searchable');
+ const e=await env();try{for(const s of [...autoSql(),...autoShortSql()])e.DB.exec(s);const c=await call(e,'catalog?city='+cid),hay=p=>Object.values(p.names).join(' ').toLowerCase();
+  assert.ok(c.products.some(p=>hay(p).includes('wy111')),'search by part number');assert.ok(c.products.filter(p=>hay(p).includes('passat')).length>5)}finally{e.DB.close()}
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(app,/t\('autoFits'\)/)});
