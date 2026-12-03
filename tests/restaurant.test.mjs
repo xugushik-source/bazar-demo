@@ -190,3 +190,13 @@ test('owner 03.12: «Автотовары» — 605 goods of David (Avtandil) in
   const wiper=mine.find(p=>p.category==='ap_wipers');assert.equal(wiper.profile.mode,'REQUEST','wipers: size and price in WhatsApp');
   const {photoPath}=await import('../public/photos.js'),noPhoto=all.find(p=>!p.hasPhoto);assert.match(photoPath(noPhoto.art,noPhoto.section),/auto\/placeholder\.jpg/);
   const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(app,/\['auto',autoCategoryIds\]/);assert.equal(fs.readFileSync(new URL('../public/i18n.js',import.meta.url),'utf8').match(/group_auto:/g).length,3)}finally{e.DB.close()}});
+
+test('owner 04.12: Mado is switched off until the owner switches it on — no goods on the site, no order, no morning list; nothing is deleted',async()=>{const e=await env();try{
+ e.DB.exec("INSERT INTO vendors(id,city_id,names,active) VALUES('akhalkalaki-mado','akhalkalaki','{\"ru\":\"Мадо\",\"hy\":\"Մադո\",\"ka\":\"მადო\"}',1) ON CONFLICT(id) DO UPDATE SET active=1");
+ e.DB.exec("INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock,active) VALUES('akhalkalaki--mado_test','akhalkalaki-mado','{\"ru\":\"Тест Мадо\",\"hy\":\"Թեստ\",\"ka\":\"ტესტი\"}','deli','sausage','{\"mode\":\"EACH\",\"policy_version\":1}',500,400,10,1) ON CONFLICT(id) DO NOTHING");const mado='akhalkalaki--mado_test';
+ assert.ok((await call(e,'catalog?city='+cid)).products.some(p=>p.id===mado),'on sale before');
+ e.DB.exec(fs.readFileSync(new URL('../migrations/0137_mado_off.sql',import.meta.url),'utf8'));
+ const c=await call(e,'catalog?city='+cid);assert.ok(!c.products.some(p=>p.vendor_id==='akhalkalaki-mado'));assert.ok(!c.vendors.some(v=>v.id==='akhalkalaki-mado'));
+ if(mado){const q=await call(e,'quote',{city_id:cid,items:[{product_id:mado,selection:{count:1}}],fulfillment:'delivery'});assert.notEqual(q.http,200,'no order on its goods')}
+ assert.ok((await e.DB.prepare("SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-mado'").first()).n>0,'its goods stay in the database');
+ assert.match(fs.readFileSync(new URL('../src/supplier-check.mjs',import.meta.url),'utf8'),/JOIN vendors v ON v\.id=l\.ref_id WHERE l\.kind='SUPPLIER' AND l\.active=1 AND v\.active=1/,'no morning list for a switched-off supplier')}finally{e.DB.close()}});
