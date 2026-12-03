@@ -191,3 +191,7 @@ html.big body{zoom:1.2}
 .top-care{background:#fff3cd;border-color:#e0c36a;color:var(--ink)}.top-care .tc-heart{font-size:34px;line-height:1;margin-bottom:auto}.top-care .tc-sub{color:#6a5a1c}
 .top-card.active{outline:3px solid #d4b068;outline-offset:2px}
 @media(min-width:700px){.top-cards{grid-template-columns:2fr 1fr}.top-card{min-height:150px}}
+
+/* Owner 03.12: auto goods — the long list of cars stays on the product page; the card shows three lines */
+.product.auto-card h3 .product-name{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.product.auto-card .price{font-size:1.05rem;line-height:1.25;overflow-wrap:anywhere}
