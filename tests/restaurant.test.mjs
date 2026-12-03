@@ -174,3 +174,19 @@ test('owner 26.11: tongue, chakapuli and kharcho are back (closures removed), th
 
 test('owner 29.11: a direct link opens a section — …/#restaurant',()=>{const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  assert.match(app,/if\(chipGroups\.some\(\(\[g\]\)=>g===id\)\)\{filter=id;renderProducts\(\)/);assert.match(app,/\['restaurant',/)});
+
+test('owner 03.12: «Автотовары» — 605 goods of David (Avtandil) in 12 sections, his markup tiers, no purchase price public, search by car make, neutral picture without a photo; migration equals the generator',async()=>{
+ const {autoSql,autoProducts,autoPrice,autoVendor}=await import('../src/auto-parts.mjs'),{autoCategoryIds}=await import('../public/auto-parts.js');
+ assert.ok(fs.readFileSync(new URL('../migrations/0135_auto_parts_david.sql',import.meta.url),'utf8').endsWith(autoSql().join('\n')+'\n'));
+ assert.deepEqual([20,100,200,201,1000,1200,1201,3000,4999,5000,6000,46000].map(autoPrice),[30,150,300,300,1400,1700,1700,3900,6500,6500,7200,55200]);
+ for(let c=1;c<=20000;c++)assert.ok(autoPrice(c)>=autoPrice(c-1),'a dearer purchase never sells cheaper: '+c);
+ const all=autoProducts();assert.equal(all.length,605);assert.equal(new Set(all.map(p=>p.id)).size,605);assert.equal(all.filter(p=>p.hasPhoto).length,426);
+ for(const p of all){assert.ok(autoCategoryIds.includes(p.section),p.key);assert.ok(p.names.ru&&p.names.hy&&p.names.ka,p.key);if(!p.ask)assert.equal(p.price,autoPrice(p.cost),p.key)}
+ assert.ok(!all.some(p=>/филтр|масленый|пласмас/i.test(p.names.ru)),'the shop\'s spelling is tidied for the buyer');assert.ok(all.every(p=>p.names.shop),'the shop\'s own wording is kept');
+ const e=await env();try{for(const s of autoSql())e.DB.exec(s);const c=await call(e,'catalog?city='+cid),mine=c.products.filter(p=>p.vendor_id===autoVendor.id);
+  assert.equal(mine.length,604,'one duplicate antifreeze hidden');assert.ok(!JSON.stringify(mine).includes('"cost"'),'no purchase price in the catalogue');
+  assert.ok(autoCategoryIds.every(id=>c.categories.some(x=>x.id===id&&x.names.hy&&x.names.ka)));
+  const hay=p=>Object.values(p.names).join(' ').toLowerCase();assert.ok(mine.filter(p=>hay(p).includes('passat')).length>5,'Passat finds its filters');assert.ok(mine.some(p=>hay(p).includes('мерседес')),'and «мерседес» in Russian');
+  const wiper=mine.find(p=>p.category==='ap_wipers');assert.equal(wiper.profile.mode,'REQUEST','wipers: size and price in WhatsApp');
+  const {photoPath}=await import('../public/photos.js'),noPhoto=all.find(p=>!p.hasPhoto);assert.match(photoPath(noPhoto.art,noPhoto.section),/auto\/placeholder\.jpg/);
+  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(app,/\['auto',autoCategoryIds\]/);assert.equal(fs.readFileSync(new URL('../public/i18n.js',import.meta.url),'utf8').match(/group_auto:/g).length,3)}finally{e.DB.close()}});
