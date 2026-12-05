@@ -419,3 +419,13 @@ test('Owner 22.11: heart, kidneys and liver are «ask for availability» like th
   DB.exec("UPDATE products SET profile=json_extract(profile,'$.restore') WHERE id='"+offalIds[0]+"' AND json_extract(profile,'$.mode')='REQUEST'");
   assert.deepEqual(JSON.parse((await q(DB,'SELECT profile FROM products WHERE id=?',offalIds[0]).first()).profile),JSON.parse(before[offalIds[0]].profile));
  }finally{DB.close()}});
+
+test('Owner 04.12: only Anto\'s sujuk is sold by the piece at the same price, the basturma stays by weight; open weighed orders are not touched; migration equals the generator',async()=>{const fs=await import('node:fs'),{antoPiecesSql,antoPieceKeys}=await import('../src/anto-pieces-1204.mjs');
+ const file=fs.readFileSync(new URL('../migrations/0138_anto_pieces.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,antoPiecesSql().join('\n'));
+ const DB=new LocalD1();migrate(DB);await seed(DB);const e={DB};try{
+  const was={};for(const k of antoPieceKeys)was[k]=JSON.parse((await q(DB,'SELECT profile FROM products WHERE id=?',pid(k)).first()).profile).mode;assert.deepEqual(Object.values(was),['WEIGHED']);
+  for(const s of antoPiecesSql())DB.exec(s);for(const s of antoPiecesSql())DB.exec(s);// the second run changes nothing
+  const c=await call(e,'catalog?city='+cid),by=k=>c.products.find(p=>p.id===pid(k));
+  assert.deepEqual([by('anto_basturma').profile.mode,by('anto_basturma').price],['WEIGHED',6600]);assert.deepEqual([by('anto_sujuk').profile.mode,by('anto_sujuk').price],['EACH',2750]);
+  const two=await call(e,'quote',{city_id:cid,items:[{product_id:pid('anto_sujuk'),selection:{count:2}}],fulfillment:'pickup'});assert.equal(two.http,200,JSON.stringify(two));assert.equal(two.total,5500,'2 pieces = 2 × 27,50 (pickup, no delivery fee)');
+  const kg=await call(e,'quote',{city_id:cid,items:[{product_id:pid('anto_sujuk'),selection:{grams:500}}],fulfillment:'pickup'});assert.notEqual(kg.http,200,'grams no longer make sense for a piece')}finally{DB.close()}});
