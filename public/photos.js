@@ -7,7 +7,7 @@ export const remotePhotos={
  churchkhela:'https://images.pexels.com/photos/37306054/pexels-photo-37306054/free-photo-of-close-up-of-traditional-churchkhela-sweets.jpeg?auto=compress&cs=tinysrgb&w=600'
 };
 // A product whose photo has not arrived yet shows its section's picture (owner 24.10: Mado items without photos).
-export const photoPath=(art,category)=>remotePhotos[art]||(!mediaVersions[art]&&categoryArt[category]&&mediaVersions[categoryArt[category]]?photoPath(categoryArt[category]):'./media/'+art+'.jpg'+(mediaVersions[art]?'?v='+mediaVersions[art]:''));
+export const photoPath=(art,category)=>String(art).startsWith('ws-img:')?'/api/ws/image?id='+encodeURIComponent(String(art).slice(7)):remotePhotos[art]||(!mediaVersions[art]&&categoryArt[category]&&mediaVersions[categoryArt[category]]?photoPath(categoryArt[category]):'./media/'+art+'.jpg'+(mediaVersions[art]?'?v='+mediaVersions[art]:''));
 // Department photos a supplier can pick before any product of that kind exists.
 export const artLabels={
  cheese:{ru:'Сыр',hy:'Պանիր',ka:'ყველი'},dairy:{ru:'Мацони, молоко',hy:'Մածուն, կաթ',ka:'მაწონი, რძე'},eggs:{ru:'Яйца',hy:'Ձու',ka:'კვერცხი'},bread:{ru:'Хлеб',hy:'Հաց',ka:'პური'},
