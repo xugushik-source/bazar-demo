@@ -221,3 +221,18 @@ nav .nav-ws{font-weight:800;color:#a8741a}
 .ws-row{display:grid!important;grid-template-columns:56px 1fr auto;gap:6px 10px;align-items:center}.ws-row img{width:56px;height:56px;object-fit:cover;border-radius:10px}.ws-row-ctl{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
 .ws-qty button{border-radius:0!important;padding:0!important;width:44px;line-height:1}.ws-qty-cart input{min-width:64px}.ws-row small{color:#6a7168}
 .ws-card h3{font-size:14px;line-height:1.25;margin:0}
+
+/* Home shows sections only (owner 05.12): a section opens as a full-screen sheet, so the home page never turns into a long list */
+#products{display:none}body.searching #products{display:grid}
+body.sheet-open{overflow:hidden}
+body.sheet-open #products{display:grid;position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--paper);padding:0 14px 90px;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){body.sheet-open #products{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));padding:0 max(14px,calc(50% - 560px)) 90px}}
+.sheet-head{grid-column:1/-1;position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:12px 0;background:var(--paper);border-bottom:1px solid var(--line)}
+.sheet-head b{flex:1;font-size:20px;line-height:1.2}.sheet-cart{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--green);background:#fff;color:var(--green);font-weight:700}
+.sheet-close{width:44px;height:44px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+body.sheet-open #products>.sheet-head,body.sheet-open #products>.ws-section,body.sheet-open #products>.subhead,body.sheet-open #products>.rs-nav,body.sheet-open #products>.empty,body.sheet-open #products>.own-hours-top{grid-column:1/-1}
+.ws-banner{display:flex;align-items:center;gap:16px;width:100%;min-height:104px;margin:14px 0;padding:16px 20px;border:3px solid #d4b068;border-radius:18px;background:linear-gradient(135deg,#254637,#356b50);color:#fff;text-align:left;cursor:pointer}
+.ws-banner-mark{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#d4b068;color:#254637;font-weight:900;font-size:20px}
+.ws-banner-text{flex:1;display:flex;flex-direction:column;gap:4px}.ws-banner-text b{font-size:34px;line-height:1;letter-spacing:.04em}.ws-banner-text small{font-size:14px;color:#e9e3cc}
+.ws-banner-go{font-size:30px;color:#d4b068}.ws-banner.active{outline:3px solid #d4b068;outline-offset:2px}
+.ws-search{width:100%;min-height:44px;margin:6px 0 4px;padding:0 12px;border:2px solid var(--green);border-radius:12px;font-size:16px;background:#fff}
