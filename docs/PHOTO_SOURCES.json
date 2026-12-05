@@ -8751,5 +8751,12 @@
   "license": "own drawing",
   "file": "public/media/auto/placeholder.jpg",
   "sha256": "15cf32cb8fb30b127146bec4891fad2b9f9f75d9bba7440b65dc4fe7dc6e772f"
+ },
+ {
+  "key": "ws/placeholder",
+  "source": "drawn: neutral bottle silhouette, no brand, no text (wholesale goods without a photo yet)",
+  "license": "drawn for BAZAR (05.12.2026)",
+  "file": "public/media/ws/placeholder.jpg",
+  "sha256": "d91f1d2bb0db6afb5b0a3d24e7bb7bd61c33ed66aa63c8ed142c67b49393bf26"
  }
 ]

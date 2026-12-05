@@ -1,0 +1,86 @@
+// «ОПТ» (owner 05.12): the wholesale storefront and the wholesale lines of the cart. The goods are ordinary shop products that carry
+// profile.ws = {min, step, category_id, brand_id, manufacturer_id, volume}; nothing about cost, markup or stock reaches this file.
+// app.js gives a context (data, language, helpers, basket access) once through init(); the module draws the section and reacts to
+// its own [data-ws] controls, so the retail code stays as it was. The server checks the same minimum again on every quote and order.
+const MAX=5000;
+let ctx=null;
+const state={cat:'',brand:'',man:'',qty:{}};
+export const isWs=p=>!!p?.profile?.ws;
+const lc=s=>String(s??'').toLocaleLowerCase();
+const clamp=(p,v)=>{const w=p.profile.ws,mn=w.min||12,hi=Math.max(mn,Math.min(MAX,p.available==null?MAX:Math.floor(p.available)));v=Math.floor(Number(v));return Number.isFinite(v)?Math.min(hi,Math.max(mn,v)):mn};
+const wsData=()=>ctx.data().ws||{categories:[],manufacturers:[],brands:[]};
+const wsGoods=()=>{const bs=wsData().brands,rank=p=>{const i=bs.findIndex(b=>b.id===p.profile.ws.brand_id);return i<0?999:i};return ctx.data().products.filter(isWs).sort((a,b)=>rank(a)-rank(b)||ctx.name(a).localeCompare(ctx.name(b)))};
+const brandOf=p=>wsData().brands.find(b=>b.id===p.profile.ws.brand_id)||null;
+const manOf=p=>{const b=brandOf(p),id=p.profile.ws.manufacturer_id||b?.manufacturer_id||null;return wsData().manufacturers.find(m=>m.id===id)||null};
+const inCart=p=>ctx.basket().find(b=>b.product_id===p.id);
+const qtyOf=p=>clamp(p,state.qty[p.id]??inCart(p)?.selection?.count??p.profile.ws.min);
+const hay=p=>{const b=brandOf(p),m=manOf(p);return lc([...Object.values(p.names||{}),...Object.values(b?.names||{}),...Object.values(m?.names||{}),p.profile.ws.volume].join(' '))};
+const matches=p=>{const w=p.profile.ws,q=lc(ctx.search()).trim();
+ if(state.cat&&w.category_id!==state.cat)return false;
+ if(state.brand&&w.brand_id!==state.brand)return false;
+ if(state.man&&manOf(p)?.id!==state.man)return false;
+ return !q||hay(p).includes(q)};
+const logo=(o,fallback)=>o?.logo?`<img src="${ctx.esc(o.logo)}" alt="" width="64" height="64" loading="lazy">`:`<i class="ws-mono" aria-hidden="true">${ctx.esc([...String(fallback||'?')][0].toUpperCase())}</i>`;
+const countOf=(pred)=>wsGoods().filter(pred).length;
+
+function crumbs(){const t=ctx.t,w=wsData(),parts=[`<button type="button" data-ws="go" data-cat="" data-brand="" data-man="">${ctx.esc(t('group_wholesale'))}</button>`];
+ const c=w.categories.find(x=>x.id===state.cat),m=w.manufacturers.find(x=>x.id===state.man),b=w.brands.find(x=>x.id===state.brand);
+ if(c)parts.push(`<button type="button" data-ws="go" data-cat="${ctx.esc(c.id)}" data-brand="" data-man="">${ctx.esc(ctx.name(c))}</button>`);
+ if(m)parts.push(`<span>${ctx.esc(ctx.name(m))}</span>`);
+ if(b)parts.push(`<span>${ctx.esc(ctx.name(b))}</span>`);
+ return `<nav class="ws-crumbs" aria-label="${ctx.esc(t('group_wholesale'))}">${parts.join('<i aria-hidden="true">›</i>')}</nav>`}
+
+const navCard=(attrs,o,sub,count)=>`<button type="button" class="ws-nav-card" data-ws="go" ${attrs}>${logo(o,ctx.name(o))}<b>${ctx.esc(ctx.name(o))}</b>${sub?`<small>${ctx.esc(sub)}</small>`:''}<small>${ctx.esc(ctx.t('wsGoods').replace('{n}',count))}</small></button>`;
+
+function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=manOf(p),line=inCart(p),out=p.available!=null&&p.available<w.min,
+ who=[m?ctx.name(m):'',b?ctx.name(b):''].filter(Boolean).join(' · ');
+ return `<article class="product ws-card" data-ws-id="${ctx.esc(p.id)}"><div class="art"><img src="${ctx.esc(ctx.photo(p.art,p.category))}" alt="${ctx.esc(ctx.name(p))}" width="230" height="230" loading="lazy"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span></div>`+
+ `${who?`<p class="supplier ws-who">${ctx.esc(who)}</p>`:''}<h3>${ctx.esc(ctx.name(p))}</h3>${w.volume&&!ctx.name(p).includes(w.volume)?`<p class="ws-vol">${ctx.esc(w.volume)}</p>`:''}`+
+ `<div class="product-foot"><span class="price">${ctx.money(p.price)}<small>${ctx.esc(t('wsPerPiece'))}</small></span></div><p class="ws-from">${ctx.esc(t('wsFrom').replace('{n}',w.min))}</p>`+
+ (out?`<p class="ws-out">${ctx.esc(t('wsNoStock'))}</p>`:
+ `<div class="ws-qty"><button type="button" data-ws="dec" data-id="${ctx.esc(p.id)}" aria-label="−" ${q<=w.min?'disabled':''}>−</button><input type="number" inputmode="numeric" min="${w.min}" max="${MAX}" step="${w.step||1}" value="${q}" data-ws-qty="${ctx.esc(p.id)}" aria-label="${ctx.esc(t('wsPcs'))}"><button type="button" data-ws="inc" data-id="${ctx.esc(p.id)}" aria-label="+">+</button></div>`+
+ `<p class="ws-warn" hidden>${ctx.esc(t('wsMin').replace('{n}',w.min))}</p><p class="ws-total">${ctx.esc(t('wsTotalFor'))}: <b>${ctx.money(p.price*q)}</b></p>`+
+ `<button type="button" class="primary ws-add" data-ws="add" data-id="${ctx.esc(p.id)}">${ctx.esc(t(line?'wsUpdate':'wsAdd'))}</button>${line?`<p class="inbasket ws-in">${ctx.esc(t('wsInCart').replace('{n}',line.selection.count))}</p>`:''}`)+`</article>`}
+
+export function wsHTML(){const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.search()).trim(),goods=all.filter(matches),
+ top=!state.cat&&!state.brand&&!state.man&&!q;
+ let out=`<section class="ws-section"><div class="ws-head"><h2>${ctx.esc(t('group_wholesale'))}</h2><p class="ws-lead">${ctx.esc(t('wsLead'))}</p><input type="search" class="ws-search" data-ws-search placeholder="${ctx.esc(t('search'))}" value="${ctx.esc(ctx.search())}" aria-label="${ctx.esc(t('search'))}"></div>${crumbs()}`;
+ if(!all.length)return out+`<p class="empty">${ctx.esc(t('wsEmpty'))}</p></section>`;
+ if(top){
+  out+=`<h3 class="ws-sub">${ctx.esc(t('categories'))}</h3><div class="ws-nav">${w.categories.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',countOf(p=>p.profile.ws.category_id===c.id))).join('')}</div>`;
+ }else{
+  const inCat=all.filter(p=>!state.cat||p.profile.ws.category_id===state.cat),
+   brands=w.brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id)),
+   mans=w.manufacturers.filter(m=>inCat.some(p=>manOf(p)?.id===m.id)),
+   man=w.manufacturers.find(m=>m.id===state.man);
+  if(man)out+=`<div class="ws-man-head">${logo(man,ctx.name(man))}<div><h3>${ctx.esc(ctx.name(man))}</h3>${man.country?`<small>${ctx.esc(t('wsCountry'))}: ${ctx.esc(man.country)}</small>`:''}<small>${ctx.esc(t('wsGoods').replace('{n}',countOf(p=>manOf(p)?.id===man.id)))}</small></div></div>`;
+  if(mans.length&&!state.man)out+=`<h3 class="ws-sub">${ctx.esc(t('wsMans'))}</h3><div class="ws-nav">${mans.map(m=>navCard(`data-cat="${ctx.esc(state.cat)}" data-man="${ctx.esc(m.id)}" data-brand=""`,m,m.country||'',inCat.filter(p=>manOf(p)?.id===m.id).length)).join('')}</div>`;
+  const shownBrands=state.man?brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id&&manOf(p)?.id===state.man)):brands;
+  if(shownBrands.length)out+=`<h3 class="ws-sub">${ctx.esc(t('wsBrands'))}</h3><div class="ws-nav">${shownBrands.map(b=>`<button type="button" class="ws-nav-card${state.brand===b.id?' active':''}" data-ws="go" data-cat="${ctx.esc(state.cat)}" data-man="${ctx.esc(state.man)}" data-brand="${ctx.esc(state.brand===b.id?'':b.id)}">${logo(b,ctx.name(b))}<b>${ctx.esc(ctx.name(b))}</b><small>${ctx.esc(t('wsGoods').replace('{n}',inCat.filter(p=>p.profile.ws.brand_id===b.id&&(!state.man||manOf(p)?.id===state.man)).length))}</small></button>`).join('')}</div>`;
+  out+=`<div class="grid ws-grid">${goods.map(productCard).join('')||`<p class="empty">${ctx.esc(t('wsEmpty'))}</p>`}</div>`}
+ return out+`</section>`}
+
+// The cart: wholesale lines are one block with its own header, a badge and their own quantity control (never below the minimum).
+export function wsCartBlock(q){const t=ctx.t,rows=q.quotes.filter(l=>isWs(ctx.data().products.find(p=>p.id===l.product_id)));
+ if(!rows.length)return '';
+ return `<div class="ws-cart"><h3 class="ws-cart-title"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span> ${ctx.esc(t('wsCartTitle'))}</h3>${rows.map(l=>{const p=ctx.data().products.find(p=>p.id===l.product_id),w=p.profile.ws,n=l.count;
+  return `<div class="row ws-row"><img src="${ctx.esc(ctx.photo(p.art,p.category))}" alt=""><div class="grow"><h3>${ctx.esc(ctx.name(p))}</h3><small><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span> ${ctx.money(p.price)} × ${n} ${ctx.esc(t('wsPcs'))}</small></div><strong>${ctx.money(l.estimate_minor)}</strong>`+
+  `<div class="ws-row-ctl"><div class="ws-qty ws-qty-cart"><button type="button" data-ws="cdec" data-id="${ctx.esc(p.id)}" aria-label="−" ${n<=w.min?'disabled':''}>−</button><input type="number" inputmode="numeric" min="${w.min}" max="${MAX}" step="${w.step||1}" value="${n}" data-ws-cqty="${ctx.esc(p.id)}" aria-label="${ctx.esc(t('wsPcs'))}"><button type="button" data-ws="cinc" data-id="${ctx.esc(p.id)}" aria-label="+">+</button></div><small>${ctx.esc(t('wsMin').replace('{n}',w.min))}</small><button type="button" data-do="remove" data-id="${ctx.esc(p.id)}">${ctx.esc(t('remove'))}</button></div></div>`}).join('')}</div>`}
+
+// A saved basket from before the minimum (or edited by hand) is lifted to the minimum; the server refuses anything lower anyway.
+export function wsNormalize(basket){if(!ctx)return false;let changed=false;for(const b of basket){const p=ctx.data().products.find(x=>x.id===b.product_id);if(isWs(p)){const n=clamp(p,b.selection?.count);if(b.selection?.count!==n){b.selection={count:n};changed=true}}}return changed}
+
+function setTotal(card,p,v){const warn=card.querySelector('.ws-warn'),n=clamp(p,v);card.querySelector('.ws-total b').textContent=ctx.money(p.price*n);if(warn)warn.hidden=!(Number(v)<p.profile.ws.min||!Number.isFinite(Number(v)));card.querySelector('[data-ws="dec"]').disabled=n<=p.profile.ws.min}
+const prod=id=>ctx.data().products.find(p=>p.id===id);
+async function click(el){const a=el.dataset.ws,p=el.dataset.id?prod(el.dataset.id):null;
+ if(a==='go'){state.cat=el.dataset.cat??'';state.brand=el.dataset.brand??'';state.man=el.dataset.man??'';ctx.render();return}
+ if(!p)return;
+ if(a==='dec'||a==='inc'){const card=el.closest('.ws-card'),inp=card.querySelector('[data-ws-qty]'),v=clamp(p,(Number(inp.value)||p.profile.ws.min)+(a==='inc'?1:-1));state.qty[p.id]=v;inp.value=v;setTotal(card,p,v);return}
+ if(a==='add'){const card=el.closest('.ws-card'),v=clamp(p,card.querySelector('[data-ws-qty]').value);state.qty[p.id]=v;ctx.setCount(p.id,v);ctx.sound('add');ctx.toast(ctx.t('wsAdded'));ctx.render();return}
+ if(a==='cdec'||a==='cinc'){const cur=inCart(p)?.selection?.count||p.profile.ws.min,v=clamp(p,cur+(a==='cinc'?1:-1));if(v===cur&&a==='cdec'){ctx.toast(ctx.t('wsMin').replace('{n}',p.profile.ws.min));return}ctx.setCount(p.id,v);await ctx.cart()}}
+export function init(c){ctx=c;
+ document.addEventListener('click',e=>{const el=e.target.closest?.('[data-ws]');if(el)click(el).catch(err=>ctx.toast(ctx.errorText(err)))});
+ document.addEventListener('input',e=>{if(e.target.dataset?.wsSearch!==undefined){const el=e.target,pos=el.selectionStart;ctx.setSearch(el.value);ctx.render();const n=document.querySelector('[data-ws-search]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch{}}return}const id=e.target.dataset?.wsQty;if(!id)return;const p=prod(id),card=e.target.closest('.ws-card');if(p&&card){state.qty[id]=clamp(p,e.target.value);setTotal(card,p,e.target.value)}});
+ document.addEventListener('change',async e=>{const id=e.target.dataset?.wsQty,cid=e.target.dataset?.wsCqty;
+  if(id){const p=prod(id),v=clamp(p,e.target.value);e.target.value=v;state.qty[id]=v;setTotal(e.target.closest('.ws-card'),p,v)}
+  if(cid){const p=prod(cid),v=clamp(p,e.target.value);ctx.setCount(cid,v);await ctx.cart()}})}

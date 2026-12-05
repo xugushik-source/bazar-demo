@@ -1,0 +1,117 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
+import {wsProducts,wsSalePrice,wholesaleSeedSql,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+// Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
+const cid='akhalkalaki';
+// The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
+const OWNER_TABLE=[[4.96,6.00],[4.56,5.50],[4.56,5.50],[5.76,6.90],[1.88,2.30],[1.88,2.30],[3.20,3.80],[1.96,2.40],[1.96,2.40],[2.56,3.10],[4.24,5.10],[1.20,1.40],[1.32,1.60],[1.56,1.90],[3.48,4.20],[3.40,4.10],[3.40,4.10],[1.84,2.20]];
+const env=async()=>{const DB=new LocalD1();migrate(DB);await seed(DB,{karo:false});DB.exec('UPDATE cities SET first_order_free=0');DB.exec('DELETE FROM day_hours');for(const s of wholesaleSeedSql())DB.exec(s);
+ const owner={id:await createUser(DB,{email:'owner@test.invalid',name:'Владелец',password:'test-password-123456',owner:true}),owner:true,memberships:[]};
+ const staff={id:await createUser(DB,{email:'staff@test.invalid',name:'Сотрудник',password:'test-password-123456',vendor_id:'akhalkalaki-garden',role:'STAFF'}),owner:false,memberships:[{vendor_id:'akhalkalaki-garden',role:'STAFF'}]};
+ return {DB,owner,staff}};
+async function call(e,path,b,user=null){const headers=b?{'Content-Type':'application/json','X-Bazar-CSRF':'1'}:{};if(user){const session=token();await q(e.DB,'INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)',await sha(session),user.id,Date.now()+100000).run();headers.cookie='bazar_session='+session}const r=await handle(new Request('https://bazar.test/api/'+path,{method:b?'POST':'GET',headers,...(b?{body:JSON.stringify(b)}:{})}),e);const ct=r.headers.get('content-type')||'';return ct.includes('json')?{...await r.json(),http:r.status}:{http:r.status,type:ct}}
+const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+async function order(e,items,d=day(1)){const base={city_id:cid,items,fulfillment:'delivery'},quote=await call(e,'quote',base);if(quote.http!==200)return quote;
+ return call(e,'orders',{...base,idem:crypto.randomUUID(),day:d,minute:720,method:'cash',customer:{name:'Тест',phone:'+995555000000',address:'Тестовый адрес, не доставлять'},expected_total:quote.total,maximum_total:quote.maximum_total,accepted_weight_rules:true,privacy_consent:true})}
+const item=(key,count)=>({product_id:wsProductId(key),selection:{count}});
+
+test('ОПТ: the seed migration equals the generator; 18 goods; the formula gives exactly the owner\'s sale prices (integers, 10 tetri)',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0141_wholesale_seed.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleSeedSql().join('\n'));
+ assert.equal(wsProducts.length,18);assert.equal(OWNER_TABLE.length,18);
+ for(let i=0;i<18;i++){const [buy,sell]=OWNER_TABLE[i],tetri=Math.round(buy*100),sellT=Math.round(sell*100);
+  assert.equal(wsProducts[i][6],tetri,'purchase kept exactly: '+wsProducts[i][0]);assert.equal(wsSalePrice(tetri),sellT,'formula: '+wsProducts[i][0]);
+  assert.equal(Math.round(buy*1.20*10)/10,sell,'the owner\'s own float formula agrees: '+buy);
+  const row=await q(e.DB,'SELECT price,cost,stock FROM products WHERE id=?',wsProductId(wsProducts[i][0])).first();assert.deepEqual([row.price,row.cost],[sellT,tetri])}
+ assert.equal((await q(e.DB,"SELECT COUNT(*) n FROM products WHERE id LIKE 'akhalkalaki--ws_%'").first()).n,18);
+ for(const s of wholesaleSeedSql())e.DB.exec(s);assert.equal((await q(e.DB,"SELECT COUNT(*) n FROM products WHERE id LIKE 'akhalkalaki--ws_%'").first()).n,18,'a second run changes nothing')}finally{e.DB.close()}});
+
+test('ОПТ: a purchase price is read exactly (two decimals), a third decimal is refused, not rounded',()=>{
+ assert.equal(gelToTetri('4.96'),496);assert.equal(gelToTetri('4,96'),496);assert.equal(gelToTetri(4.96),496);assert.equal(gelToTetri('12'),1200);assert.equal(gelToTetri('0.5'),50);
+ for(const bad of ['4.956','-1','abc','',4.956,NaN])assert.throws(()=>gelToTetri(bad),x=>x.code==='INVALID_PRICE');
+ assert.equal(wsSalePrice(425),510,'5,10');assert.equal(wsSalePrice(496,0),500,'no markup still rounds to 10 tetri');assert.equal(wsSalePrice(496,3000),640)});
+
+test('ОПТ: the public catalogue carries the tree and the goods but never a purchase price, a markup or a stock number; brands without a confirmed manufacturer stay empty',async()=>{const e=await env();try{
+ const c=await call(e,'catalog?city='+cid),ws=c.products.filter(p=>p.profile?.ws);assert.equal(ws.length,18);
+ assert.deepEqual(c.ws.categories.map(x=>x.id),['chem']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,7);
+ assert.ok(c.ws.brands.every(b=>b.manufacturer_id===null),'no manufacturer is guessed from a name');assert.ok(c.ws.manufacturers.length===0);
+ const mastika=c.products.find(p=>p.id===wsProductId('mastika_cream'));assert.equal(mastika.profile.ws.brand_id,null,'no brand is invented for the cream mastic');
+ for(const p of ws){assert.equal(p.profile.ws.min,12);assert.equal(p.profile.ws.step,1);assert.equal(p.profile.mode,'EACH');assert.ok(!('cost' in p));assert.equal(p.available,null,'the technical stock is not published')}
+ const text=JSON.stringify({products:ws,ws:c.ws});for(const bad of ['"cost"','markup','1000000','stock_known'])assert.ok(!text.includes(bad),'public data has no '+bad);
+ const sample=ws.find(p=>p.id===wsProductId('eagle_gel_spray'));assert.equal(sample.price,600);assert.deepEqual(sample.names.ru,'Eagle — чистящий гель с распылителем, 500 мл');
+ for(const p of ws)assert.ok(p.names.ru&&p.names.hy&&p.names.ka,'three languages: '+p.id);
+ for(const b of c.ws.brands)assert.ok(b.names.ru&&b.names.hy&&b.names.ka)}finally{e.DB.close()}});
+
+test('ОПТ: minimum 12, step 1 — any quantity from 12 up is fine, below 12 is refused by the server for a quote and for an order; no multiples of 12, no boxes',async()=>{const e=await env();try{
+ for(const n of [12,13,14,15,17,25,100,101,1000,5000]){const r=await call(e,'quote',{city_id:cid,items:[item('eagle_gel_spray',n)],fulfillment:'pickup'});assert.equal(r.http,200,n+' '+JSON.stringify(r));assert.equal(r.total,n*600,'automatic total for '+n)}
+ for(const n of [1,2,11,0,-12,12.5,5001,'12']){const r=await call(e,'quote',{city_id:cid,items:[item('eagle_gel_spray',n)],fulfillment:'pickup'});assert.notEqual(r.http,200,'refused: '+JSON.stringify(n))}
+ const low=await call(e,'quote',{city_id:cid,items:[item('domex_white',11)],fulfillment:'pickup'});assert.equal(low.http,400);assert.match(JSON.stringify(low),/WS_MIN_QTY/);
+ const o11=await order(e,[item('domex_white',11)]);assert.equal(o11.http,400);assert.match(JSON.stringify(o11),/WS_MIN_QTY/,'an order below the minimum is refused');
+ const o13=await order(e,[item('domex_white',13)]);assert.equal(o13.http,201,JSON.stringify(o13));
+ const lines=await q(e.DB,'SELECT cost,reserved FROM order_lines WHERE order_id=?',o13.id).first();assert.deepEqual([lines.cost,lines.reserved],[196,13],'the cost is saved on the line, 13 pieces reserved')}finally{e.DB.close()}});
+
+test('ОПТ: a known stock limits an order, an unknown one does not; the wholesale goods are mixed into one cart with retail goods; delivery rules are unchanged',async()=>{const e=await env();try{
+ await call(e,'manage/wholesale/stock',{product_id:wsProductId('luga_degreaser'),stock:20},e.owner);
+ assert.equal((await order(e,[item('luga_degreaser',21)])).http,409,'more than the stock');assert.equal((await order(e,[item('luga_degreaser',20)])).http,201);
+ assert.equal((await order(e,[item('luga_degreaser',12)])).http,409,'only 0 left now');
+ const c=await call(e,'catalog?city='+cid);assert.equal(c.products.find(p=>p.id===wsProductId('luga_degreaser')).available,0,'a known stock is shown');
+ const apple=c.products.find(p=>p.category==='fruit'||p.profile.mode==='WEIGHED');const mixed=await call(e,'quote',{city_id:cid,items:[item('belizna',12),{product_id:apple.id,selection:apple.profile.mode==='WEIGHED'?{grams:apple.profile.minimum_g||1000}:{count:1}}],fulfillment:'delivery'});assert.equal(mixed.http,200,JSON.stringify(mixed));
+ assert.equal(mixed.quotes.length,2)}finally{e.DB.close()}});
+
+test('ОПТ: the admin API is for the owner only; the owner sees purchase prices and markups; customers never do',async()=>{const e=await env();try{
+ assert.equal((await call(e,'manage/wholesale/overview',{})).http,401);assert.equal((await call(e,'manage/wholesale/overview',{},e.staff)).http,403);
+ const ov=await call(e,'manage/wholesale/overview',{},e.owner);assert.equal(ov.http,200);assert.equal(ov.products.length,18);assert.equal(ov.settings.markup_bps,2000);
+ const p=ov.products.find(x=>x.id===wsProductId('eagle_gel_spray'));assert.deepEqual([p.cost,p.price,p.min,p.step,p.stock_known],[496,600,12,1,0]);assert.equal(p.available,null);
+ assert.equal((await call(e,'ws/image?id=none')).http,404)}finally{e.DB.close()}});
+
+test('ОПТ: the owner builds the tree — category, manufacturer, brand (a manufacturer may own several brands), a product with its own purchase price; the price is always computed',async()=>{const e=await env(),as=(p,b)=>call(e,'manage/wholesale/'+p,b,e.owner);try{
+ const cat=await as('category',{names:{ru:'Одноразовая посуда',hy:'Մեկանգամյա սպասք',ka:'ერთჯერადი ჭურჭელი'},sort:2});assert.equal(cat.http,200);
+ const man=await as('manufacturer',{names:{ru:'Тестовый завод'},country:'Турция'});const b1=await as('brand',{names:{ru:'Бренд А'},manufacturer_id:man.id}),b2=await as('brand',{names:{ru:'Бренд Б'},manufacturer_id:man.id}),b3=await as('brand',{names:{ru:'Бренд без завода'}});
+ assert.ok(man.id&&b1.id&&b2.id&&b3.id);assert.equal((await as('brand',{names:{ru:'Плохой'},manufacturer_id:'nope'})).http,404);
+ const pr=await as('product',{names:{ru:'Стаканы 200 мл, 50 шт.',hy:'Բաժակներ',ka:'ჭიქები'},category_id:cat.id,brand_id:b1.id,volume:'50 шт.',cost_gel:'3.45',vendor_id:'akhalkalaki-opt',min:20,step:5});assert.equal(pr.http,200,JSON.stringify(pr));assert.equal(pr.price,410,'3,45 × 1,2 = 4,14 → 4,10');
+ assert.equal((await as('product',{names:{ru:'Без цены'},category_id:cat.id,vendor_id:'akhalkalaki-opt'})).http,409,'a new product needs a purchase price');
+ assert.equal((await as('product',{names:{ru:'x'},category_id:'nope',cost_gel:'1',vendor_id:'akhalkalaki-opt'})).http,404);
+ let c=await call(e,'catalog?city='+cid);const pub=c.products.find(p=>p.id===pr.id);assert.deepEqual([pub.profile.ws.min,pub.profile.ws.step,pub.profile.ws.brand_id,pub.price],[20,5,b1.id,pr.price]);
+ {const bad=await call(e,'quote',{city_id:cid,items:[{product_id:pr.id,selection:{count:22}}],fulfillment:'pickup'});assert.equal(bad.http,400,'step 5 from 20: 22 is refused');assert.match(JSON.stringify(bad),/WS_STEP/)}
+ assert.equal((await call(e,'quote',{city_id:cid,items:[{product_id:pr.id,selection:{count:25}}],fulfillment:'pickup'})).http,200);
+ // own markup, then hide
+ const own=await as('product',{id:pr.id,markup_bps:5000});assert.equal(own.price,wsSalePrice(345,5000));assert.equal((await as('product',{id:pr.id,active:0})).http,200);
+ c=await call(e,'catalog?city='+cid);assert.ok(!c.products.some(p=>p.id===pr.id),'hidden goods are not offered');
+ assert.ok(c.ws.manufacturers.some(m=>m.id===man.id&&m.country==='Турция'));assert.equal(c.ws.brands.filter(b=>b.manufacturer_id===man.id).length,2)}finally{e.DB.close()}});
+
+test('ОПТ: mass recalculation — a new general markup reprices the scope; an own markup survives unless reset; purchase prices are never touched',async()=>{const e=await env(),as=(p,b)=>call(e,'manage/wholesale/'+p,b,e.owner);try{
+ await as('product',{id:wsProductId('belizna'),markup_bps:5000});
+ const r=await as('reprice',{markup_bps:3000,scope:{brand_id:'eagle'}});assert.equal(r.http,200);assert.equal(r.markup_bps,3000);
+ const price=async k=>(await q(e.DB,'SELECT price,cost FROM products WHERE id=?',wsProductId(k)).first());
+ assert.equal((await price('eagle_gel_spray')).price,wsSalePrice(496,3000));assert.equal((await price('wc_gel_white')).price,230,'outside the scope: untouched');
+ assert.equal((await price('belizna')).price,wsSalePrice(156,5000),'own markup is kept');assert.equal((await price('eagle_gel_spray')).cost,496,'the purchase price is exact');
+ const all=await as('reprice',{scope:{all:true},reset_individual:true});assert.equal(all.products,18);assert.equal((await price('belizna')).price,wsSalePrice(156,3000));
+ const back=await as('reprice',{markup_bps:2000,scope:{all:true}});assert.equal((await price('eagle_gel_spray')).price,600);assert.equal((await price('belizna')).price,190);assert.equal(back.http,200);
+ assert.equal((await as('reprice',{markup_bps:99999})).http,400,'a markup above 100 % is refused')}finally{e.DB.close()}});
+
+test('ОПТ: wholesale orders for the owner — cost, revenue and gross profit by manufacturer, brand, supplier and period; cancelled orders are left out',async()=>{const e=await env(),as=(p,b)=>call(e,'manage/wholesale/'+p,b,e.owner);try{
+ const man=await as('manufacturer',{names:{ru:'Завод Ё'}});await as('brand',{id:'eagle',names:{ru:'Eagle'},manufacturer_id:man.id});
+ const a=await order(e,[item('eagle_gel_spray',12),item('wc_gel_white',24)]);assert.equal(a.http,201,JSON.stringify(a));const b=await order(e,[item('domex_white',12)]);assert.equal(b.http,201);
+ const all=await as('orders',{});assert.equal(all.totals.orders,2);
+ const rev=12*600+24*230+12*240,cost=12*496+24*188+12*196;assert.deepEqual([all.totals.revenue,all.totals.cost,all.totals.gross],[rev,cost,rev-cost]);
+ const eagle=await as('orders',{brand_id:'eagle'});assert.equal(eagle.totals.orders,1);assert.equal(eagle.totals.revenue,12*600);assert.equal(eagle.orders[0].lines.length,1,'only the Eagle line of the order');
+ const byMan=await as('orders',{manufacturer_id:man.id});assert.equal(byMan.totals.revenue,12*600,'the manufacturer is reached through the brand');
+ assert.equal((await as('orders',{vendor_id:'akhalkalaki-karo'})).totals.orders,0);assert.equal((await as('orders',{from:'2999-01-01'})).totals.orders,0);
+ await q(e.DB,"UPDATE orders SET status='CANCELLED' WHERE id=?",b.id).run();assert.equal((await as('orders',{})).totals.orders,1)}finally{e.DB.close()}});
+
+test('ОПТ: images — an uploaded logo or photo is stored and served; anything that is not a small image is refused',async()=>{const e=await env(),as=(p,b)=>call(e,'manage/wholesale/'+p,b,e.owner);try{
+ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+ const up=await as('image',{image:png});assert.equal(up.http,200);assert.equal((await as('image',{image:'data:text/html;base64,PGI+'})).http,409);assert.equal((await as('image',{image:'nonsense'})).http,409);
+ const man=await as('manufacturer',{names:{ru:'С логотипом'},logo:up.id});assert.equal(man.http,200);const c=await call(e,'catalog?city='+cid);assert.equal(c.ws.manufacturers.find(m=>m.id===man.id).logo,'/api/ws/image?id='+up.id);
+ const r=await handle(new Request('https://bazar.test/api/ws/image?id='+up.id),e);assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/png');assert.equal(r.headers.get('x-content-type-options'),'nosniff');
+ assert.equal((await as('manufacturer',{names:{ru:'Плохой логотип'},logo:'nope'})).http,409)}finally{e.DB.close()}});
+
+test('wholesale texts exist in ru, hy and ka (storefront, cabinet), and the retail catalogue code keeps wholesale goods out',async()=>{
+ const {words}=await import('../public/i18n.js'),{wsAdminWords}=await import('../public/wholesale-admin.js'),fs=await import('node:fs');
+ const keys=Object.keys(words.ru).filter(k=>k.startsWith('ws')||k==='group_wholesale'||k==='wholesale');assert.ok(keys.length>=20);
+ for(const l of ['hy','ka'])for(const k of keys){assert.ok(words[l][k]&&words[l][k]!==words.ru[k]||k==='ws',l+' '+k)}
+ const a=Object.keys(wsAdminWords.ru).sort();for(const l of ['hy','ka'])assert.deepEqual(Object.keys(wsAdminWords[l]).sort(),a,l);
+ for(const k of ['wsMin','wsFrom'])for(const l of ['ru','hy','ka'])assert.ok(words[l][k].includes('{n}'),l+k);
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.ok(app.includes("const inFilter=p=>isWs(p)?false:"),'retail lists never include wholesale goods');
+ assert.ok(app.includes("WS_MIN_QTY:'wsMinErr'"));
+});

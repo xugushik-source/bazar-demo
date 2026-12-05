@@ -37,7 +37,8 @@ export function quote(product, selection, lineId) {
     q.count=int(s.count,1,1);q.target_g=int(p.exact_net_g,1);q.min_g=q.target_g;q.max_g=q.target_g;
     q.estimate_minor=weightPrice(p.price_per_kg_minor,q.target_g);q.maximum_minor=q.estimate_minor;
   } else {
-    q.count=int(s.count,1,100);q.estimate_minor=int(p.price_per_unit_minor)*q.count;q.maximum_minor=q.estimate_minor;
+    // Owner 05.12 («ОПТ»): a wholesale line has its own minimum (12) and step (1); the quantity is typed or counted by one, never tied to factory boxes.
+    if(p.ws){const mn=int(p.ws.min,1,1000),st=int(p.ws.step||1,1,1000);if(!Number.isInteger(s.count)||s.count<mn)throw Error('WS_MIN_QTY');if((s.count-mn)%st)throw Error('WS_STEP');q.count=int(s.count,mn,5000)}else q.count=int(s.count,1,100);q.estimate_minor=int(p.price_per_unit_minor)*q.count;q.maximum_minor=q.estimate_minor;
     if(mode==='FIXED_PACK')q.declared_net_g=int(p.declared_net_g,1)*q.count;
   }
   int(q.maximum_minor);return freeze(q);
