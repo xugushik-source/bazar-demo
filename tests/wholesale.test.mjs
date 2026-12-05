@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wsProducts,wsSalePrice,wholesaleSeedSql,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
@@ -115,3 +115,14 @@ test('wholesale texts exist in ru, hy and ka (storefront, cabinet), and the reta
  assert.ok(app.includes("const inFilter=p=>isWs(p)?false:"),'retail lists never include wholesale goods');
  assert.ok(app.includes("WS_MIN_QTY:'wsMinErr'"));
 });
+
+test('owner 05.12: «Eagle» is not put before every product; the mastics are not Eagle; migration equals the generator; prices are untouched',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0142_wholesale_names.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleRenameSql().join('\n'));
+ const before=await call(e,'catalog?city='+cid);const price=Object.fromEntries(before.products.filter(p=>p.profile.ws).map(p=>[p.id,p.price]));
+ for(const sql of wholesaleRenameSql())e.DB.exec(sql);for(const sql of wholesaleRenameSql())e.DB.exec(sql);
+ const c=await call(e,'catalog?city='+cid),ws=c.products.filter(p=>p.profile.ws);assert.equal(ws.length,18);
+ for(const p of ws)assert.equal(p.price,price[p.id],'price unchanged');
+ assert.ok(!ws.some(p=>/^Eagle\s*—/.test(p.names.ru)),'no «Eagle —» prefix');
+ for(const k of ['eagle_mastika','eagle_mastika_laminate'])assert.equal(ws.find(p=>p.id===wsProductId(k)).profile.ws.brand_id,null);
+ assert.equal(ws.find(p=>p.id===wsProductId('eagle_shower')).profile.ws.brand_id,'eagle');assert.ok(ws.find(p=>p.id===wsProductId('eagle_pump_platinum')).names.ru.startsWith('Eagle Pump Platinum'));
+}finally{e.DB.close()}});
