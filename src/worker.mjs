@@ -11,7 +11,7 @@ import {weightPrice} from './weight-policy.mjs';
 import {q,parse,own,catalog,slots,priceBasket,customerQuotes,createOrder,orderView,action,approve,settle,inventoryAction,clock,confirmCollection,deliveryFee} from './commerce.mjs';
 import {Problem,fail,text,integer,uuid,token,sha,passwordHash,constant,userSession,now,teamOf} from './security.mjs';
 import config from './config.mjs';
-import {subscriptionApi} from './subscriptions.mjs';
+import {subscriptionApi} from './subscriptions.mjs';import {wsImage} from './wholesale-public.mjs';import {wholesaleManage} from './wholesale.mjs';
 import {operatorTasks} from './notifications.mjs';
 import {deliveryPlan} from './plan.mjs';
 import {syncStatus} from './sheets-sync.mjs';
@@ -48,6 +48,8 @@ export async function handle(req,env){try{
  if(p==='/api/manage/sheet-sync'){if(!user)fail('LOGIN_REQUIRED',401);if(!user.owner)fail('FORBIDDEN',403);return reply(await syncStatus(db,env))}
  if(p==='/api/manage/subscriptions/plan'){if(!user)fail('LOGIN_REQUIRED',401);if(!user.owner)fail('FORBIDDEN',403);return reply(await deliveryPlan(db,{from:b?.from,to:b?.to,today:clock('Asia/Tbilisi').day}))}
  if(p==='/api/manage/subscriptions/tasks'){if(!user)fail('LOGIN_REQUIRED',401);if(!user.owner)fail('FORBIDDEN',403);return reply({tasks:await operatorTasks(db)})}
+ if(p==='/api/ws/image'&&req.method==='GET'){const im=await wsImage(db,url.searchParams.get('id'));if(!im)fail('NOT_FOUND',404);return new Response(im.bytes,{headers:{'Content-Type':im.mime,'Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'}})}
+ if(p.startsWith('/api/manage/wholesale')){if(!user)fail('LOGIN_REQUIRED',401);if(!user.owner)fail('FORBIDDEN',403);return reply(await wholesaleManage(db,p,b||{},user))}
  if(p.startsWith('/api/subscriptions')||p.startsWith('/api/manage/subscriptions')){const r=await subscriptionApi(db,p,b,user);return reply(r.body,r.status)}
  if(p.startsWith('/api/manage/')){
  if(!user)fail('LOGIN_REQUIRED',401);

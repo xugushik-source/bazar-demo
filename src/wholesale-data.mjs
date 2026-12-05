@@ -1,0 +1,51 @@
+// «ОПТ» (owner 05.12): the wholesale section — rules, prices and the first assortment (18 goods of «Бытовая химия»).
+// Money is integer tetri. Purchase prices stay exactly as received (4,96 ₾ = 496); the sale price is the purchase price + 20 %, rounded to 10 tetri:
+//   Math.round(purchase × 1.20 × 10) / 10 lari  ≡  Math.round(purchase × 12 / 100) × 10 tetri, done in integers (no floating point).
+// The owner's table also lists the sale prices; the test checks that the formula gives exactly those.
+export const WS_MIN=12,WS_STEP=1,WS_MAX=5000,WS_MARKUP_BPS=2000;
+export const WS_STOCK_UNKNOWN=1000000;          // technical, never shown: stock is not known yet (ws_products.stock_known=0), so it does not limit an order
+export const WS_VENDOR={id:'akhalkalaki-opt',city_id:'akhalkalaki',names:{ru:'ОПТ: поставщик уточняется',hy:'ՄԵԾԱԾԱԽ՝ մատակարարը կճշտվի',ka:'საბითუმო: მომწოდებელი დაზუსტდება'}};
+export const WS_PSEUDO_CATEGORY={id:'opt',names:{ru:'ОПТ',hy:'ՄԵԾԱԾԱԽ',ka:'საბითუმო'},sort:990};
+export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS)=>Math.round(Math.round(costTetri)*(10000+markupBps)/100000)*10;
+export const wsCategories=[{id:'chem',names:{ru:'Бытовая химия',hy:'Կենցաղային քիմիա',ka:'საყოფაცხოვრებო ქიმია'},sort:1}];
+// Brands only; no manufacturer is confirmed for any of them (the field stays empty until the owner says), no logos, no countries.
+export const wsBrands=[
+ {id:'eagle',names:{ru:'Eagle',hy:'Eagle',ka:'Eagle'},sort:1},{id:'wc',names:{ru:'WC',hy:'WC',ka:'WC'},sort:2},{id:'luga',names:{ru:'Luga',hy:'Luga',ka:'Luga'},sort:3},
+ {id:'domex',names:{ru:'Domex',hy:'Domex',ka:'Domex'},sort:4},{id:'krot',names:{ru:'Крот',hy:'Կրոտ',ka:'კროტი'},sort:5},{id:'belizna',names:{ru:'Белизна',hy:'Բելիզնա',ka:'ბელიზნა'},sort:6},
+ {id:'luis',names:{ru:'Luis',hy:'Luis',ka:'Luis'},sort:7}];
+// [key, ru, hy, ka, brand, volume, purchase (tetri), sale given by the owner (tetri)] — the hy/ka names are drafts for a native speaker to check.
+export const wsProducts=[
+ ['eagle_gel_spray','Eagle — чистящий гель с распылителем, 500 мл','Eagle — մաքրող գել ցողացիրով, 500 մլ','Eagle — საწმენდი გელი სპრეით, 500 მლ','eagle','500 мл',496,600],
+ ['eagle_shower','Eagle — средство для душевых кабин, 500 мл','Eagle — լոգարանի խցիկների մաքրող միջոց, 500 մլ','Eagle — საშხაპე კაბინების საწმენდი, 500 მლ','eagle','500 мл',456,550],
+ ['eagle_bathroom','Eagle — универсальное средство для ванной комнаты, 500 мл','Eagle — լոգասենյակի համընդհանուր մաքրող միջոց, 500 մլ','Eagle — აბაზანის უნივერსალური საწმენდი, 500 მლ','eagle','500 мл',456,550],
+ ['eagle_pump_platinum','Eagle Pump Platinum — гипоаллергенное средство для мытья посуды, 1 л','Eagle Pump Platinum — հիպոալերգենային սպասք լվանալու միջոց, 1 լ','Eagle Pump Platinum — ჰიპოალერგიული ჭურჭლის სარეცხი, 1 ლ','eagle','1 л',576,690],
+ ['wc_gel_white','WC — отбеливающий гель для унитазов, белый, 500 г','WC — զուգարանակոնքի սպիտակեցնող գել, սպիտակ, 500 գ','WC — უნიტაზის გამათეთრებელი გელი, თეთრი, 500 გ','wc','500 г',188,230],
+ ['wc_gel_blue','WC — отбеливающий гель для унитазов, синий, 500 г','WC — զուգարանակոնքի սպիտակեցնող գել, կապույտ, 500 գ','WC — უნიტაზის გამათეთრებელი გელი, ლურჯი, 500 გ','wc','500 г',188,230],
+ ['luga_degreaser','Luga — средство для удаления жира, 500 мл','Luga — ճարպահանող միջոց, 500 մլ','Luga — ცხიმის მოსაცილებელი საშუალება, 500 მლ','luga','500 мл',320,380],
+ ['domex_white','Domex — чистящее средство, белое, 750 мл','Domex — մաքրող միջոց, սպիտակ, 750 մլ','Domex — საწმენდი საშუალება, თეთრი, 750 მლ','domex','750 мл',196,240],
+ ['domex_blue','Domex — чистящее средство, синее, 750 мл','Domex — մաքրող միջոց, կապույտ, 750 մլ','Domex — საწმენდი საშუალება, ლურჯი, 750 მლ','domex','750 мл',196,240],
+ ['krot_red_600','Крот — средство для прочистки труб, красное, 600 г','Կրոտ — խողովակների մաքրման միջոց, կարմիր, 600 գ','კროტი — მილების გამწმენდი, წითელი, 600 გ','krot','600 г',256,310],
+ ['krot_1200','Крот — средство для прочистки труб, 1,2 кг','Կրոտ — խողովակների մաքրման միջոց, 1,2 կգ','კროტი — მილების გამწმენდი, 1,2 კგ','krot','1,2 кг',424,510],
+ ['luga_starch','Luga — жидкое средство для подкрахмаливания белья, 400 г','Luga — սպիտակեղենի օսլայման հեղուկ միջոց, 400 գ','Luga — თეთრეულის გასახამებელი თხევადი საშუალება, 400 გ','luga','400 г',120,140],
+ ['belizna_new','Белизна New, 1 л','Բելիզնա New, 1 լ','ბელიზნა New, 1 ლ','belizna','1 л',132,160],
+ ['belizna','Белизна, 1 л','Բելիզնա, 1 լ','ბელიზნა, 1 ლ','belizna','1 л',156,190],
+ ['mastika_cream','Мастика кремообразная, 250 г','Կրեմանման մաստիկա, 250 գ','კრემისებური მასტიკა, 250 გ',null,'250 г',348,420],
+ ['eagle_mastika','Eagle — жидкая мастика, 500 мл','Eagle — հեղուկ մաստիկա, 500 մլ','Eagle — თხევადი მასტიკა, 500 მლ','eagle','500 мл',340,410],
+ ['eagle_mastika_laminate','Eagle — жидкая мастика для ламината, 500 мл','Eagle — հեղուկ մաստիկա լամինատի համար, 500 մլ','Eagle — თხევადი მასტიკა ლამინატისთვის, 500 მლ','eagle','500 мл',340,410],
+ ['luis_glass','Luis — средство для мытья стёкол, голубое, 675 мл','Luis — ապակու լվացման միջոց, երկնագույն, 675 մլ','Luis — მინის სარეცხი საშუალება, ცისფერი, 675 მლ','luis','675 мл',184,220]];
+export const wsProductId=key=>'akhalkalaki--ws_'+key;
+// The public profile of a wholesale product: how it is sold (minimum, step) and where it sits in the tree. No prices, no markup, no stock.
+export const wsProfile=({category_id,brand_id,manufacturer_id,volume,min=WS_MIN,step=WS_STEP})=>({mode:'EACH',policy_version:1,ws:{min,step,category_id,brand_id:brand_id||null,manufacturer_id:manufacturer_id||null,volume:volume||''}});
+const s=x=>"'"+String(x).replaceAll("'","''")+"'",j=o=>s(JSON.stringify(o));
+export function wholesaleSeedSql(){
+ const v=WS_VENDOR,c=WS_PSEUDO_CATEGORY;
+ return [
+  `INSERT INTO vendors(id,city_id,names) SELECT ${s(v.id)},${s(v.city_id)},${j(v.names)} WHERE EXISTS(SELECT 1 FROM cities WHERE id=${s(v.city_id)}) ON CONFLICT(id) DO NOTHING;`,
+  `INSERT INTO categories(id,names,sort,active) VALUES(${s(c.id)},${j(c.names)},${c.sort},1) ON CONFLICT(id) DO NOTHING;`,
+  ...wsCategories.map(x=>`INSERT INTO ws_categories(id,names,sort) VALUES(${s(x.id)},${j(x.names)},${x.sort}) ON CONFLICT(id) DO NOTHING;`),
+  ...wsBrands.map(x=>`INSERT INTO ws_brands(id,names,sort) VALUES(${s(x.id)},${j(x.names)},${x.sort}) ON CONFLICT(id) DO NOTHING;`),
+  `INSERT INTO app_config(key,value) VALUES('ws-markup-bps','${WS_MARKUP_BPS}') ON CONFLICT(key) DO NOTHING;`,
+  ...wsProducts.flatMap(([key,ru,hy,ka,brand,volume,cost])=>[
+   `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(v.id)},${j({ru,hy,ka})},${s(c.id)},'ws/placeholder',${j(wsProfile({category_id:'chem',brand_id:brand,volume}))},${wsSalePrice(cost)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(v.id)}) ON CONFLICT(id) DO NOTHING;`,
+   `INSERT INTO ws_products(product_id) SELECT ${s(wsProductId(key))} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`])];
+}
