@@ -104,3 +104,14 @@ test('ОПТ: images — an uploaded logo or photo is stored and served; anythin
  const man=await as('manufacturer',{names:{ru:'С логотипом'},logo:up.id});assert.equal(man.http,200);const c=await call(e,'catalog?city='+cid);assert.equal(c.ws.manufacturers.find(m=>m.id===man.id).logo,'/api/ws/image?id='+up.id);
  const r=await handle(new Request('https://bazar.test/api/ws/image?id='+up.id),e);assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/png');assert.equal(r.headers.get('x-content-type-options'),'nosniff');
  assert.equal((await as('manufacturer',{names:{ru:'Плохой логотип'},logo:'nope'})).http,409)}finally{e.DB.close()}});
+
+test('wholesale texts exist in ru, hy and ka (storefront, cabinet), and the retail catalogue code keeps wholesale goods out',async()=>{
+ const {words}=await import('../public/i18n.js'),{wsAdminWords}=await import('../public/wholesale-admin.js'),fs=await import('node:fs');
+ const keys=Object.keys(words.ru).filter(k=>k.startsWith('ws')||k==='group_wholesale'||k==='wholesale');assert.ok(keys.length>=20);
+ for(const l of ['hy','ka'])for(const k of keys){assert.ok(words[l][k]&&words[l][k]!==words.ru[k]||k==='ws',l+' '+k)}
+ const a=Object.keys(wsAdminWords.ru).sort();for(const l of ['hy','ka'])assert.deepEqual(Object.keys(wsAdminWords[l]).sort(),a,l);
+ for(const k of ['wsMin','wsFrom'])for(const l of ['ru','hy','ka'])assert.ok(words[l][k].includes('{n}'),l+k);
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.ok(app.includes("const inFilter=p=>isWs(p)?false:"),'retail lists never include wholesale goods');
+ assert.ok(app.includes("WS_MIN_QTY:'wsMinErr'"));
+});

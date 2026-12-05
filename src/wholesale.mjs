@@ -27,17 +27,17 @@ export async function overview(db){
    min:ws.min,step:ws.step,cost:r.cost,markup_bps:r.markup_bps,effective_markup_bps:r.markup_bps??markup,price:r.price,stock_known:r.stock_known,available:r.stock_known?r.stock-r.reserved:null,active:r.active}})};
 }
 export async function saveCategory(db,b){
- const id=newId('c_',b.id),existing=await q(db,'SELECT id FROM ws_categories WHERE id=?',id).first(),n=names(b.names),sort=integer(b.sort??0,0,10000),act=active(b.active)??1,image=await imageId(db,b.image);
+ const id=newId('c_',b.id),existing=await q(db,'SELECT * FROM ws_categories WHERE id=?',id).first(),n=names(b.names),sort=integer(b.sort??0,0,10000),act=active(b.active)??1,image=b.image===undefined&&existing?existing.image:await imageId(db,b.image);
  if(existing)await q(db,'UPDATE ws_categories SET names=?,sort=?,active=?,image=?,version=version+1 WHERE id=?',JSON.stringify(n),sort,act,image,id).run();
  else await q(db,'INSERT INTO ws_categories(id,names,sort,active,image) VALUES(?,?,?,?,?)',id,JSON.stringify(n),sort,act,image).run();
  return {ok:true,id}}
 export async function saveManufacturer(db,b){
- const id=newId('m_',b.id),existing=await q(db,'SELECT id FROM ws_manufacturers WHERE id=?',id).first(),n=names(b.names),country=text(b.country||'',60)||null,logo=await imageId(db,b.logo),sort=integer(b.sort??0,0,10000),act=active(b.active)??1;
+ const id=newId('m_',b.id),existing=await q(db,'SELECT * FROM ws_manufacturers WHERE id=?',id).first(),n=names(b.names),country=text(b.country||'',60)||null,logo=b.logo===undefined&&existing?existing.logo:await imageId(db,b.logo),sort=integer(b.sort??0,0,10000),act=active(b.active)??1;
  if(existing)await q(db,'UPDATE ws_manufacturers SET names=?,country=?,logo=?,sort=?,active=?,version=version+1 WHERE id=?',JSON.stringify(n),country,logo,sort,act,id).run();
  else await q(db,'INSERT INTO ws_manufacturers(id,names,country,logo,sort,active) VALUES(?,?,?,?,?,?)',id,JSON.stringify(n),country,logo,sort,act).run();
  return {ok:true,id}}
 export async function saveBrand(db,b){
- const id=newId('b_',b.id),existing=await q(db,'SELECT id FROM ws_brands WHERE id=?',id).first(),n=names(b.names),logo=await imageId(db,b.logo),sort=integer(b.sort??0,0,10000),act=active(b.active)??1;
+ const id=newId('b_',b.id),existing=await q(db,'SELECT * FROM ws_brands WHERE id=?',id).first(),n=names(b.names),logo=b.logo===undefined&&existing?existing.logo:await imageId(db,b.logo),sort=integer(b.sort??0,0,10000),act=active(b.active)??1;
  const man=b.manufacturer_id?String(b.manufacturer_id):null;if(man)await mustExist(db,'ws_manufacturers',man);   // empty until the manufacturer is confirmed
  if(existing)await q(db,'UPDATE ws_brands SET manufacturer_id=?,names=?,logo=?,sort=?,active=?,version=version+1 WHERE id=?',man,JSON.stringify(n),logo,sort,act,id).run();
  else await q(db,'INSERT INTO ws_brands(id,manufacturer_id,names,logo,sort,active) VALUES(?,?,?,?,?,?)',id,man,JSON.stringify(n),logo,sort,act).run();
