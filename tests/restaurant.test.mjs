@@ -172,11 +172,40 @@ test('owner 26.11: tongue, chakapuli and kharcho are back (closures removed), th
  for(const k of forelRemoved)assert.ok(!c.products.some(p=>p.id===pid('forel_'+k)),k+' is gone');assert.ok(await q(e.DB,'SELECT id FROM products WHERE id=?',pid('forel_lamb_ribs_shashlik')).first(),'closed, not deleted');
  assert.ok(!c.products.some(p=>p.id===pid('forel_pork_shashlik')),'another closure is untouched')}finally{e.DB.close()}});
 
-test('owner 26.11: the lamb ribs shashlik is back as it was (hidden by 0133, shown by 0135); the sets show it again; migration equals the generator',async()=>{const e=await env();try{
+test('owner 26.11: the lamb ribs shashlik is back as it was (hidden by 0133, shown by 0139); the sets show it again; migration equals the generator',async()=>{const e=await env();try{
  const {forelReopenSql,forelLambBackSql,forelLambBack}=await import('../src/restaurants.mjs');
- const file=fs.readFileSync(new URL('../migrations/0135_forel_lamb_ribs_back.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,forelLambBackSql().join('\n'));
+ const file=fs.readFileSync(new URL('../migrations/0139_forel_lamb_ribs_back.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,forelLambBackSql().join('\n'));
  const before=await q(e.DB,'SELECT names,price,profile,active FROM products WHERE id=?',pid('forel_lamb_ribs_shashlik')).first();
  for(const s of forelReopenSql())e.DB.exec(s);let c=await call(e,'catalog?city='+cid);assert.ok(!c.products.some(p=>p.id===pid('forel_lamb_ribs_shashlik')),'hidden by 0133');
  for(const s of forelLambBackSql())e.DB.exec(s);for(const s of forelLambBackSql())e.DB.exec(s);
  c=await call(e,'catalog?city='+cid);const back=c.products.find(p=>p.id===pid('forel_lamb_ribs_shashlik'));assert.ok(back,'shown again');assert.equal(back.price,before.price);assert.equal(back.names.ru,'Шашлык из бараньих рёбер');
  const mine=c.products.filter(p=>p.vendor_id==='akhalkalaki-forel');for(const s of forelSets.filter(s=>s[4].some(([k])=>forelLambBack.includes(k))))assert.ok(setInfo(c.products,mine.find(p=>p.id===pid('forel_'+s[0]))).lines.every(l=>l.product),s[0]+': the set shows all its dishes')}finally{e.DB.close()}});
+
+test('owner 29.11: a direct link opens a section — …/#restaurant',()=>{const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(app,/if\(chipGroups\.some\(\(\[g\]\)=>g===id\)\)\{filter=id;renderProducts\(\)/);assert.match(app,/\['restaurant',/)});
+
+test('owner 03.12: «Автотовары» — 605 goods of David (Avtandil) in 12 sections, his markup tiers, no purchase price public, search by car make, neutral picture without a photo; migration equals the generator',async()=>{
+ const {autoSql,autoProducts,autoPrice,autoVendor}=await import('../src/auto-parts.mjs'),{autoCategoryIds}=await import('../public/auto-parts.js');
+ assert.ok(fs.readFileSync(new URL('../migrations/0135_auto_parts_david.sql',import.meta.url),'utf8').endsWith(autoSql().join('\n')+'\n'));
+ assert.deepEqual([20,100,200,201,1000,1200,1201,3000,4999,5000,6000,46000].map(autoPrice),[30,150,300,300,1400,1700,1700,3900,6500,6500,7200,55200]);
+ for(let c=1;c<=20000;c++)assert.ok(autoPrice(c)>=autoPrice(c-1),'a dearer purchase never sells cheaper: '+c);
+ const all=autoProducts();assert.equal(all.length,605);assert.equal(new Set(all.map(p=>p.id)).size,605);assert.equal(all.filter(p=>p.hasPhoto).length,426);
+ for(const p of all){assert.ok(autoCategoryIds.includes(p.section),p.key);assert.ok(p.names.ru&&p.names.hy&&p.names.ka,p.key);if(!p.ask)assert.equal(p.price,autoPrice(p.cost),p.key)}
+ assert.ok(!all.some(p=>/филтр|масленый|пласмас/i.test(p.names.ru)),'the shop\'s spelling is tidied for the buyer');assert.ok(all.every(p=>p.names.shop),'the shop\'s own wording is kept');
+ const e=await env();try{for(const s of autoSql())e.DB.exec(s);const c=await call(e,'catalog?city='+cid),mine=c.products.filter(p=>p.vendor_id===autoVendor.id);
+  assert.equal(mine.length,604,'one duplicate antifreeze hidden');assert.ok(!JSON.stringify(mine).includes('"cost"'),'no purchase price in the catalogue');
+  assert.ok(autoCategoryIds.every(id=>c.categories.some(x=>x.id===id&&x.names.hy&&x.names.ka)));
+  const hay=p=>Object.values(p.names).join(' ').toLowerCase();assert.ok(mine.filter(p=>hay(p).includes('passat')).length>5,'Passat finds its filters');assert.ok(mine.some(p=>hay(p).includes('мерседес')),'and «мерседес» in Russian');
+  const wiper=mine.find(p=>p.category==='ap_wipers');assert.equal(wiper.profile.mode,'REQUEST','wipers: size and price in WhatsApp');
+  const {photoPath}=await import('../public/photos.js'),noPhoto=all.find(p=>!p.hasPhoto);assert.match(photoPath(noPhoto.art,noPhoto.section),/auto\/placeholder\.jpg/);
+  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(app,/\['auto',autoCategoryIds\]/);assert.equal(fs.readFileSync(new URL('../public/i18n.js',import.meta.url),'utf8').match(/group_auto:/g).length,3)}finally{e.DB.close()}});
+
+test('owner 04.12: Mado is switched off until the owner switches it on — no goods on the site, no order, no morning list; nothing is deleted',async()=>{const e=await env();try{
+ e.DB.exec("INSERT INTO vendors(id,city_id,names,active) VALUES('akhalkalaki-mado','akhalkalaki','{\"ru\":\"Мадо\",\"hy\":\"Մադո\",\"ka\":\"მადო\"}',1) ON CONFLICT(id) DO UPDATE SET active=1");
+ e.DB.exec("INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock,active) VALUES('akhalkalaki--mado_test','akhalkalaki-mado','{\"ru\":\"Тест Мадо\",\"hy\":\"Թեստ\",\"ka\":\"ტესტი\"}','deli','sausage','{\"mode\":\"EACH\",\"policy_version\":1}',500,400,10,1) ON CONFLICT(id) DO NOTHING");const mado='akhalkalaki--mado_test';
+ assert.ok((await call(e,'catalog?city='+cid)).products.some(p=>p.id===mado),'on sale before');
+ e.DB.exec(fs.readFileSync(new URL('../migrations/0137_mado_off.sql',import.meta.url),'utf8'));
+ const c=await call(e,'catalog?city='+cid);assert.ok(!c.products.some(p=>p.vendor_id==='akhalkalaki-mado'));assert.ok(!c.vendors.some(v=>v.id==='akhalkalaki-mado'));
+ if(mado){const q=await call(e,'quote',{city_id:cid,items:[{product_id:mado,selection:{count:1}}],fulfillment:'delivery'});assert.notEqual(q.http,200,'no order on its goods')}
+ assert.ok((await e.DB.prepare("SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-mado'").first()).n>0,'its goods stay in the database');
+ assert.match(fs.readFileSync(new URL('../src/supplier-check.mjs',import.meta.url),'utf8'),/JOIN vendors v ON v\.id=l\.ref_id WHERE l\.kind='SUPPLIER' AND l\.active=1 AND v\.active=1/,'no morning list for a switched-off supplier')}finally{e.DB.close()}});
