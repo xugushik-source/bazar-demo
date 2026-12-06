@@ -54,9 +54,9 @@ export async function saveProduct(db,b){
  const man=b.manufacturer_id===undefined?(oldWs.manufacturer_id||null):(b.manufacturer_id?String(b.manufacturer_id):null);if(man)await mustExist(db,'ws_manufacturers',man);
  const vendorId=String(b.vendor_id??old?.vendor_id??'');const vendor=await q(db,'SELECT id,city_id FROM vendors WHERE id=?',vendorId).first();if(!vendor)fail('NOT_FOUND',404);
  const min=integer(b.min??oldWs.min??WS_MIN,1,1000),step=integer(b.step??oldWs.step??WS_STEP,1,1000),volume=text(b.volume??oldWs.volume??'',40);
- const cost=b.cost_gel!==undefined?gelToTetri(b.cost_gel):(old?.cost??fail('INVALID_PRICE',409));
+ const cost=b.cost_gel!==undefined?(b.cost_gel===''||b.cost_gel===null?null:gelToTetri(b.cost_gel)):(old?old.cost:fail('INVALID_PRICE',409));   // empty = no price yet: the card is shown, the good cannot be ordered
  const markup=b.markup_bps===undefined?(old?old.markup_bps:null):(b.markup_bps===null||b.markup_bps===''?null:integer(b.markup_bps,0,10000));
- const price=wsSalePrice(cost,markup??await globalMarkup(db)),act=active(b.active)??old?.active??1;
+ const price=cost===null?0:wsSalePrice(cost,markup??await globalMarkup(db)),act=active(b.active)??old?.active??1;
  let art=old?.art||'ws/placeholder';if(b.image!==undefined&&b.image!==null&&b.image!==''){art='ws-img:'+await imageId(db,b.image)}
  const profile=JSON.stringify(wsProfile({category_id:cat,brand_id:brand,manufacturer_id:man,volume,min,step}));
  let pid=id;
