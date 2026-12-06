@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {WS_MIN,WS_TROUT,wholesaleCatalogueSql,wholesaleCeilPriceSql,wholesaleCognacArt2Sql,wholesaleCognacSql,wholesalePhotos2Sql,wholesalePhotosSql,wholesaleRemoveSql,wholesaleRenameSql,wholesaleSeedSql,wholesaleSinkaCostSql,wholesaleTreeSql,wholesaleTroutSql,wsCatalogueKeys,wsCognacArt,wsCognacArt2,wsCognacs,wsEgleKeys,wsGroups,wsPhoto2Keys,wsPhotoKeys,wsProductId,wsProducts,wsSalePrice,wholesaleCognacVendorSql}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {WS_MIN,WS_TROUT,wholesaleCatalogueSql,wholesaleCognacArt3Sql,wsCognacArt3,wholesaleCeilPriceSql,wholesaleCognacArt2Sql,wholesaleCognacSql,wholesalePhotos2Sql,wholesalePhotosSql,wholesaleRemoveSql,wholesaleRenameSql,wholesaleSeedSql,wholesaleSinkaCostSql,wholesaleTreeSql,wholesaleTroutSql,wsCatalogueKeys,wsCognacArt,wsCognacArt2,wsCognacs,wsEgleKeys,wsGroups,wsPhoto2Keys,wsPhotoKeys,wsProductId,wsProducts,wsSalePrice,wholesaleCognacVendorSql}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';const by_=(c,k)=>c.products.find(p=>p.id===wsProductId(k));
@@ -267,4 +267,12 @@ test('owner 06.12: three levels — group → category → brand; the goods keep
  assert.equal(cat('strong').names.ru,'Крепкие алкогольные напитки');assert.equal(cat('household').names.ru,'Хозтовары');assert.equal(cat('fresh').names.ru,'Рыба, мясо свежее');
  assert.ok(c.products.filter(p=>p.profile.ws).every(p=>['chem','cognac','fish'].includes(p.profile.ws.category_id)),'no good sits in a group itself');
  assert.ok(!JSON.stringify(c).includes('"cost"'));
+}finally{e.DB.close()}});
+
+test('owner 06.12: three cognac photos from the owner; migration equals the generator; photos exist',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0154_wholesale_cognac_photos3.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleCognacArt3Sql().join('\n'));
+ e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-garri','akhalkalaki','{"ru":"Гарри Виликович"}')`);for(const sql of wholesaleCognacSql())e.DB.exec(sql);
+ for(const sql of [...wholesaleCognacArt3Sql(),...wholesaleCognacArt3Sql()])e.DB.exec(sql);
+ const c=await call(e,'catalog?city='+cid);
+ for(const [k,a] of Object.entries(wsCognacArt3)){assert.equal(by_(c,k).art,'ws/cog_'+a);assert.ok(fs.existsSync(new URL('../public/media/ws/cog_'+a+'.jpg',import.meta.url)),a)}
 }finally{e.DB.close()}});

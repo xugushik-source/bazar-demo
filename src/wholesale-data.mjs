@@ -163,3 +163,6 @@ export const wholesaleTreeSql=()=>[
 
 // Owner 06.12: the supplier of the Ararat cognacs is Amo; Noy and the household chemistry stay with Garri. Customers never see vendor names.
 export const wholesaleCognacVendorSql=()=>[`UPDATE products SET vendor_id='akhalkalaki-amo' WHERE id IN (${wsCognacs.filter(c=>c[5]==='ararat').map(c=>s(wsProductId(c[0]))).join(',')}) AND EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-amo');`];
+// Owner 06.12: three photos sent by the owner — Ararat Armenia 10, Ararat Otbornyi 7, Noy Gift 10 (the gift box).
+export const wsCognacArt3={armenia_070:'ararat_armenia',otbornyi_070:'ararat_otbor',noy_gift_10:'noy_gift10'};
+export const wholesaleCognacArt3Sql=()=>Object.entries(wsCognacArt3).map(([k,a])=>`UPDATE products SET art=${s('ws/cog_'+a)} WHERE id=${s(wsProductId(k))};`);
