@@ -144,3 +144,5 @@ export const wholesaleCognacSql=()=>[
 // Owner 06.12: second batch of cognac photos (shop pages); each shows the age printed on the label, so Gift 10 and Traditional 10 keep the placeholder until a matching shot is found.
 export const wsCognacArt2={noy_gift_3:'noy_gift3',noy_gift_5:'noy_gift5',noy_gift_7:'noy_gift7',noy_traditional_3:'noy_trad3',noy_traditional_5:'noy_trad5',noy_traditional_7:'noy_trad7',noy_araspel_3:'noy_araspel3',noy_classic_15:'noy_classic15',noy_classic_20:'noy_classic20'};
 export const wholesaleCognacArt2Sql=()=>Object.entries(wsCognacArt2).map(([k,a])=>`UPDATE products SET art=${s('ws/cog_'+a)} WHERE id=${s(wsProductId(k))};`);
+// Owner 06.12: the supplier of the Ararat cognacs is Amo; Noy and the household chemistry stay with Garri. Customers never see vendor names.
+export const wholesaleCognacVendorSql=()=>[`UPDATE products SET vendor_id='akhalkalaki-amo' WHERE id IN (${wsCognacs.filter(c=>c[5]==='ararat').map(c=>s(wsProductId(c[0]))).join(',')}) AND EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-amo');`];
