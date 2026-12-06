@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wsCognacArt,wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wsCognacArt,wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wholesaleCognacArt2Sql,wsCognacArt2,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';const by_=(c,k)=>c.products.find(p=>p.id===wsProductId(k));
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
@@ -211,4 +211,13 @@ test('owner 06.12: the cognacs of Гарри — 43 goods in their own category,
  assert.ok(!JSON.stringify(c).includes('"cost"'));assert.match(c.products.find(p=>p.id===wsProductId('noy_gift_3')).names.ru,/3 года/);for(const [k,art] of Object.entries(wsCognacArt)){assert.equal(by_(c,k).art,'ws/cog_'+art);assert.ok(fs.existsSync(new URL('../public/media/ws/cog_'+art+'.jpg',import.meta.url)),art)}assert.equal(by_(c,'noy_gift_3').art,'ws/placeholder','no photo found: the placeholder stays');assert.equal(by_(c,'erebuni_30').profile.ws.volume,'0,7 л');assert.match(by_(c,'aznavour').names.ru,/0,7 л/);
  assert.equal((await order(e,[item('ararat_5_050',5)])).error,'WS_MIN_QTY','5 bottles are less than a box');const box=await order(e,[item('ararat_5_050',6)]);assert.equal(box.http,201,JSON.stringify(box).slice(0,200));assert.equal(box.quotes[0].estimate_minor,28800,'6 x 48,00');
  const id=wsProductId('noy_classic_15');await call(e,'manage/wholesale/product',{id,cost_gel:'110,00'},e.owner);assert.equal((await call(e,'catalog?city='+cid)).products.find(p=>p.id===id).price,11750,'a save keeps the rule: 110 x 1,07 = 117,70 -> 117,50');
+}finally{e.DB.close()}});
+
+test('owner 06.12: nine more cognac photos; migration equals the generator; photos exist; no cost leaks',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0150_wholesale_cognac_photos.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleCognacArt2Sql().join('\n'));
+ e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-garri','akhalkalaki','{"ru":"Гарри Виликович"}')`);for(const sql of wholesaleCognacSql())e.DB.exec(sql);
+ for(const sql of [...wholesaleCognacArt2Sql(),...wholesaleCognacArt2Sql()])e.DB.exec(sql);
+ const c=await call(e,'catalog?city='+cid);
+ for(const [k,a] of Object.entries(wsCognacArt2)){const p=by_(c,k);assert.equal(p.art,'ws/cog_'+a);assert.ok(fs.existsSync(new URL('../public/media/ws/cog_'+a+'.jpg',import.meta.url)),a)}
+ assert.ok(!JSON.stringify(c).includes('"cost"'));
 }finally{e.DB.close()}});
