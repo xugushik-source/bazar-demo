@@ -19,12 +19,12 @@ export async function overview(db){
  const markup=await globalMarkup(db),[cats,mans,brands,vendors,prods]=await Promise.all([
   db.prepare('SELECT * FROM ws_categories ORDER BY sort,id').all(),db.prepare('SELECT * FROM ws_manufacturers ORDER BY sort,id').all(),db.prepare('SELECT * FROM ws_brands ORDER BY sort,id').all(),
   db.prepare("SELECT id,names,active FROM vendors ORDER BY id").all(),
-  db.prepare('SELECT p.id,p.vendor_id,p.names,p.art,p.profile,p.price,p.cost,p.stock,p.reserved,p.active,w.markup_bps,w.stock_known FROM products p JOIN ws_products w ON w.product_id=p.id ORDER BY p.id').all()]);
+  db.prepare('SELECT p.id,p.vendor_id,p.names,p.art,p.profile,p.price,p.cost,p.stock,p.reserved,p.active,w.markup_bps,w.stock_known,w.round_tetri FROM products p JOIN ws_products w ON w.product_id=p.id ORDER BY p.id').all()]);
  return {settings:{markup_bps:markup,min:WS_MIN,step:WS_STEP},
   categories:cats.results.map(r=>({...r,names:parse(r.names,{})})),manufacturers:mans.results.map(r=>({...r,names:parse(r.names,{})})),brands:brands.results.map(r=>({...r,names:parse(r.names,{})})),
   vendors:vendors.results.map(r=>({...r,names:parse(r.names,{})})),
   products:prods.results.map(r=>{const pr=parse(r.profile,{}),ws=pr.ws||{};return {id:r.id,vendor_id:r.vendor_id,names:parse(r.names,{}),art:r.art,category_id:ws.category_id||null,brand_id:ws.brand_id||null,manufacturer_id:ws.manufacturer_id||null,volume:ws.volume||'',
-   min:ws.min,step:ws.step,cost:r.cost,markup_bps:r.markup_bps,effective_markup_bps:r.markup_bps??markup,price:r.price,stock_known:r.stock_known,available:r.stock_known?r.stock-r.reserved:null,active:r.active}})};
+   min:ws.min,step:ws.step,cost:r.cost,markup_bps:r.markup_bps,round_tetri:r.round_tetri??null,effective_markup_bps:r.markup_bps??markup,price:r.price,stock_known:r.stock_known,available:r.stock_known?r.stock-r.reserved:null,active:r.active}})};
 }
 export async function saveCategory(db,b){
  const id=newId('c_',b.id),existing=await q(db,'SELECT * FROM ws_categories WHERE id=?',id).first(),n=names(b.names),sort=integer(b.sort??0,0,10000),act=active(b.active)??1,image=b.image===undefined&&existing?existing.image:await imageId(db,b.image);
@@ -48,7 +48,7 @@ export async function saveImage(db,b){
 
 // A wholesale product. The sale price is always computed from the purchase price and the markup (the product's own or the general one) — it is never typed in.
 export async function saveProduct(db,b){
- const id=b.id?String(b.id):null,old=id?await q(db,'SELECT p.*,w.markup_bps,w.stock_known FROM products p JOIN ws_products w ON w.product_id=p.id WHERE p.id=?',id).first():null;if(id&&!old)fail('NOT_FOUND',404);
+ const id=b.id?String(b.id):null,old=id?await q(db,'SELECT p.*,w.markup_bps,w.stock_known,w.round_tetri FROM products p JOIN ws_products w ON w.product_id=p.id WHERE p.id=?',id).first():null;if(id&&!old)fail('NOT_FOUND',404);
  const oldWs=old?parse(old.profile,{}).ws||{}:{},n=names(b.names===undefined&&old?parse(old.names,{}):b.names),cat=String(b.category_id??oldWs.category_id??'');await mustExist(db,'ws_categories',cat);
  const brand=b.brand_id===undefined?(oldWs.brand_id||null):(b.brand_id?String(b.brand_id):null);if(brand)await mustExist(db,'ws_brands',brand);
  const man=b.manufacturer_id===undefined?(oldWs.manufacturer_id||null):(b.manufacturer_id?String(b.manufacturer_id):null);if(man)await mustExist(db,'ws_manufacturers',man);
@@ -56,7 +56,7 @@ export async function saveProduct(db,b){
  const min=integer(b.min??oldWs.min??WS_MIN,1,1000),step=integer(b.step??oldWs.step??WS_STEP,1,1000),volume=text(b.volume??oldWs.volume??'',40);
  const cost=b.cost_gel!==undefined?(b.cost_gel===''||b.cost_gel===null?null:gelToTetri(b.cost_gel)):(old?old.cost:fail('INVALID_PRICE',409));   // empty = no price yet: the card is shown, the good cannot be ordered
  const markup=b.markup_bps===undefined?(old?old.markup_bps:null):(b.markup_bps===null||b.markup_bps===''?null:integer(b.markup_bps,0,10000));
- const price=cost===null?0:wsSalePrice(cost,markup??await globalMarkup(db)),act=active(b.active)??old?.active??1;
+ const price=cost===null?0:wsSalePrice(cost,markup??await globalMarkup(db),old?.round_tetri??null),act=active(b.active)??old?.active??1;
  let art=old?.art||'ws/placeholder';if(b.image!==undefined&&b.image!==null&&b.image!==''){art='ws-img:'+await imageId(db,b.image)}
  const profile=JSON.stringify(wsProfile({category_id:cat,brand_id:brand,manufacturer_id:man,volume,min,step}));
  let pid=id;
@@ -73,11 +73,11 @@ export async function setStock(db,b){
 export async function reprice(db,b){
  let general=await globalMarkup(db);
  if(b.markup_bps!==undefined&&b.markup_bps!==null&&b.markup_bps!==''){general=integer(b.markup_bps,0,10000);await q(db,"INSERT INTO app_config(key,value) VALUES('ws-markup-bps',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",String(general)).run()}
- const rows=(await db.prepare('SELECT p.id,p.profile,p.cost,p.price,w.markup_bps FROM products p JOIN ws_products w ON w.product_id=p.id').all()).results,brands=new Map((await db.prepare('SELECT id,manufacturer_id FROM ws_brands').all()).results.map(r=>[r.id,r.manufacturer_id])),sc=b.scope||{all:true};
+ const rows=(await db.prepare('SELECT p.id,p.profile,p.cost,p.price,w.markup_bps,w.round_tetri FROM products p JOIN ws_products w ON w.product_id=p.id').all()).results,brands=new Map((await db.prepare('SELECT id,manufacturer_id FROM ws_brands').all()).results.map(r=>[r.id,r.manufacturer_id])),sc=b.scope||{all:true};
  const inScope=r=>{const ws=parse(r.profile,{}).ws||{};if(sc.all)return true;if(sc.category_id)return ws.category_id===sc.category_id;if(sc.brand_id)return ws.brand_id===sc.brand_id;if(sc.manufacturer_id)return (ws.manufacturer_id||brands.get(ws.brand_id))===sc.manufacturer_id;return false};
  let changed=0,total=0;
  for(const r of rows){if(!inScope(r))continue;total++;if(b.reset_individual&&r.markup_bps!==null)await q(db,'UPDATE ws_products SET markup_bps=NULL WHERE product_id=?',r.id).run();
-  const m=b.reset_individual?general:(r.markup_bps??general);if(r.cost===null)continue;const price=wsSalePrice(r.cost,m);
+  const m=b.reset_individual?general:(r.markup_bps??general);if(r.cost===null)continue;const price=wsSalePrice(r.cost,m,r.round_tetri);
   if(price!==r.price){await q(db,'UPDATE products SET price=?,version=version+1 WHERE id=?',price,r.id).run();changed++}}
  return {ok:true,markup_bps:general,products:total,changed}}
 

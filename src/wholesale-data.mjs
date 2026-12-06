@@ -8,7 +8,8 @@ export const WS_VENDOR={id:'akhalkalaki-opt',city_id:'akhalkalaki',names:{ru:'О
 export const WS_PSEUDO_CATEGORY={id:'opt',names:{ru:'ОПТ',hy:'ՄԵԾԱԾԱԽ',ka:'საბითუმო'},sort:990};
 // The first seed (migration 0141, already live) was priced to the NEAREST 10 tetri; it must stay byte-identical, so it keeps this frozen rule. Everything else rounds UP (wsSalePrice).
 const wsSeedPrice=(costTetri,markupBps=WS_MARKUP_BPS)=>Math.round(Math.round(costTetri)*(10000+markupBps)/100000)*10;
-export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS)=>Math.ceil(Math.round(costTetri)*(10000+markupBps)/100000)*10;
+// The usual rule rounds UP to 10 tetri. A good with round=50 (the cognacs, owner 06.12) is rounded to the NEAREST 50 tetri (half up), so that a small markup does not turn into a big rise.
+export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS,round=null)=>round===50?Math.floor((Math.round(costTetri)*(10000+markupBps)+250000)/500000)*50:Math.ceil(Math.round(costTetri)*(10000+markupBps)/100000)*10;
 export const wsCategories=[{id:'chem',names:{ru:'Бытовая химия',hy:'Կենցաղային քիմիա',ka:'საყოფაცხოვრებო ქიმია'},sort:1}];
 // Brands only; no manufacturer is confirmed for any of them (the field stays empty until the owner says), no logos, no countries.
 export const wsBrands=[
@@ -101,3 +102,20 @@ export const wholesaleCatalogueSql=()=>[
  `DELETE FROM ws_brands WHERE id='wc' AND NOT EXISTS(SELECT 1 FROM products WHERE json_extract(profile,'$.ws.brand_id')='wc');`,
  // the supplier is Гарри Виликович, who also supplies the cognacs: the wholesale goods move from the placeholder vendor to him (staff only; a customer never sees a vendor name)
  `UPDATE products SET vendor_id='akhalkalaki-garri' WHERE vendor_id=${s(WS_VENDOR.id)} AND id IN (SELECT product_id FROM ws_products) AND EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri');`];
+// Owner 06.12: the cognacs of Гарри Виликович in ОПТ — his purchase prices, +7 %, rounded to the nearest 50 tetri (by the rules of arithmetic). [line, ru, hy, ka] and [stars, cost in tetri].
+export const WS_COGNAC_MARKUP=700,WS_COGNAC_ROUND=50;
+export const wsCognacCategory={id:'cognac',names:{ru:'Коньяки',hy:'Կոնյակներ',ka:'კონიაკები'},sort:2};
+export const wsCognacBrand={id:'noy',names:{ru:'Ной',hy:'Նոյ',ka:'ნოი'},sort:8};
+export const wsCognacLines=[
+ ['gift',['Подарочный','Նվերային','სასაჩუქრე'],[[3,2700],[5,3780],[7,5850],[10,6750]]],
+ ['araspel',['Араспел','Առասպել','არასპელი'],[[3,2700],[5,3780],[7,5850]]],
+ ['classic',['Классик','Կլասիկ','კლასიკი'],[[7,5850],[10,6750],[15,10350],[20,15750]]],
+ ['traditional',['Традиционный','Ավանդական','ტრადიციული'],[[3,2700],[5,3780],[7,5850],[10,6750]]]];
+export const wsCognacs=wsCognacLines.flatMap(([line,[ru,hy,ka],list])=>list.map(([stars,cost])=>[`noy_${line}_${stars}`,`Коньяк «Ной ${ru}» ${stars} ${stars===3?'года':'лет'}`,`Կոնյակ «Նոյ ${hy}» ${stars} տարի`,`კონიაკი „ნოი ${ka}“ ${stars} წელი`,cost]));
+export const wholesaleCognacSql=()=>[
+ `INSERT INTO ws_categories(id,names,sort) VALUES(${s(wsCognacCategory.id)},${j(wsCognacCategory.names)},${wsCognacCategory.sort}) ON CONFLICT(id) DO NOTHING;`,
+ `INSERT INTO ws_brands(id,names,sort) VALUES(${s(wsCognacBrand.id)},${j(wsCognacBrand.names)},${wsCognacBrand.sort}) ON CONFLICT(id) DO NOTHING;`,
+ ...wsCognacs.flatMap(([key,ru,hy,ka,cost])=>[
+  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},'akhalkalaki-garri',${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},'ws/placeholder',${j(wsProfile({category_id:wsCognacCategory.id,brand_id:wsCognacBrand.id,volume:''}))},${wsSalePrice(cost,WS_COGNAC_MARKUP,WS_COGNAC_ROUND)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri') ON CONFLICT(id) DO NOTHING;`,
+  `INSERT INTO ws_products(product_id,markup_bps,round_tetri) SELECT ${s(wsProductId(key))},${WS_COGNAC_MARKUP},${WS_COGNAC_ROUND} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`])];
+

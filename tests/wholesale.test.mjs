@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
@@ -32,7 +32,7 @@ test('ОПТ: a purchase price is read exactly (two decimals), a third decimal i
 
 test('ОПТ: the public catalogue carries the tree and the goods but never a purchase price, a markup or a stock number; brands without a confirmed manufacturer stay empty',async()=>{const e=await env();try{
  const c=await call(e,'catalog?city='+cid),ws=c.products.filter(p=>p.profile?.ws);assert.equal(ws.length,18);
- assert.deepEqual(c.ws.categories.map(x=>x.id),['chem']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,7);
+ assert.deepEqual(c.ws.categories.map(x=>x.id),['chem','cognac']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,8);
  assert.ok(c.ws.brands.every(b=>b.manufacturer_id===null),'no manufacturer is guessed from a name');assert.ok(c.ws.manufacturers.length===0);
  const mastika=c.products.find(p=>p.id===wsProductId('mastika_cream'));assert.equal(mastika.profile.ws.brand_id,null,'no brand is invented for the cream mastic');
  for(const p of ws){assert.equal(p.profile.ws.min,12);assert.equal(p.profile.ws.step,1);assert.equal(p.profile.mode,'EACH');assert.ok(!('cost' in p));assert.equal(p.available,null,'the technical stock is not published')}
@@ -186,4 +186,28 @@ test('owner 06.12: catalogue photos for eleven goods, EGLE / Domox spelling, ant
  assert.ok(by('domex_white').names.ru.startsWith('Domox'));assert.ok(by('eagle_pump_platinum').names.ru.startsWith('EGLE'));assert.match(by('eagle_gel_spray').names.ru,/антижир/);
  for(const k of wsEgleKeys)assert.equal(by(k).profile.ws.brand_id,'eagle','grouped under EGLE: '+k);assert.ok(!c.ws.brands.some(b=>b.id==='wc'),'the empty brand WC is gone');assert.ok(c.products.filter(p=>p.profile.ws).every(p=>p.vendor_id==='akhalkalaki-garri'),'all wholesale goods are Гарри Виликович\'s');assert.equal(c.vendors.find(v=>v.id==='akhalkalaki-garri').names.ru,'Гарри Виликович');const o=await order(e,[item('belizna',12)]);assert.equal(o.http,201,JSON.stringify(o).slice(0,300));assert.equal(o.groups[0].vendor_id,'akhalkalaki-garri','the order goes to the supplier');
  assert.ok(!JSON.stringify(c).includes('"cost"'));
+}finally{e.DB.close()}});
+
+test('owner 06.12: delivery of wholesale goods is always paid — no free threshold, no free first order, in the town and in a village; one wholesale line makes the whole basket paid',async()=>{const e=await env();try{
+ e.DB.exec("UPDATE cities SET free_delivery_from=1,first_order_free=1,delivery_fee=500");
+ const c=await call(e,'catalog?city='+cid),retail=c.products.find(p=>!p.profile.ws&&p.price>0&&['EACH','PIECE'].includes(p.profile.mode)&&!['REQUEST','SOON'].includes(p.profile.mode)&&p.available!==0);
+ const ws=await call(e,'quote',{city_id:cid,items:[item('belizna',100)],fulfillment:'delivery'});assert.equal(ws.http,200);assert.equal(ws.delivery_fee,500,'the town tariff, though the goods are far above the free threshold');
+ const village=await call(e,'quote',{city_id:cid,items:[item('belizna',100)],fulfillment:'delivery',zone:'gorodok'});assert.equal(village.delivery_fee,700,'the village tariff (free from 150 ₾ for retail)');
+ assert.equal((await call(e,'quote',{city_id:cid,items:[item('belizna',100)],fulfillment:'pickup'})).delivery_fee,0,'pickup stays free');
+ if(retail){const r={product_id:retail.id,selection:{count:1}},plain=await call(e,'quote',{city_id:cid,items:[r],fulfillment:'delivery'});if(plain.http===200){assert.equal(plain.delivery_fee,0,'retail keeps the free threshold');
+  const mixed=await call(e,'quote',{city_id:cid,items:[r,item('belizna',12)],fulfillment:'delivery'});assert.equal(mixed.delivery_fee,500,'one wholesale line: the whole basket pays')}}
+ const o=await order(e,[item('belizna',100)]);assert.equal(o.http,201);assert.equal(o.delivery_fee,500,'the first order is not free either');
+}finally{e.DB.close()}});
+
+test('owner 06.12: the cognacs of Гарри — 15 goods in their own category, +7 % rounded to the nearest 50 tetri, never up by a whole step; 18+; a re-price and a cabinet save keep the rule; migration equals the generator',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0149_wholesale_cognac.sql',import.meta.url),'utf8').split('\n').slice(2).filter(Boolean).join('\n');assert.equal(file,wholesaleCognacSql().join('\n'));
+ e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-garri','akhalkalaki','{"ru":"Гарри Виликович"}')`);
+ for(const sql of [...wholesaleCognacSql(),...wholesaleCognacSql()])e.DB.exec(sql);
+ const c=await call(e,'catalog?city='+cid),cg=c.products.filter(p=>p.profile.ws?.category_id==='cognac');assert.equal(cg.length,15);assert.ok(c.ws.categories.some(x=>x.id==='cognac'));assert.ok(cg.every(p=>p.vendor_id==='akhalkalaki-garri'&&p.price%50===0));
+ const want={noy_gift_3:2900,noy_gift_5:4050,noy_gift_7:6250,noy_gift_10:7200,noy_classic_15:11050,noy_classic_20:16850};
+ for(const [k,v] of Object.entries(want))assert.equal(c.products.find(p=>p.id===wsProductId(k)).price,v,k);
+ assert.equal(wsSalePrice(2700,700,50),2900,'28,89 -> 29,00');assert.equal(wsSalePrice(6750,700,50),7200,'72,225 -> 72,00, not 72,50');assert.equal(wsSalePrice(5850,700,50),6250,'62,595 -> 62,50 down, not 63');
+ assert.equal(wsSalePrice(2700,700),2890,'without the rule: up to 10 tetri');
+ assert.ok(!JSON.stringify(c).includes('"cost"'));assert.match(c.products.find(p=>p.id===wsProductId('noy_gift_3')).names.ru,/3 года/);
+ const id=wsProductId('noy_classic_15');await call(e,'manage/wholesale/product',{id,cost_gel:'110,00'},e.owner);assert.equal((await call(e,'catalog?city='+cid)).products.find(p=>p.id===id).price,11750,'a save keeps the rule: 110 x 1,07 = 117,70 -> 117,50');
 }finally{e.DB.close()}});
