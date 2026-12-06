@@ -15,8 +15,9 @@ const manOf=p=>{const b=brandOf(p),id=p.profile.ws.manufacturer_id||b?.manufactu
 const inCart=p=>ctx.basket().find(b=>b.product_id===p.id);
 const qtyOf=p=>clamp(p,state.qty[p.id]??inCart(p)?.selection?.count??p.profile.ws.min);
 const hay=p=>{const b=brandOf(p),m=manOf(p);return lc([...Object.values(p.names||{}),...Object.values(b?.names||{}),...Object.values(m?.names||{}),p.profile.ws.volume].join(' '))};
+const cats=()=>wsData().categories,kids=id=>cats().filter(c=>c.parent_id===id),inTree=(p,id)=>p.profile.ws.category_id===id||cats().find(c=>c.id===p.profile.ws.category_id)?.parent_id===id;
 const matches=p=>{const w=p.profile.ws,q=lc(ctx.search()).trim();
- if(state.cat&&w.category_id!==state.cat)return false;
+ if(state.cat&&!inTree(p,state.cat))return false;
  if(state.brand&&w.brand_id!==state.brand)return false;
  if(state.man&&manOf(p)?.id!==state.man)return false;
  return !q||hay(p).includes(q)};
@@ -25,6 +26,8 @@ const countOf=(pred)=>wsGoods().filter(pred).length;
 
 function crumbs(){const t=ctx.t,w=wsData(),parts=[`<button type="button" data-ws="go" data-cat="" data-brand="" data-man="">${ctx.esc(t('group_wholesale'))}</button>`];
  const c=w.categories.find(x=>x.id===state.cat),m=w.manufacturers.find(x=>x.id===state.man),b=w.brands.find(x=>x.id===state.brand);
+ const up=c?.parent_id?w.categories.find(x=>x.id===c.parent_id):null;
+ if(up)parts.push(`<button type="button" data-ws="go" data-cat="${ctx.esc(up.id)}" data-brand="" data-man="">${ctx.esc(ctx.name(up))}</button>`);
  if(c)parts.push(`<button type="button" data-ws="go" data-cat="${ctx.esc(c.id)}" data-brand="" data-man="">${ctx.esc(ctx.name(c))}</button>`);
  if(m)parts.push(`<span>${ctx.esc(ctx.name(m))}</span>`);
  if(b)parts.push(`<span>${ctx.esc(ctx.name(b))}</span>`);
@@ -53,12 +56,14 @@ export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.
  let out=`<section class="ws-section"><div class="ws-head"><h2>${ctx.esc(t('group_wholesale'))}</h2><p class="ws-lead">${ctx.esc(t('wsLead'))}</p><input type="search" class="ws-search" data-ws-search placeholder="${ctx.esc(t('search'))}" value="${ctx.esc(ctx.search())}" aria-label="${ctx.esc(t('search'))}"></div>${crumbs()}`;
  if(!all.length)return out+`<p class="empty">${ctx.esc(t('wsEmpty'))}</p></section>`;
  if(top){
-  out+=`<h3 class="ws-sub">${ctx.esc(t('categories'))}</h3><div class="ws-nav">${w.categories.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',countOf(p=>p.profile.ws.category_id===c.id))).join('')}</div>`;
+  out+=`<h3 class="ws-sub">${ctx.esc(t('categories'))}</h3><div class="ws-nav">${w.categories.filter(c=>!c.parent_id).map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',countOf(p=>inTree(p,c.id)))).join('')}</div>`;
  }else{
-  const inCat=all.filter(p=>!state.cat||p.profile.ws.category_id===state.cat),
+  const inCat=all.filter(p=>!state.cat||inTree(p,state.cat)),sub=kids(state.cat),
    brands=w.brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id)),
    mans=w.manufacturers.filter(m=>inCat.some(p=>manOf(p)?.id===m.id)),
    man=w.manufacturers.find(m=>m.id===state.man);
+  if(sub.length&&!q){// a group: only its categories, the goods come one level down
+   out+=`<h3 class="ws-sub">${ctx.esc(t('categories'))}</h3><div class="ws-nav">${sub.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',countOf(p=>inTree(p,c.id)))).join('')}</div>`;return out+`</section>`}
   if(man)out+=`<div class="ws-man-head">${logo(man,ctx.name(man))}<div><h3>${ctx.esc(ctx.name(man))}</h3>${man.country?`<small>${ctx.esc(t('wsCountry'))}: ${ctx.esc(man.country)}</small>`:''}<small>${ctx.esc(t('wsGoods').replace('{n}',countOf(p=>manOf(p)?.id===man.id)))}</small></div></div>`;
   if(mans.length&&!state.man)out+=`<h3 class="ws-sub">${ctx.esc(t('wsMans'))}</h3><div class="ws-nav">${mans.map(m=>navCard(`data-cat="${ctx.esc(state.cat)}" data-man="${ctx.esc(m.id)}" data-brand=""`,m,m.country||'',inCat.filter(p=>manOf(p)?.id===m.id).length)).join('')}</div>`;
   const shownBrands=state.man?brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id&&manOf(p)?.id===state.man)):brands;

@@ -151,3 +151,12 @@ export const wholesaleTroutSql=()=>{const t=WS_TROUT,id=s(wsProductId(t.key));re
  `INSERT INTO ws_categories(id,names,sort) VALUES(${s(wsFishCategory.id)},${j(wsFishCategory.names)},${wsFishCategory.sort}) ON CONFLICT(id) DO NOTHING;`,
  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${id},${s(t.vendor)},${j({ru:t.names[0],hy:t.names[1],ka:t.names[2]})},${s(WS_PSEUDO_CATEGORY.id)},${s(t.art)},${j(wsProfile({category_id:wsFishCategory.id,volume:'',min:t.min,step:t.step,unit:'kg'}))},${wsSalePrice(t.cost,t.markup)},${t.cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(t.vendor)}) ON CONFLICT(id) DO NOTHING;`,
  `INSERT INTO ws_products(product_id,markup_bps) SELECT ${id},${t.markup} WHERE EXISTS(SELECT 1 FROM products WHERE id=${id}) ON CONFLICT(product_id) DO NOTHING;`]};
+// Owner 06.12: the tree has three levels — group → category → brand. Бытовая химия sits in «Хозтовары», Коньяки in «Крепкие алкогольные напитки» (vodka will join them), Рыба in «Рыба, мясо свежее» (fresh meat will join it). The goods keep their category ids (chem, cognac, fish), so old links keep working.
+export const wsGroups=[
+ {id:'household',names:{ru:'Хозтовары',hy:'Տնտեսական ապրանքներ',ka:'სამეურნეო საქონელი'},sort:1,children:['chem']},
+ {id:'strong',names:{ru:'Крепкие алкогольные напитки',hy:'Ուժեղ ալկոհոլային խմիչքներ',ka:'ძლიერი ალკოჰოლური სასმელები'},sort:2,children:['cognac']},
+ {id:'fresh',names:{ru:'Рыба, мясо свежее',hy:'Թարմ ձուկ և միս',ka:'თევზი და ახალი ხორცი'},sort:3,children:['fish']}];
+export const wholesaleTreeSql=()=>[
+ 'ALTER TABLE ws_categories ADD COLUMN parent_id TEXT;',
+ ...wsGroups.map(g=>`INSERT INTO ws_categories(id,names,sort) VALUES(${s(g.id)},${j(g.names)},${g.sort}) ON CONFLICT(id) DO NOTHING;`),
+ ...wsGroups.flatMap(g=>g.children.map(c=>`UPDATE ws_categories SET parent_id=${s(g.id)},sort=1 WHERE id=${s(c)};`))];

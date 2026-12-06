@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wsCognacArt,wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wholesaleTroutSql,WS_TROUT,wholesaleCognacArt2Sql,wsCognacArt2,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wsCognacArt,wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wholesaleTreeSql,wsGroups,wholesaleTroutSql,WS_TROUT,wholesaleCognacArt2Sql,wsCognacArt2,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';const by_=(c,k)=>c.products.find(p=>p.id===wsProductId(k));
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
@@ -32,7 +32,7 @@ test('ОПТ: a purchase price is read exactly (two decimals), a third decimal i
 
 test('ОПТ: the public catalogue carries the tree and the goods but never a purchase price, a markup or a stock number; brands without a confirmed manufacturer stay empty',async()=>{const e=await env();try{
  const c=await call(e,'catalog?city='+cid),ws=c.products.filter(p=>p.profile?.ws);assert.equal(ws.length,18);
- assert.deepEqual(c.ws.categories.map(x=>x.id),['chem','cognac','fish']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,9);
+ assert.deepEqual(c.ws.categories.map(x=>x.id),['chem','cognac','fish','household','strong','fresh']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,9);
  assert.ok(c.ws.brands.every(b=>b.manufacturer_id===null),'no manufacturer is guessed from a name');assert.ok(c.ws.manufacturers.length===0);
  const mastika=c.products.find(p=>p.id===wsProductId('mastika_cream'));assert.equal(mastika.profile.ws.brand_id,null,'no brand is invented for the cream mastic');
  for(const p of ws){assert.equal(p.profile.ws.min,12);assert.equal(p.profile.ws.step,1);assert.equal(p.profile.mode,'EACH');assert.ok(!('cost' in p));assert.equal(p.available,null,'the technical stock is not published')}
@@ -247,4 +247,14 @@ test('owner 06.12: wholesale trout — delivery is added by the tariff, town or 
  const village=await call(e,'quote',{city_id:cid,items:[item('trout_rainbow',10)],fulfillment:'delivery',zone:'gorodok'});assert.equal(village.delivery_fee,700,'the village tariff, no free threshold');
  assert.equal((await call(e,'quote',{city_id:cid,items:[item('trout_rainbow',10)],fulfillment:'pickup'})).delivery_fee,0);
  assert.equal((await call(e,'quote',{city_id:cid,items:[item('trout_rainbow',9)],fulfillment:'delivery'})).http,400,'below 10 kg the server refuses');
+}finally{e.DB.close()}});
+
+test('owner 06.12: three levels — group → category → brand; the goods keep chem / cognac / fish; migration equals the generator; cost never public',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0153_wholesale_tree.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleTreeSql().join('\n'));
+ const c=await call(e,'catalog?city='+cid),cat=id=>c.ws.categories.find(x=>x.id===id);
+ assert.deepEqual(c.ws.categories.filter(x=>!x.parent_id).map(x=>x.id),['household','strong','fresh']);
+ assert.equal(cat('chem').parent_id,'household');assert.equal(cat('cognac').parent_id,'strong');assert.equal(cat('fish').parent_id,'fresh');
+ assert.equal(cat('strong').names.ru,'Крепкие алкогольные напитки');assert.equal(cat('household').names.ru,'Хозтовары');assert.equal(cat('fresh').names.ru,'Рыба, мясо свежее');
+ assert.ok(c.products.filter(p=>p.profile.ws).every(p=>['chem','cognac','fish'].includes(p.profile.ws.category_id)),'no good sits in a group itself');
+ assert.ok(!JSON.stringify(c).includes('"cost"'));
 }finally{e.DB.close()}});
