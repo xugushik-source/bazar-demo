@@ -221,3 +221,11 @@ test('owner 06.12: nine more cognac photos; migration equals the generator; phot
  for(const [k,a] of Object.entries(wsCognacArt2)){const p=by_(c,k);assert.equal(p.art,'ws/cog_'+a);assert.ok(fs.existsSync(new URL('../public/media/ws/cog_'+a+'.jpg',import.meta.url)),a)}
  assert.ok(!JSON.stringify(c).includes('"cost"'));
 }finally{e.DB.close()}});
+
+test('owner 06.12: every ОПТ section has its own link (?cat=wholesale&opt=&brand=&man=); bad ids are dropped',async()=>{
+ const {wsRoute,wsLink}=await import('../public/wholesale.js');
+ wsRoute(new URLSearchParams('cat=wholesale&opt=chem&brand=eagle'));assert.equal(wsLink(),'?cat=wholesale&opt=chem&brand=eagle');
+ wsRoute(new URLSearchParams('cat=wholesale&opt=cognac&brand=ararat&man=x'));assert.equal(wsLink(),'?cat=wholesale&opt=cognac&brand=ararat&man=x');
+ wsRoute(new URLSearchParams('cat=wholesale&opt=<script>&brand=A B'));assert.equal(wsLink(),'?cat=wholesale');
+ wsRoute(new URLSearchParams('cat=wholesale'));assert.equal(wsLink(),'?cat=wholesale');
+});
