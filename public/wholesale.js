@@ -15,6 +15,7 @@ const manOf=p=>{const b=brandOf(p),id=p.profile.ws.manufacturer_id||b?.manufactu
 const inCart=p=>ctx.basket().find(b=>b.product_id===p.id);
 const qtyOf=p=>clamp(p,state.qty[p.id]??inCart(p)?.selection?.count??p.profile.ws.min);
 const hay=p=>{const b=brandOf(p),m=manOf(p);return lc([...Object.values(p.names||{}),...Object.values(b?.names||{}),...Object.values(m?.names||{}),p.profile.ws.volume].join(' '))};
+const wsAdultCategories=['cognac','vodka'];// 18+ (owner 06.12)
 const cats=()=>wsData().categories,kids=id=>cats().filter(c=>c.parent_id===id),inTree=(p,id)=>p.profile.ws.category_id===id||cats().find(c=>c.id===p.profile.ws.category_id)?.parent_id===id;
 const matches=p=>{const w=p.profile.ws,q=lc(ctx.search()).trim();
  if(state.cat&&!inTree(p,state.cat))return false;
@@ -27,7 +28,7 @@ const countOf=(pred)=>wsGoods().filter(pred).length;
 // Owner 06.12 (navigation): the way around is always in sight — the sections as one row of chips (the current one is highlighted, «Все разделы» leads back to the start) and, inside a section, its brands as a second row. Nothing has to be hunted for.
 const chip=(attrs,label,active,n)=>`<button type="button" class="ws-chip${active?' active':''}" data-ws="go" ${attrs}${active?' aria-current="true"':''}>${ctx.esc(label)}${n!=null?` <small>${n}</small>`:''}</button>`;
 function scopeBar(){const t=ctx.t,w=wsData();if(!state.cat&&!state.brand&&!state.man)return '';
- const leaves=w.categories.filter(c=>!kids(c.id).length&&c.parent_id);
+ const leaves=w.categories.filter(g=>!g.parent_id).flatMap(g=>kids(g.id));
  let out=`<div class="ws-scope" role="navigation" aria-label="${ctx.esc(t('categories'))}"><div class="ws-row1">${chip('data-cat="" data-brand="" data-man=""','← '+t('wsAllSections'),false).replace('class="ws-chip','class="ws-chip ws-back')}<div class="ws-chips">${leaves.map(c=>chip(`data-cat="${ctx.esc(c.id)}" data-brand="" data-man=""`,ctx.name(c),state.cat===c.id,countOf(p=>inTree(p,c.id)))).join('')}</div></div>`;
  const cur=w.categories.find(c=>c.id===state.cat);
  if(cur&&!kids(cur.id).length){const inCat=wsGoods().filter(p=>inTree(p,cur.id)),bs=w.brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id));
@@ -47,7 +48,7 @@ const navCard=(attrs,o,sub,count)=>`<button type="button" class="ws-nav-card" da
 
 function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=manOf(p),line=inCart(p),out=p.available!=null&&p.available<w.min,noPrice=!(p.price>0),
  who=b?ctx.name(b):'';// the brand (EGLE, Domox …) may be written on the card (owner 06.12); the manufacturer and the supplier never are
- return `<article class="product ws-card" data-ws-id="${ctx.esc(p.id)}"><div class="art"><img src="${ctx.esc(ctx.photo(p.art,p.category))}" alt="${ctx.esc(ctx.name(p))}" width="230" height="230" loading="lazy"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span>${w.category_id==='cognac'?`<span class="adult-badge">${ctx.esc(t('adultOnly'))}</span>`:''}</div>`+
+ return `<article class="product ws-card" data-ws-id="${ctx.esc(p.id)}"><div class="art"><img src="${ctx.esc(ctx.photo(p.art,p.category))}" alt="${ctx.esc(ctx.name(p))}" width="230" height="230" loading="lazy"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span>${wsAdultCategories.includes(w.category_id)?`<span class="adult-badge">${ctx.esc(t('adultOnly'))}</span>`:''}</div>`+
  `${who?`<p class="supplier ws-who">${ctx.esc(who)}</p>`:''}<h3>${ctx.esc(ctx.name(p))}</h3>${w.volume&&!ctx.name(p).includes(w.volume)?`<p class="ws-vol">${ctx.esc(w.volume)}</p>`:''}`+
  `<div class="product-foot"><span class="price">${noPrice?ctx.esc(t('wsNoPrice')):ctx.money(p.price)+`<small>${ctx.esc(U(p,'wsPerPiece'))}</small>`}</span></div><p class="ws-from">${ctx.esc(U(p,'wsFrom').replace('{n}',w.min))}</p>`+
  (noPrice?'':out?`<p class="ws-out">${ctx.esc(t('wsNoStock'))}</p>`:
