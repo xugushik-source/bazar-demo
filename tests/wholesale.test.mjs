@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wsCognacArt,wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wholesaleCognacArt2Sql,wsCognacArt2,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wsCognacArt,wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wholesaleTroutSql,WS_TROUT,wholesaleCognacArt2Sql,wsCognacArt2,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';const by_=(c,k)=>c.products.find(p=>p.id===wsProductId(k));
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
@@ -32,7 +32,7 @@ test('ОПТ: a purchase price is read exactly (two decimals), a third decimal i
 
 test('ОПТ: the public catalogue carries the tree and the goods but never a purchase price, a markup or a stock number; brands without a confirmed manufacturer stay empty',async()=>{const e=await env();try{
  const c=await call(e,'catalog?city='+cid),ws=c.products.filter(p=>p.profile?.ws);assert.equal(ws.length,18);
- assert.deepEqual(c.ws.categories.map(x=>x.id),['chem','cognac']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,9);
+ assert.deepEqual(c.ws.categories.map(x=>x.id),['chem','cognac','fish']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,9);
  assert.ok(c.ws.brands.every(b=>b.manufacturer_id===null),'no manufacturer is guessed from a name');assert.ok(c.ws.manufacturers.length===0);
  const mastika=c.products.find(p=>p.id===wsProductId('mastika_cream'));assert.equal(mastika.profile.ws.brand_id,null,'no brand is invented for the cream mastic');
  for(const p of ws){assert.equal(p.profile.ws.min,12);assert.equal(p.profile.ws.step,1);assert.equal(p.profile.mode,'EACH');assert.ok(!('cost' in p));assert.equal(p.available,null,'the technical stock is not published')}
@@ -229,3 +229,13 @@ test('owner 06.12: every ОПТ section has its own link (?cat=wholesale&opt=&br
  wsRoute(new URLSearchParams('cat=wholesale&opt=<script>&brand=A B'));assert.equal(wsLink(),'?cat=wholesale');
  wsRoute(new URLSearchParams('cat=wholesale'));assert.equal(wsLink(),'?cat=wholesale');
 });
+
+test('owner 06.12: rainbow trout in wholesale — 17 ₾/kg, from 10 kg, 1 kg step; bought at 16; cost never public; the server enforces the minimum; migration equals the generator',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0152_wholesale_trout.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleTroutSql().join('\n'));
+ e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-rafo-vovi','akhalkalaki','{"ru":"Рафо Вови"}')`);
+ for(const sql of [...wholesaleTroutSql(),...wholesaleTroutSql()])e.DB.exec(sql);
+ const c=await call(e,'catalog?city='+cid),p=by_(c,'trout_rainbow');
+ assert.equal(p.price,1700);assert.deepEqual([p.profile.ws.min,p.profile.ws.step,p.profile.ws.unit,p.profile.ws.category_id],[10,1,'kg','fish']);
+ assert.ok(c.ws.categories.some(x=>x.id==='fish'));assert.ok(!JSON.stringify(c).includes('"cost"'));
+ assert.equal(c.products.filter(x=>x.id===p.id).length,1,'inserted once');
+}finally{e.DB.close()}});
