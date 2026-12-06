@@ -160,3 +160,6 @@ export const wholesaleTreeSql=()=>[
  'ALTER TABLE ws_categories ADD COLUMN parent_id TEXT;',
  ...wsGroups.map(g=>`INSERT INTO ws_categories(id,names,sort) VALUES(${s(g.id)},${j(g.names)},${g.sort}) ON CONFLICT(id) DO NOTHING;`),
  ...wsGroups.flatMap(g=>g.children.map(c=>`UPDATE ws_categories SET parent_id=${s(g.id)},sort=1 WHERE id=${s(c)};`))];
+
+// Owner 06.12: the supplier of the Ararat cognacs is Amo; Noy and the household chemistry stay with Garri. Customers never see vendor names.
+export const wholesaleCognacVendorSql=()=>[`UPDATE products SET vendor_id='akhalkalaki-amo' WHERE id IN (${wsCognacs.filter(c=>c[5]==='ararat').map(c=>s(wsProductId(c[0]))).join(',')}) AND EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-amo');`];
