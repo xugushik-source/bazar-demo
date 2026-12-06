@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
@@ -146,4 +146,13 @@ test('owner 05.12: photos for six goods, the Krot powder has a card but no price
  // the owner can later set its price from the cabinet: price is computed from the purchase price
  const set=await call(e,'manage/wholesale/product',{id:wsProductId('krot_powder'),cost_gel:'1,00'},e.owner);assert.equal(set.http,200,JSON.stringify(set));assert.equal(set.price,120);
  const ok=await order(e,[item('krot_powder',12)]);assert.equal(ok.http,201);
+}finally{e.DB.close()}});
+
+test('owner 05.12 (later): the Luga bottle is the starch, the yellow Eagle bottle is the laminate mastic, the 400 ml Синька is a card without a price; all three mastics stay; migration equals the generator',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0145_wholesale_photos2.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesalePhotos2Sql().join('\n'));
+ for(const sql of [...wholesalePhotosSql(),...wholesalePhotos2Sql(),...wholesalePhotos2Sql()])e.DB.exec(sql);
+ const c=await call(e,'catalog?city='+cid),ws=c.products.filter(p=>p.profile.ws),by=k=>ws.find(p=>p.id===wsProductId(k));
+ assert.equal(ws.length,20,'18 + powder + синька');for(const k of wsPhoto2Keys){assert.equal(by(k).art,'ws/'+k);assert.ok(fs.existsSync(new URL('../public/media/ws/'+k+'.jpg',import.meta.url)),k)}
+ for(const k of ['eagle_mastika','eagle_mastika_laminate','mastika_cream'])assert.ok(by(k),k+' stays');
+ assert.equal(by('sinka').price,0);assert.equal(by('sinka').profile.ws.brand_id,null);const r=await order(e,[item('sinka',12)]);assert.equal(r.error,'WS_NO_PRICE');
 }finally{e.DB.close()}});

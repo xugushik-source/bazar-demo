@@ -72,3 +72,10 @@ export const wholesalePhotosSql=()=>{const [key,ru,hy,ka,brand,volume]=wsPowder;
  `UPDATE ws_brands SET names=${j(wsLuys.brand)} WHERE id='luis';`,
  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(WS_VENDOR.id)},${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},${s('ws/'+key)},${j(wsProfile({category_id:'chem',brand_id:brand,volume}))},0,NULL,${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(WS_VENDOR.id)}) ON CONFLICT(id) DO NOTHING;`,
  `INSERT INTO ws_products(product_id) SELECT ${s(wsProductId(key))} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`]};
+// Owner 05.12 (later): the Luga bottle is the starch, the yellow Eagle bottle is the laminate mastic, and the «Синька» 400 ml is a good of its own (a card without a price, like the Krot powder).
+export const wsPhoto2Keys=['luga_starch','eagle_mastika_laminate','sinka'];
+export const wsSinka=['sinka','Синька для белья, 400 мл','Սպիտակեղենի կապույտ, 400 մլ','თეთრეულის ლურჯი (სინკა), 400 მლ','','400 мл'];
+export const wholesalePhotos2Sql=()=>{const [key,ru,hy,ka,brand,volume]=wsSinka;return [
+ ...wsPhoto2Keys.filter(k=>k!==key).map(k=>`UPDATE products SET art=${s('ws/'+k)} WHERE id=${s(wsProductId(k))};`),
+ `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(WS_VENDOR.id)},${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},${s('ws/'+key)},${j(wsProfile({category_id:'chem',brand_id:brand||null,volume}))},0,NULL,${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(WS_VENDOR.id)}) ON CONFLICT(id) DO NOTHING;`,
+ `INSERT INTO ws_products(product_id) SELECT ${s(wsProductId(key))} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`]};
