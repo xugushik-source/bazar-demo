@@ -8996,5 +8996,68 @@
     "license": "third-party, not cleared (owner decision)",
     "file": "public/media/ws/cog_noy_araspel7.jpg",
     "sha256": "76a828a6e5354f7b2cf2240fb9d7f95b278e1ff97bdb05a15cf9e9c4a1338908"
+  },
+  {
+    "key": "ws/cog_noy_gift3",
+    "source": "https://winestyle.ru/products/Noy-Podarochniy-3-Years-Old.html (third-party shop photo; used on the owner's instruction 06.12, rights NOT cleared; replace with the producer's photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_gift3.jpg",
+    "sha256": "ef80910fccbc0d1b389b3d9e8866e5bb5e3c2942df363a8baceb5992e49ee622"
+  },
+  {
+    "key": "ws/cog_noy_gift5",
+    "source": "https://winestyle.ru/products/Noy-Podarochniy-5-Years-Old.html (third-party shop photo; used on the owner's instruction 06.12, rights NOT cleared; replace with the producer's photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_gift5.jpg",
+    "sha256": "9bf45406b350c31185de866c5afb81b08ac950059c7b66dd140b408df073d4d5"
+  },
+  {
+    "key": "ws/cog_noy_gift7",
+    "source": "https://winestyle.ru/products/Noy-Podarochniy-7-Years-Old.html (third-party shop photo; used on the owner's instruction 06.12, rights NOT cleared; replace with the producer's photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_gift7.jpg",
+    "sha256": "5b0ec050ccef0c5f2f2ed0b0fad854cf9d35c2ba2a4a0e49542f55b2f5769442"
+  },
+  {
+    "key": "ws/cog_noy_trad3",
+    "source": "https://winestyle.ru/products/Noy-Traditional-3-Years-Old.html (third-party shop photo; used on the owner's instruction 06.12, rights NOT cleared; replace with the producer's photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_trad3.jpg",
+    "sha256": "bc2ea6e02aa85853657d627da64be84b7e5216e5e088e04a31b294cb1a9601c5"
+  },
+  {
+    "key": "ws/cog_noy_trad5",
+    "source": "https://winestyle.ru/products/Noy-Traditional-5-Years-Old.html (third-party shop photo; used on the owner's instruction 06.12, rights NOT cleared; replace with the producer's photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_trad5.jpg",
+    "sha256": "a64bae3ca4db8aef0ca4501f2a84490393ba7c27e843b73949f736558841ec84"
+  },
+  {
+    "key": "ws/cog_noy_trad7",
+    "source": "https://winestyle.ru/products/Noy-Traditional-7-Years-Old.html (third-party shop photo; used on the owner's instruction 06.12, rights NOT cleared; replace with the producer's photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_trad7.jpg",
+    "sha256": "a3112a007fb5df5d868bd16d054c105963e7efa86c1cfe3eb499905d74c2e1ce"
+  },
+  {
+    "key": "ws/cog_noy_araspel3",
+    "source": "https://winestyle.ru/products/Noy-Araspel-3-Years-Old.html (third-party shop photo; used on the owner's instruction 06.12, rights NOT cleared; replace with the producer's photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_araspel3.jpg",
+    "sha256": "b9db83d2f5213446db76eb39bdd47f8870b8142c93de930d6ea50a1952a749cf"
+  },
+  {
+    "key": "ws/cog_noy_classic15",
+    "source": "https://winestyle.ru/products/Noy-Classic-15-Years-Old-gift-box.html (third-party shop photo; used on the owner's instruction 06.12, rights NOT cleared; replace with the producer's photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_classic15.jpg",
+    "sha256": "e3ab98a347e94fbec9010fb93c4bc2c289004d6fdb0049551240b6d9d15e3a36"
+  },
+  {
+    "key": "ws/cog_noy_classic20",
+    "source": "https://winestyle.ru/products/Noy-Classic-20-Years-Old-gift-box.html (third-party shop photo; used on the owner's instruction 06.12, rights NOT cleared; replace with the producer's photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_classic20.jpg",
+    "sha256": "c4436d192a6409fd68ceb4f81fbaf64b05997051d2a5d62c35136cc0d4e12a89"
   }
 ]
