@@ -8760,13 +8760,6 @@
     "sha256": "d91f1d2bb0db6afb5b0a3d24e7bb7bd61c33ed66aa63c8ed142c67b49393bf26"
   },
   {
-    "key": "ws/mastika_cream",
-    "source": "owner: photo sent by the owner in chat 05.12 (cream mastic, the small 0.25 kg tub cut out of the group photo)",
-    "license": "owner-provided product photo",
-    "file": "public/media/ws/mastika_cream.jpg",
-    "sha256": "1570c64c143bf85871514892098adeaaff8ac0964ec83401795e7cdc0d23303d"
-  },
-  {
     "key": "ws/krot_1200",
     "source": "owner: photo sent by the owner in chat 05.12 (Krot, the big bottle cut out of the group photo)",
     "license": "owner-provided product photo",
@@ -8821,5 +8814,187 @@
     "license": "owner-provided product photo",
     "file": "public/media/ws/sinka.jpg",
     "sha256": "2f6d03cc0a187bf49d5ff990dd6febf96e90e5dbcca4a7a53650d3e25d39a9a1"
+  },
+  {
+    "key": "ws/eagle_gel_spray",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/eagle_gel_spray.jpg",
+    "sha256": "3cece55d6e2854cdb9bf0ff139fb4ea4f910ff8c2f3c538eebc34f1ab21db713"
+  },
+  {
+    "key": "ws/eagle_shower",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/eagle_shower.jpg",
+    "sha256": "8b5035bc07fa9e221c4ceaffd032d95317d42a12fbddaf3af6b8c2499f99a62b"
+  },
+  {
+    "key": "ws/eagle_bathroom",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/eagle_bathroom.jpg",
+    "sha256": "a7df0df5726699621cd7592d370712493687c9c0da8c4ddb48267840b73e00ad"
+  },
+  {
+    "key": "ws/eagle_pump_platinum",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/eagle_pump_platinum.jpg",
+    "sha256": "5103921e38440c171a2bb59fac04e72f8e76dd77040dea0f726e7404c60f755a"
+  },
+  {
+    "key": "ws/wc_gel_white",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/wc_gel_white.jpg",
+    "sha256": "81d484843d7ed866bc348d2b1334580e6af14d2dfbceb05e9d307ef319b00296"
+  },
+  {
+    "key": "ws/wc_gel_blue",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/wc_gel_blue.jpg",
+    "sha256": "760d7470c3588996dbc8e5115f6c85605134968f42eb54a4e8c9128b4b63aa5c"
+  },
+  {
+    "key": "ws/domex_white",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/domex_white.jpg",
+    "sha256": "7af48c0b3bc120aeaed4a8fca82933b0794ca2b8fd99f5053dbe13577122bf7b"
+  },
+  {
+    "key": "ws/domex_blue",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/domex_blue.jpg",
+    "sha256": "daadb06ade1af38ef0d6c271512f419a6a4f522bb8925853cb3cfeadd64b323f"
+  },
+  {
+    "key": "ws/belizna",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/belizna.jpg",
+    "sha256": "92531a8ba8800d1531561a2e07286b95699cd94b43e9609428c042da028048c9"
+  },
+  {
+    "key": "ws/belizna_new",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/belizna_new.jpg",
+    "sha256": "184fd24ebbbd2627cb6817dba3c6f9df602661f58e2506da7e38ac3ac9b0969b"
+  },
+  {
+    "key": "ws/mastika_cream",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/mastika_cream.jpg",
+    "sha256": "e1888f28b9652a46a16ae033e9ded0fd67a246787abfa59b665d04e6f82d13eb"
+  },
+  {
+    "key": "ws/cog_ararat3",
+    "source": "https://cwspirits.com/products/ararat-three-star-three-years-brandy (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_ararat3.jpg",
+    "sha256": "77247b594775274ad5f0ed311696b83e6edbe356439f14c3cc2caf2013592871"
+  },
+  {
+    "key": "ws/cog_ararat5",
+    "source": "https://eko.zakaz.ua/en/products/koniak-ararat-500ml-virmeniia--04850001001935 (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_ararat5.jpg",
+    "sha256": "a6fff60bc8a7563c7afe1e6e0d45fdf205799aff9ad6371ad4e996fc39f01ab9"
+  },
+  {
+    "key": "ws/cog_ani",
+    "source": "https://novus.zakaz.ua/ru/products/koniak-ararat-700ml-virmeniia--04850001005605/ (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_ani.jpg",
+    "sha256": "5618e89b9ff26fdd08e428f771945d013f204763eccf000a4fd992e8664267ac"
+  },
+  {
+    "key": "ws/cog_akhtamar",
+    "source": "https://winetime.zakaz.ua/uk/products/koniak-ararat-700ml--04850001003717/ (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_akhtamar.jpg",
+    "sha256": "6e627ced5716897c647c0058b9f71461c9c10ddde30b82f2c29174c7d7cd0fa8"
+  },
+  {
+    "key": "ws/cog_vaspurakan",
+    "source": "https://zakaz.ua/en/products/koniak-ararat-700ml--04850001003748/ (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_vaspurakan.jpg",
+    "sha256": "4bb40079015b8b80934edeb66b4eba1e49ad787750af9b22cdb07372f8c6de1c"
+  },
+  {
+    "key": "ws/cog_nairi",
+    "source": "https://zakaz.ua/en/products/koniak-ararat-700ml--04850001003809/ (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_nairi.jpg",
+    "sha256": "8c3ae74d9a564c59adf27e18f7fdd29368bb17571f9ea14ee0c5bdc17f90141e"
+  },
+  {
+    "key": "ws/cog_dvin",
+    "source": "https://zakaz.ua/en/products/04850001003861/koniak-ararat-700ml-virmeniia (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_dvin.jpg",
+    "sha256": "cff410ae3577211efe440f0e7e39669b8c3724abe03086256fadb563e8f1ec42"
+  },
+  {
+    "key": "ws/cog_erebuni",
+    "source": "https://cwspirits.com/products/ararat-erebuni-thirty-year (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_erebuni.jpg",
+    "sha256": "608d283e9c829268113707ca11f8cc72837c99c862187d73f00c2224035450fc"
+  },
+  {
+    "key": "ws/cog_aznavour",
+    "source": "https://cwspirits.com/products/ararat-charles-aznavour-25-year-brandy (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_aznavour.jpg",
+    "sha256": "7538ffab805cedeeaa40358e48a6b40bc7f1e1f8e669576523a49c513c182e63"
+  },
+  {
+    "key": "ws/cog_apricot",
+    "source": "https://cwspirits.com/products/ararat-apricot-brandy (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_apricot.jpg",
+    "sha256": "2e6ef2784d6b4345552868238fce128013ec35347da78d16349cbaa2eb102657"
+  },
+  {
+    "key": "ws/cog_coffee",
+    "source": "https://cwspirits.com/products/ararat-coffee-brandy-750ml (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_coffee.jpg",
+    "sha256": "8772da279d617585a8b10c0ece669cce94cff4fa7f9a636f826c9e39932f3aa6"
+  },
+  {
+    "key": "ws/cog_noy_classic7",
+    "source": "https://theliquorbarn.com/products/noy-classic-7-year-brandy-750ml (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_classic7.jpg",
+    "sha256": "3a2d5404be90bb06e7529315b27a1ffdb8cb6a485c783168a2cd86d9d0355615"
+  },
+  {
+    "key": "ws/cog_noy_classic10",
+    "source": "https://www.lcbo.com/en/noy-classic-10-year-old-brandy-43726 (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_classic10.jpg",
+    "sha256": "1d5e15f2c15a493f01d2c2e382a0387dce328a6b7ab81b16d780fc3e9127fb6a"
+  },
+  {
+    "key": "ws/cog_noy_araspel5",
+    "source": "https://www.lcbo.com/en/noy-araspel-5-year-old-brandy-43725 (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_araspel5.jpg",
+    "sha256": "1f0caaf074e6be5dec23c95c409fc155a22a7b10b7b68d2b99d38ee79e066918"
+  },
+  {
+    "key": "ws/cog_noy_araspel7",
+    "source": "https://shopsk.com/products/noy-araspel-7-yr-armenian-brandy-700ml (third-party product photo from a shop or producer page; used on the owner's instruction 06.12, rights not cleared; replace with the producer's own photo if a claim comes)",
+    "license": "third-party, not cleared (owner decision)",
+    "file": "public/media/ws/cog_noy_araspel7.jpg",
+    "sha256": "76a828a6e5354f7b2cf2240fb9d7f95b278e1ff97bdb05a15cf9e9c4a1338908"
   }
 ]

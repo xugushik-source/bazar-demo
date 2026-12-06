@@ -8,7 +8,8 @@ export const WS_VENDOR={id:'akhalkalaki-opt',city_id:'akhalkalaki',names:{ru:'О
 export const WS_PSEUDO_CATEGORY={id:'opt',names:{ru:'ОПТ',hy:'ՄԵԾԱԾԱԽ',ka:'საბითუმო'},sort:990};
 // The first seed (migration 0141, already live) was priced to the NEAREST 10 tetri; it must stay byte-identical, so it keeps this frozen rule. Everything else rounds UP (wsSalePrice).
 const wsSeedPrice=(costTetri,markupBps=WS_MARKUP_BPS)=>Math.round(Math.round(costTetri)*(10000+markupBps)/100000)*10;
-export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS)=>Math.ceil(Math.round(costTetri)*(10000+markupBps)/100000)*10;
+// The usual rule rounds UP to 10 tetri. A good with round=50 (the cognacs, owner 06.12) is rounded to the NEAREST 50 tetri (half up), so that a small markup does not turn into a big rise.
+export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS,round=null)=>round===50?Math.floor((Math.round(costTetri)*(10000+markupBps)+250000)/500000)*50:Math.ceil(Math.round(costTetri)*(10000+markupBps)/100000)*10;
 export const wsCategories=[{id:'chem',names:{ru:'Бытовая химия',hy:'Կենցաղային քիմիա',ka:'საყოფაცხოვრებო ქიმია'},sort:1}];
 // Brands only; no manufacturer is confirmed for any of them (the field stays empty until the owner says), no logos, no countries.
 export const wsBrands=[
@@ -86,4 +87,57 @@ export const wsSinkaCost=120;
 export const wholesaleSinkaCostSql=()=>[`UPDATE products SET cost=${wsSinkaCost},price=${wsSalePrice(wsSinkaCost)} WHERE id=${s(wsProductId('sinka'))};`];
 // Owner 05.12 (later): the sale price is rounded UP to 10 tetri. Goods that were priced by the earlier rounding are re-priced from their purchase price (own markup kept, else the general one).
 export const wholesaleCeilPriceSql=()=>[`UPDATE products SET price=((cost*(10000+COALESCE((SELECT w.markup_bps FROM ws_products w WHERE w.product_id=products.id),(SELECT CAST(value AS INTEGER) FROM app_config WHERE key='ws-markup-bps'),${WS_MARKUP_BPS}))+99999)/100000)*10 WHERE id IN (SELECT product_id FROM ws_products) AND cost IS NOT NULL AND cost>0;`];
-
+// Owner 06.12: the Domochem catalogue (the supplier's own photos and labels). The brand is spelled EGLE and DOMOX on the bottles; eleven goods get their catalogue photo; the gas-stove gel is an anti-grease gel.
+export const wsCatalogueKeys=['eagle_gel_spray','eagle_shower','eagle_bathroom','eagle_pump_platinum','wc_gel_white','wc_gel_blue','domex_white','domex_blue','belizna','belizna_new','mastika_cream'];
+export const wsCatalogueGel=['Гель-антижир для плит, с распылителем, 500 мл','Յուղահեռացնող գել սալօջախների համար, ցողացիրով, 500 մլ','ანტიცხიმი გელი ქურისთვის, სპრეით, 500 მლ'];
+export const wsEgleKeys=['wc_gel_white','wc_gel_blue','mastika_cream','eagle_mastika','eagle_mastika_laminate'];
+const wsSpell=t=>t.replaceAll('Eagle','EGLE').replaceAll('Domex','Domox');
+export const wholesaleCatalogueSql=()=>[
+ ...wsCatalogueKeys.map(k=>`UPDATE products SET art=${s('ws/'+k)} WHERE id=${s(wsProductId(k))};`),
+ `UPDATE products SET names=${j({ru:wsCatalogueGel[0],hy:wsCatalogueGel[1],ka:wsCatalogueGel[2]})} WHERE id=${s(wsProductId('eagle_gel_spray'))};`,
+ ...['eagle_pump_platinum','domex_white','domex_blue'].map(k=>{const [,ru,hy,ka]=wsProducts.find(p=>p[0]===k);return `UPDATE products SET names=${j({ru:wsSpell(ru),hy:wsSpell(hy),ka:wsSpell(ka)})} WHERE id=${s(wsProductId(k))};`}),
+ ...[['eagle','EGLE'],['domex','Domox']].map(([id,n])=>`UPDATE ws_brands SET names=${j({ru:n,hy:n,ka:n})} WHERE id=${s(id)};`),
+ // owner 06.12: the WC gels and the three mastics are EGLE too (the bottles say so); the empty brand «WC» goes
+ ...wsEgleKeys.map(k=>`UPDATE products SET profile=json_set(profile,'$.ws.brand_id','eagle') WHERE id=${s(wsProductId(k))};`),
+ `DELETE FROM ws_brands WHERE id='wc' AND NOT EXISTS(SELECT 1 FROM products WHERE json_extract(profile,'$.ws.brand_id')='wc');`,
+ // the supplier is Гарри Виликович, who also supplies the cognacs: the wholesale goods move from the placeholder vendor to him (staff only; a customer never sees a vendor name)
+ `UPDATE products SET vendor_id='akhalkalaki-garri' WHERE vendor_id=${s(WS_VENDOR.id)} AND id IN (SELECT product_id FROM ws_products) AND EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri');`];
+// Owner 06.12: the cognacs of Гарри Виликович in ОПТ — his purchase prices, +7 %, rounded to the nearest 50 tetri (by the rules of arithmetic); the smallest order is one box, 6 bottles.
+// The tree: category «Коньяки» → the producer's brand (Арарат, Ной) → its whole range.
+export const WS_COGNAC_MARKUP=700,WS_COGNAC_ROUND=50,WS_COGNAC_MIN=6;
+export const wsCognacCategory={id:'cognac',names:{ru:'Коньяки',hy:'Կոնյակներ',ka:'კონიაკები'},sort:2};
+export const wsCognacBrands=[{id:'ararat',names:{ru:'Арарат',hy:'Արարատ',ka:'არარატი'},sort:8},{id:'noy',names:{ru:'Ной',hy:'Նոյ',ka:'ნოი'},sort:9}];
+const wsCognacName=([ru,hy,ka],years,vol,gl)=>[
+ `${ru}${years?` ${years} ${years===3?'года':'лет'}`:''}${vol?`, ${vol} л`:''}${gl?` + ${gl} ${gl===1?'стакан':gl<5?'стакана':'стаканов'}`:''}`,
+ `${hy}${years?` ${years} տարի`:''}${vol?`, ${vol} լ`:''}${gl?` + ${gl} բաժակ`:''}`,
+ `${ka}${years?` ${years} წელი`:''}${vol?`, ${vol} ლ`:''}${gl?` + ${gl} ჭიქა`:''}`];
+const wsAraratLines={ararat:['Арарат','Արարատ','არარატი'],ani:['Ани','Անի','ანი'],akhtamar:['Ахтамар','Ախթամար','ახთამარი'],vaspurakan:['Васпуракан','Վասպուրական','ვასპურაკანი'],nairi:['Наири','Նաիրի','ნაირი'],dvin:['Двин','Դվին','დვინი'],otbornyi:['Отборный','Ընտիր','შერჩეული'],armenia:['Армения','Հայաստան','სომხეთი'],
+ apricot:['Арарат «Абрикос»','Արարատ «Ծիրան»','არარატი „გარგარი“'],coffee:['Арарат «Кофе»','Արարատ «Սուրճ»','არარატი „ყავა“'],aznavour:['Шарль Азнавур','Շառլ Ազնավուր','შარლ აზნავური'],erebuni:['Эребуни','Էրեբունի','ერებუნი']};
+// [key, line, years, volume (l), glasses, purchase in tetri] — as the owner wrote them; no volume is invented where he gave none
+export const wsAraratList=[
+ ['ararat_3_050','ararat',3,'0,5',0,3100],['ararat_3_070','ararat',3,'0,7',0,4400],['ararat_5_005','ararat',5,'0,05',0,1000],['ararat_5_020','ararat',5,'0,2',0,2200],['ararat_5_050','ararat',5,'0,5',0,4500],['ararat_5_070','ararat',5,'0,7',0,5700],['ararat_5_100','ararat',5,'1',0,8000],['ararat_5_070_g3','ararat',5,'0,7',3,8500],
+ ['ani_005','ani',0,'0,05',0,1100],['ani_050','ani',0,'0,5',0,6000],['ani_070_g2','ani',0,'0,7',2,13000],
+ ['akhtamar_005','akhtamar',0,'0,05',0,1700],['akhtamar_020','akhtamar',0,'0,2',0,3400],['akhtamar_050','akhtamar',0,'0,5',0,8800],['akhtamar_070','akhtamar',0,'0,7',0,11000],['akhtamar_070_g2','akhtamar',0,'0,7',2,15500],
+ ['vaspurakan_050','vaspurakan',0,'0,5',0,20000],['vaspurakan_070','vaspurakan',0,'0,7',0,22000],
+ ['nairi_050','nairi',0,'0,5',0,26000],['nairi_070','nairi',0,'0,7',0,31500],['nairi_070_g2','nairi',0,'0,7',2,36000],
+ ['dvin_070','dvin',0,'0,7',0,23000],['otbornyi_070','otbornyi',0,'0,7',0,14000],['armenia_070','armenia',0,'0,7',0,15000],
+ ['ararat_apricot','apricot',0,'0,7',0,5800],['ararat_coffee','coffee',0,'0,7',0,5800],['aznavour','aznavour',0,'0,7',0,63000],['erebuni_30','erebuni',30,'0,7',0,200000]];
+export const wsNoyLines=[
+ ['gift',['Подарочный','Նվերային','სასაჩუქრე'],[[3,2700],[5,3780],[7,5850],[10,6750]]],
+ ['araspel',['Араспел','Առասպել','არასპელი'],[[3,2700],[5,3780],[7,5850]]],
+ ['classic',['Классик','Կլասիկ','კლასიკი'],[[7,5850],[10,6750],[15,10350],[20,15750]]],
+ ['traditional',['Традиционный','Ավանդական','ტრადიციული'],[[3,2700],[5,3780],[7,5850],[10,6750]]]];
+// [key, ru, hy, ka, cost, brand, volume]
+export const wsCognacs=[
+ ...wsAraratList.map(([key,line,years,vol,gl,cost])=>[key,...wsCognacName(wsAraratLines[line],years,vol,gl),cost,'ararat',vol?vol+' л':'']),
+ ...wsNoyLines.flatMap(([line,[ru,hy,ka],list])=>list.map(([stars,cost])=>[`noy_${line}_${stars}`,`Коньяк «Ной ${ru}» ${stars} ${stars===3?'года':'лет'}`,`Կոնյակ «Նոյ ${hy}» ${stars} տարի`,`კონიაკი „ნოი ${ka}“ ${stars} წელი`,cost,'noy','']))];
+// Photos (owner 06.12: found on the internet; one shot per line, used for every size of the line). A good without an entry keeps the placeholder.
+export const wsCognacArt={ararat_3_050:'ararat3',ararat_3_070:'ararat3',ararat_5_005:'ararat5',ararat_5_020:'ararat5',ararat_5_050:'ararat5',ararat_5_070:'ararat5',ararat_5_100:'ararat5',ararat_5_070_g3:'ararat5',ani_005:'ani',ani_050:'ani',ani_070_g2:'ani',
+ akhtamar_005:'akhtamar',akhtamar_020:'akhtamar',akhtamar_050:'akhtamar',akhtamar_070:'akhtamar',akhtamar_070_g2:'akhtamar',vaspurakan_050:'vaspurakan',vaspurakan_070:'vaspurakan',nairi_050:'nairi',nairi_070:'nairi',nairi_070_g2:'nairi',dvin_070:'dvin',
+ ararat_apricot:'apricot',ararat_coffee:'coffee',aznavour:'aznavour',erebuni_30:'erebuni',noy_classic_7:'noy_classic7',noy_classic_10:'noy_classic10',noy_araspel_5:'noy_araspel5',noy_araspel_7:'noy_araspel7'};
+export const wholesaleCognacSql=()=>[
+ `INSERT INTO ws_categories(id,names,sort) VALUES(${s(wsCognacCategory.id)},${j(wsCognacCategory.names)},${wsCognacCategory.sort}) ON CONFLICT(id) DO NOTHING;`,
+ ...wsCognacBrands.map(b=>`INSERT INTO ws_brands(id,names,sort) VALUES(${s(b.id)},${j(b.names)},${b.sort}) ON CONFLICT(id) DO NOTHING;`),
+ ...wsCognacs.flatMap(([key,ru,hy,ka,cost,brand,volume])=>[
+  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},'akhalkalaki-garri',${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},${s(wsCognacArt[key]?'ws/cog_'+wsCognacArt[key]:'ws/placeholder')},${j(wsProfile({category_id:wsCognacCategory.id,brand_id:brand,volume,min:WS_COGNAC_MIN}))},${wsSalePrice(cost,WS_COGNAC_MARKUP,WS_COGNAC_ROUND)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri') ON CONFLICT(id) DO NOTHING;`,
+  `INSERT INTO ws_products(product_id,markup_bps,round_tetri) SELECT ${s(wsProductId(key))},${WS_COGNAC_MARKUP},${WS_COGNAC_ROUND} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`])];
