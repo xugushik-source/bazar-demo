@@ -79,3 +79,7 @@ export const wholesalePhotos2Sql=()=>{const [key,ru,hy,ka,brand,volume]=wsSinka;
  ...wsPhoto2Keys.filter(k=>k!==key).map(k=>`UPDATE products SET art=${s('ws/'+k)} WHERE id=${s(wsProductId(k))};`),
  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(WS_VENDOR.id)},${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},${s('ws/'+key)},${j(wsProfile({category_id:'chem',brand_id:brand||null,volume}))},0,NULL,${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(WS_VENDOR.id)}) ON CONFLICT(id) DO NOTHING;`,
  `INSERT INTO ws_products(product_id) SELECT ${s(wsProductId(key))} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`]};
+// Owner 05.12 (later): the 400 ml Синька costs 1,20 GEL at purchase; the price follows the usual rule (cost x markup, 10 tetri).
+export const wsSinkaCost=120;
+export const wholesaleSinkaCostSql=()=>[`UPDATE products SET cost=${wsSinkaCost},price=${wsSalePrice(wsSinkaCost)} WHERE id=${s(wsProductId('sinka'))};`];
+
