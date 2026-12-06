@@ -33,7 +33,7 @@ function crumbs(){const t=ctx.t,w=wsData(),parts=[`<button type="button" data-ws
 const navCard=(attrs,o,sub,count)=>`<button type="button" class="ws-nav-card" data-ws="go" ${attrs}>${logo(o,ctx.name(o))}<b>${ctx.esc(ctx.name(o))}</b>${sub?`<small>${ctx.esc(sub)}</small>`:''}<small>${ctx.esc(ctx.t('wsGoods').replace('{n}',count))}</small></button>`;
 
 function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=manOf(p),line=inCart(p),out=p.available!=null&&p.available<w.min,noPrice=!(p.price>0),
- who=m?ctx.name(m):'';// only a manufacturer the owner has confirmed is shown on the card; a brand is not a manufacturer or a supplier (owner 05.12)
+ who=b?ctx.name(b):'';// the brand (EGLE, Domox …) may be written on the card (owner 06.12); the manufacturer and the supplier never are
  return `<article class="product ws-card" data-ws-id="${ctx.esc(p.id)}"><div class="art"><img src="${ctx.esc(ctx.photo(p.art,p.category))}" alt="${ctx.esc(ctx.name(p))}" width="230" height="230" loading="lazy"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span></div>`+
  `${who?`<p class="supplier ws-who">${ctx.esc(who)}</p>`:''}<h3>${ctx.esc(ctx.name(p))}</h3>${w.volume&&!ctx.name(p).includes(w.volume)?`<p class="ws-vol">${ctx.esc(w.volume)}</p>`:''}`+
  `<div class="product-foot"><span class="price">${noPrice?ctx.esc(t('wsNoPrice')):ctx.money(p.price)+`<small>${ctx.esc(t('wsPerPiece'))}</small>`}</span></div><p class="ws-from">${ctx.esc(t('wsFrom').replace('{n}',w.min))}</p>`+

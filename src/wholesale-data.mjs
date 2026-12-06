@@ -89,9 +89,15 @@ export const wholesaleCeilPriceSql=()=>[`UPDATE products SET price=((cost*(10000
 // Owner 06.12: the Domochem catalogue (the supplier's own photos and labels). The brand is spelled EGLE and DOMOX on the bottles; eleven goods get their catalogue photo; the gas-stove gel is an anti-grease gel.
 export const wsCatalogueKeys=['eagle_gel_spray','eagle_shower','eagle_bathroom','eagle_pump_platinum','wc_gel_white','wc_gel_blue','domex_white','domex_blue','belizna','belizna_new','mastika_cream'];
 export const wsCatalogueGel=['Гель-антижир для плит, с распылителем, 500 мл','Յուղահեռացնող գել սալօջախների համար, ցողացիրով, 500 մլ','ანტიცხიმი გელი ქურისთვის, სპრეით, 500 მლ'];
+export const wsEgleKeys=['wc_gel_white','wc_gel_blue','mastika_cream','eagle_mastika','eagle_mastika_laminate'];
 const wsSpell=t=>t.replaceAll('Eagle','EGLE').replaceAll('Domex','Domox');
 export const wholesaleCatalogueSql=()=>[
  ...wsCatalogueKeys.map(k=>`UPDATE products SET art=${s('ws/'+k)} WHERE id=${s(wsProductId(k))};`),
  `UPDATE products SET names=${j({ru:wsCatalogueGel[0],hy:wsCatalogueGel[1],ka:wsCatalogueGel[2]})} WHERE id=${s(wsProductId('eagle_gel_spray'))};`,
  ...['eagle_pump_platinum','domex_white','domex_blue'].map(k=>{const [,ru,hy,ka]=wsProducts.find(p=>p[0]===k);return `UPDATE products SET names=${j({ru:wsSpell(ru),hy:wsSpell(hy),ka:wsSpell(ka)})} WHERE id=${s(wsProductId(k))};`}),
- ...[['eagle','EGLE'],['domex','Domox']].map(([id,n])=>`UPDATE ws_brands SET names=${j({ru:n,hy:n,ka:n})} WHERE id=${s(id)};`)];
+ ...[['eagle','EGLE'],['domex','Domox']].map(([id,n])=>`UPDATE ws_brands SET names=${j({ru:n,hy:n,ka:n})} WHERE id=${s(id)};`),
+ // owner 06.12: the WC gels and the three mastics are EGLE too (the bottles say so); the empty brand «WC» goes
+ ...wsEgleKeys.map(k=>`UPDATE products SET profile=json_set(profile,'$.ws.brand_id','eagle') WHERE id=${s(wsProductId(k))};`),
+ `DELETE FROM ws_brands WHERE id='wc' AND NOT EXISTS(SELECT 1 FROM products WHERE json_extract(profile,'$.ws.brand_id')='wc');`,
+ // the supplier is Domochem; it is shown to the staff only, never to a customer
+ `UPDATE vendors SET names=${j({ru:'Domochem',hy:'Domochem',ka:'Domochem'})} WHERE id=${s(WS_VENDOR.id)};`];

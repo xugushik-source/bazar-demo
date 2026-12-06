@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wsCatalogueKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
@@ -184,5 +184,6 @@ test('owner 06.12: catalogue photos for eleven goods, EGLE / Domox spelling, ant
  assert.ok(!JSON.stringify(c.products.filter(p=>p.profile.ws).map(p=>p.names)).match(/Eagle|Domex/),'no Eagle / Domex left in the names');
  assert.equal(c.ws.brands.find(b=>b.id==='eagle').names.ru,'EGLE');assert.equal(c.ws.brands.find(b=>b.id==='domex').names.ru,'Domox');
  assert.ok(by('domex_white').names.ru.startsWith('Domox'));assert.ok(by('eagle_pump_platinum').names.ru.startsWith('EGLE'));assert.match(by('eagle_gel_spray').names.ru,/антижир/);
+ for(const k of wsEgleKeys)assert.equal(by(k).profile.ws.brand_id,'eagle','grouped under EGLE: '+k);assert.ok(!c.ws.brands.some(b=>b.id==='wc'),'the empty brand WC is gone');assert.equal(c.vendors.find(v=>v.id==='akhalkalaki-opt').names.ru,'Domochem');
  assert.ok(!JSON.stringify(c).includes('"cost"'));
 }finally{e.DB.close()}});
