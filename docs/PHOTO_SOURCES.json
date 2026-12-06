@@ -9059,5 +9059,26 @@
     "license": "third-party, not cleared (owner decision)",
     "file": "public/media/ws/cog_noy_classic20.jpg",
     "sha256": "c4436d192a6409fd68ceb4f81fbaf64b05997051d2a5d62c35136cc0d4e12a89"
+  },
+  {
+    "key": "ws/cog_ararat_armenia",
+    "source": "owner: product photo sent by the owner in chat 06.12",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/cog_ararat_armenia.jpg",
+    "sha256": "affae94bb20599899d90479309772abc4ef40eff2683ca1d51b269001b58c4b0"
+  },
+  {
+    "key": "ws/cog_noy_gift10",
+    "source": "owner: product photo sent by the owner in chat 06.12",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/cog_noy_gift10.jpg",
+    "sha256": "38ab0410112b5e64bd07e996c94c9be4f7b6f174cbd56292e89576ee651cc916"
+  },
+  {
+    "key": "ws/cog_ararat_otbor",
+    "source": "owner: product photo sent by the owner in chat 06.12",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/cog_ararat_otbor.jpg",
+    "sha256": "460feaf0866cbe422721fb2f7d9cc88a57f7196ac385bed666310b7660a28bb3"
   }
 ]
