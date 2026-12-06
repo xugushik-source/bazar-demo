@@ -239,3 +239,12 @@ test('owner 06.12: rainbow trout in wholesale — 17 ₾/kg, from 10 kg, 1 kg st
  assert.ok(c.ws.categories.some(x=>x.id==='fish'));assert.ok(!JSON.stringify(c).includes('"cost"'));
  assert.equal(c.products.filter(x=>x.id===p.id).length,1,'inserted once');
 }finally{e.DB.close()}});
+
+test('owner 06.12: wholesale trout — delivery is added by the tariff, town or village, however big the order; pickup is free',async()=>{const e=await env();try{
+ e.DB.exec("UPDATE cities SET free_delivery_from=1,first_order_free=1,delivery_fee=500");
+ e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-rafo-vovi','akhalkalaki','{"ru":"Рафо Вови"}')`);for(const sql of wholesaleTroutSql())e.DB.exec(sql);
+ const town=await call(e,'quote',{city_id:cid,items:[item('trout_rainbow',100)],fulfillment:'delivery'});assert.equal(town.http,200);assert.equal(town.delivery_fee,500,'100 kg = 1700 ₾, still the town tariff');
+ const village=await call(e,'quote',{city_id:cid,items:[item('trout_rainbow',10)],fulfillment:'delivery',zone:'gorodok'});assert.equal(village.delivery_fee,700,'the village tariff, no free threshold');
+ assert.equal((await call(e,'quote',{city_id:cid,items:[item('trout_rainbow',10)],fulfillment:'pickup'})).delivery_fee,0);
+ assert.equal((await call(e,'quote',{city_id:cid,items:[item('trout_rainbow',9)],fulfillment:'delivery'})).http,400,'below 10 kg the server refuses');
+}finally{e.DB.close()}});
