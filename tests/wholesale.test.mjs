@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wsCognacArt,wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
-const cid='akhalkalaki';
+const cid='akhalkalaki';const by_=(c,k)=>c.products.find(p=>p.id===wsProductId(k));
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
 const OWNER_TABLE=[[4.96,6.00],[4.56,5.50],[4.56,5.50],[5.76,6.90],[1.88,2.30],[1.88,2.30],[3.20,3.80],[1.96,2.40],[1.96,2.40],[2.56,3.10],[4.24,5.10],[1.20,1.40],[1.32,1.60],[1.56,1.90],[3.48,4.20],[3.40,4.10],[3.40,4.10],[1.84,2.20]];
 const env=async()=>{const DB=new LocalD1();migrate(DB);await seed(DB,{karo:false});DB.exec('UPDATE cities SET first_order_free=0');DB.exec('DELETE FROM day_hours');for(const s of wholesaleSeedSql())DB.exec(s);
@@ -208,7 +208,7 @@ test('owner 06.12: the cognacs of Гарри — 43 goods in their own category,
  for(const [k,v] of Object.entries(want))assert.equal(c.products.find(p=>p.id===wsProductId(k)).price,v,k);
  assert.equal(wsSalePrice(2700,700,50),2900,'28,89 -> 29,00');assert.equal(wsSalePrice(6750,700,50),7200,'72,225 -> 72,00, not 72,50');assert.equal(wsSalePrice(5850,700,50),6250,'62,595 -> 62,50 down, not 63');
  assert.equal(wsSalePrice(2700,700),2890,'without the rule: up to 10 tetri');
- assert.ok(!JSON.stringify(c).includes('"cost"'));assert.match(c.products.find(p=>p.id===wsProductId('noy_gift_3')).names.ru,/3 года/);
+ assert.ok(!JSON.stringify(c).includes('"cost"'));assert.match(c.products.find(p=>p.id===wsProductId('noy_gift_3')).names.ru,/3 года/);for(const [k,art] of Object.entries(wsCognacArt)){assert.equal(by_(c,k).art,'ws/cog_'+art);assert.ok(fs.existsSync(new URL('../public/media/ws/cog_'+art+'.jpg',import.meta.url)),art)}assert.equal(by_(c,'noy_gift_3').art,'ws/placeholder','no photo found: the placeholder stays');assert.equal(by_(c,'erebuni_30').profile.ws.volume,'0,7 л');assert.match(by_(c,'aznavour').names.ru,/0,7 л/);
  assert.equal((await order(e,[item('ararat_5_050',5)])).error,'WS_MIN_QTY','5 bottles are less than a box');const box=await order(e,[item('ararat_5_050',6)]);assert.equal(box.http,201,JSON.stringify(box).slice(0,200));assert.equal(box.quotes[0].estimate_minor,28800,'6 x 48,00');
  const id=wsProductId('noy_classic_15');await call(e,'manage/wholesale/product',{id,cost_gel:'110,00'},e.owner);assert.equal((await call(e,'catalog?city='+cid)).products.find(p=>p.id===id).price,11750,'a save keeps the rule: 110 x 1,07 = 117,70 -> 117,50');
 }finally{e.DB.close()}});

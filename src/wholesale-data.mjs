@@ -121,7 +121,7 @@ export const wsAraratList=[
  ['vaspurakan_050','vaspurakan',0,'0,5',0,20000],['vaspurakan_070','vaspurakan',0,'0,7',0,22000],
  ['nairi_050','nairi',0,'0,5',0,26000],['nairi_070','nairi',0,'0,7',0,31500],['nairi_070_g2','nairi',0,'0,7',2,36000],
  ['dvin_070','dvin',0,'0,7',0,23000],['otbornyi_070','otbornyi',0,'0,7',0,14000],['armenia_070','armenia',0,'0,7',0,15000],
- ['ararat_apricot','apricot',0,'',0,5800],['ararat_coffee','coffee',0,'',0,5800],['aznavour','aznavour',0,'',0,63000],['erebuni_30','erebuni',30,'',0,200000]];
+ ['ararat_apricot','apricot',0,'0,7',0,5800],['ararat_coffee','coffee',0,'0,7',0,5800],['aznavour','aznavour',0,'0,7',0,63000],['erebuni_30','erebuni',30,'0,7',0,200000]];
 export const wsNoyLines=[
  ['gift',['Подарочный','Նվերային','სასაჩუქრე'],[[3,2700],[5,3780],[7,5850],[10,6750]]],
  ['araspel',['Араспел','Առասպել','არასპელი'],[[3,2700],[5,3780],[7,5850]]],
@@ -131,9 +131,13 @@ export const wsNoyLines=[
 export const wsCognacs=[
  ...wsAraratList.map(([key,line,years,vol,gl,cost])=>[key,...wsCognacName(wsAraratLines[line],years,vol,gl),cost,'ararat',vol?vol+' л':'']),
  ...wsNoyLines.flatMap(([line,[ru,hy,ka],list])=>list.map(([stars,cost])=>[`noy_${line}_${stars}`,`Коньяк «Ной ${ru}» ${stars} ${stars===3?'года':'лет'}`,`Կոնյակ «Նոյ ${hy}» ${stars} տարի`,`კონიაკი „ნოი ${ka}“ ${stars} წელი`,cost,'noy','']))];
+// Photos (owner 06.12: found on the internet; one shot per line, used for every size of the line). A good without an entry keeps the placeholder.
+export const wsCognacArt={ararat_3_050:'ararat3',ararat_3_070:'ararat3',ararat_5_005:'ararat5',ararat_5_020:'ararat5',ararat_5_050:'ararat5',ararat_5_070:'ararat5',ararat_5_100:'ararat5',ararat_5_070_g3:'ararat5',ani_005:'ani',ani_050:'ani',ani_070_g2:'ani',
+ akhtamar_005:'akhtamar',akhtamar_020:'akhtamar',akhtamar_050:'akhtamar',akhtamar_070:'akhtamar',akhtamar_070_g2:'akhtamar',vaspurakan_050:'vaspurakan',vaspurakan_070:'vaspurakan',nairi_050:'nairi',nairi_070:'nairi',nairi_070_g2:'nairi',dvin_070:'dvin',
+ ararat_apricot:'apricot',ararat_coffee:'coffee',aznavour:'aznavour',erebuni_30:'erebuni',noy_classic_7:'noy_classic7',noy_classic_10:'noy_classic10',noy_araspel_5:'noy_araspel5',noy_araspel_7:'noy_araspel7'};
 export const wholesaleCognacSql=()=>[
  `INSERT INTO ws_categories(id,names,sort) VALUES(${s(wsCognacCategory.id)},${j(wsCognacCategory.names)},${wsCognacCategory.sort}) ON CONFLICT(id) DO NOTHING;`,
  ...wsCognacBrands.map(b=>`INSERT INTO ws_brands(id,names,sort) VALUES(${s(b.id)},${j(b.names)},${b.sort}) ON CONFLICT(id) DO NOTHING;`),
  ...wsCognacs.flatMap(([key,ru,hy,ka,cost,brand,volume])=>[
-  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},'akhalkalaki-garri',${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},'ws/placeholder',${j(wsProfile({category_id:wsCognacCategory.id,brand_id:brand,volume,min:WS_COGNAC_MIN}))},${wsSalePrice(cost,WS_COGNAC_MARKUP,WS_COGNAC_ROUND)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri') ON CONFLICT(id) DO NOTHING;`,
+  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},'akhalkalaki-garri',${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},${s(wsCognacArt[key]?'ws/cog_'+wsCognacArt[key]:'ws/placeholder')},${j(wsProfile({category_id:wsCognacCategory.id,brand_id:brand,volume,min:WS_COGNAC_MIN}))},${wsSalePrice(cost,WS_COGNAC_MARKUP,WS_COGNAC_ROUND)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri') ON CONFLICT(id) DO NOTHING;`,
   `INSERT INTO ws_products(product_id,markup_bps,round_tetri) SELECT ${s(wsProductId(key))},${WS_COGNAC_MARKUP},${WS_COGNAC_ROUND} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`])];
