@@ -307,3 +307,15 @@ test('owner 06.12: Мадо was switched off (0137); it is on again with its ret
  assert.equal((await DB.prepare("SELECT count(*) c FROM products WHERE vendor_id='akhalkalaki-mado' AND category<>'opt' AND active=1").first()).c,0);
  assert.equal((await DB.prepare("SELECT count(*) c FROM products WHERE vendor_id='akhalkalaki-mado' AND category<>'opt'").first()).c,40,'the retail cards are kept, only hidden');
 }finally{DB.close()}});
+
+// Owner 06.12: with any ОПТ line the whole order pays full delivery — no "free from X" anywhere on the client.
+test('ОПТ in the basket hides every free-delivery promise on the client', () => {
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(app,/const wsBasket=\(\)=>basket\.some/);
+ assert.match(app,/free_delivery_from!=null&&!wsBasket\(\)\?'termsLine'/);
+ assert.match(app,/first_order_free===1&&data\.city\.delivery_fee>0&&!wsBasket\(\)/);
+ assert.equal((app.match(/z\.free_from!=null&&!wsBasket\(\)/g)||[]).length,3,'banner list, option label, zone hint');
+ assert.match(app,/t\(wsBasket\(\)\?'zoneHintPaid':'zoneHint'\)/);
+ assert.match(app,/!paidWs&&zoneNow\(\)\.free_from/);
+ assert.match(app,/!paidWs&&data\.city\.free_delivery_from/);
+});
