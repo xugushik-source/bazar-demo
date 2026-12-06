@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wsCatalogueKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
@@ -173,4 +173,16 @@ test('owner 05.12 (later): prices are rounded UP; a migration re-prices the old 
  const c=await call(e,'catalog?city='+cid);
  assert.deepEqual([P(c,'eagle_pump_platinum'),P(c,'luga_starch'),P(c,'luis_glass')],[700,150,230],'the three that were rounded to the nearest go up by 10 tetri');
  assert.equal(P(c,'eagle_gel_spray'),600);assert.equal(P(c,'belizna'),Math.ceil(156*15000/100000)*10,'own markup kept');
+}finally{e.DB.close()}});
+
+test('owner 06.12: catalogue photos for eleven goods, EGLE / Domox spelling, anti-grease gel; prices and purchase untouched; migration equals the generator',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0148_wholesale_catalogue.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleCatalogueSql().join('\n'));
+ const before=await call(e,'catalog?city='+cid);
+ for(const sql of [...wholesaleRenameSql(),...wholesaleCatalogueSql(),...wholesaleCatalogueSql()])e.DB.exec(sql);
+ const c=await call(e,'catalog?city='+cid),by=k=>c.products.find(p=>p.id===wsProductId(k)),was=k=>before.products.find(p=>p.id===wsProductId(k));
+ for(const k of wsCatalogueKeys){assert.equal(by(k).art,'ws/'+k);assert.ok(fs.existsSync(new URL('../public/media/ws/'+k+'.jpg',import.meta.url)),k);assert.equal(by(k).price,was(k).price,'price untouched: '+k)}
+ assert.ok(!JSON.stringify(c.products.filter(p=>p.profile.ws).map(p=>p.names)).match(/Eagle|Domex/),'no Eagle / Domex left in the names');
+ assert.equal(c.ws.brands.find(b=>b.id==='eagle').names.ru,'EGLE');assert.equal(c.ws.brands.find(b=>b.id==='domex').names.ru,'Domox');
+ assert.ok(by('domex_white').names.ru.startsWith('Domox'));assert.ok(by('eagle_pump_platinum').names.ru.startsWith('EGLE'));assert.match(by('eagle_gel_spray').names.ru,/антижир/);
+ assert.ok(!JSON.stringify(c).includes('"cost"'));
 }finally{e.DB.close()}});

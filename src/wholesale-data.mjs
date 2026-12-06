@@ -86,4 +86,12 @@ export const wsSinkaCost=120;
 export const wholesaleSinkaCostSql=()=>[`UPDATE products SET cost=${wsSinkaCost},price=${wsSalePrice(wsSinkaCost)} WHERE id=${s(wsProductId('sinka'))};`];
 // Owner 05.12 (later): the sale price is rounded UP to 10 tetri. Goods that were priced by the earlier rounding are re-priced from their purchase price (own markup kept, else the general one).
 export const wholesaleCeilPriceSql=()=>[`UPDATE products SET price=((cost*(10000+COALESCE((SELECT w.markup_bps FROM ws_products w WHERE w.product_id=products.id),(SELECT CAST(value AS INTEGER) FROM app_config WHERE key='ws-markup-bps'),${WS_MARKUP_BPS}))+99999)/100000)*10 WHERE id IN (SELECT product_id FROM ws_products) AND cost IS NOT NULL AND cost>0;`];
-
+// Owner 06.12: the Domochem catalogue (the supplier's own photos and labels). The brand is spelled EGLE and DOMOX on the bottles; eleven goods get their catalogue photo; the gas-stove gel is an anti-grease gel.
+export const wsCatalogueKeys=['eagle_gel_spray','eagle_shower','eagle_bathroom','eagle_pump_platinum','wc_gel_white','wc_gel_blue','domex_white','domex_blue','belizna','belizna_new','mastika_cream'];
+export const wsCatalogueGel=['Гель-антижир для плит, с распылителем, 500 мл','Յուղահեռացնող գել սալօջախների համար, ցողացիրով, 500 մլ','ანტიცხიმი გელი ქურისთვის, სპრეით, 500 მლ'];
+const wsSpell=t=>t.replaceAll('Eagle','EGLE').replaceAll('Domex','Domox');
+export const wholesaleCatalogueSql=()=>[
+ ...wsCatalogueKeys.map(k=>`UPDATE products SET art=${s('ws/'+k)} WHERE id=${s(wsProductId(k))};`),
+ `UPDATE products SET names=${j({ru:wsCatalogueGel[0],hy:wsCatalogueGel[1],ka:wsCatalogueGel[2]})} WHERE id=${s(wsProductId('eagle_gel_spray'))};`,
+ ...['eagle_pump_platinum','domex_white','domex_blue'].map(k=>{const [,ru,hy,ka]=wsProducts.find(p=>p[0]===k);return `UPDATE products SET names=${j({ru:wsSpell(ru),hy:wsSpell(hy),ka:wsSpell(ka)})} WHERE id=${s(wsProductId(k))};`}),
+ ...[['eagle','EGLE'],['domex','Domox']].map(([id,n])=>`UPDATE ws_brands SET names=${j({ru:n,hy:n,ka:n})} WHERE id=${s(id)};`)];

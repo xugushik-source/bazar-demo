@@ -8760,13 +8760,6 @@
     "sha256": "d91f1d2bb0db6afb5b0a3d24e7bb7bd61c33ed66aa63c8ed142c67b49393bf26"
   },
   {
-    "key": "ws/mastika_cream",
-    "source": "owner: photo sent by the owner in chat 05.12 (cream mastic, the small 0.25 kg tub cut out of the group photo)",
-    "license": "owner-provided product photo",
-    "file": "public/media/ws/mastika_cream.jpg",
-    "sha256": "1570c64c143bf85871514892098adeaaff8ac0964ec83401795e7cdc0d23303d"
-  },
-  {
     "key": "ws/krot_1200",
     "source": "owner: photo sent by the owner in chat 05.12 (Krot, the big bottle cut out of the group photo)",
     "license": "owner-provided product photo",
@@ -8821,5 +8814,82 @@
     "license": "owner-provided product photo",
     "file": "public/media/ws/sinka.jpg",
     "sha256": "2f6d03cc0a187bf49d5ff990dd6febf96e90e5dbcca4a7a53650d3e25d39a9a1"
+  },
+  {
+    "key": "ws/eagle_gel_spray",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/eagle_gel_spray.jpg",
+    "sha256": "3cece55d6e2854cdb9bf0ff139fb4ea4f910ff8c2f3c538eebc34f1ab21db713"
+  },
+  {
+    "key": "ws/eagle_shower",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/eagle_shower.jpg",
+    "sha256": "8b5035bc07fa9e221c4ceaffd032d95317d42a12fbddaf3af6b8c2499f99a62b"
+  },
+  {
+    "key": "ws/eagle_bathroom",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/eagle_bathroom.jpg",
+    "sha256": "a7df0df5726699621cd7592d370712493687c9c0da8c4ddb48267840b73e00ad"
+  },
+  {
+    "key": "ws/eagle_pump_platinum",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/eagle_pump_platinum.jpg",
+    "sha256": "5103921e38440c171a2bb59fac04e72f8e76dd77040dea0f726e7404c60f755a"
+  },
+  {
+    "key": "ws/wc_gel_white",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/wc_gel_white.jpg",
+    "sha256": "81d484843d7ed866bc348d2b1334580e6af14d2dfbceb05e9d307ef319b00296"
+  },
+  {
+    "key": "ws/wc_gel_blue",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/wc_gel_blue.jpg",
+    "sha256": "760d7470c3588996dbc8e5115f6c85605134968f42eb54a4e8c9128b4b63aa5c"
+  },
+  {
+    "key": "ws/domex_white",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/domex_white.jpg",
+    "sha256": "7af48c0b3bc120aeaed4a8fca82933b0794ca2b8fd99f5053dbe13577122bf7b"
+  },
+  {
+    "key": "ws/domex_blue",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/domex_blue.jpg",
+    "sha256": "daadb06ade1af38ef0d6c271512f419a6a4f522bb8925853cb3cfeadd64b323f"
+  },
+  {
+    "key": "ws/belizna",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/belizna.jpg",
+    "sha256": "92531a8ba8800d1531561a2e07286b95699cd94b43e9609428c042da028048c9"
+  },
+  {
+    "key": "ws/belizna_new",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/belizna_new.jpg",
+    "sha256": "184fd24ebbbd2627cb6817dba3c6f9df602661f58e2506da7e38ac3ac9b0969b"
+  },
+  {
+    "key": "ws/mastika_cream",
+    "source": "owner: Domochem catalogue 2022 (PDF sent by the owner in chat 06.12), page photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/mastika_cream.jpg",
+    "sha256": "e1888f28b9652a46a16ae033e9ded0fd67a246787abfa59b665d04e6f82d13eb"
   }
 ]
