@@ -42,7 +42,13 @@ function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=m
  `<p class="ws-warn" hidden>${ctx.esc(t('wsMin').replace('{n}',w.min))}</p><p class="ws-total">${ctx.esc(t('wsTotalFor'))}: <b>${ctx.money(p.price*q)}</b></p>`+
  `<button type="button" class="primary ws-add" data-ws="add" data-id="${ctx.esc(p.id)}">${ctx.esc(t(line?'wsUpdate':'wsAdd'))}</button>${line?`<p class="inbasket ws-in">${ctx.esc(t('wsInCart').replace('{n}',line.selection.count))}</p>`:''}`)+`</article>`}
 
-export function wsHTML(){const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.search()).trim(),goods=all.filter(matches),
+// Owner 06.12: every section and subsection has its own link: /?cat=wholesale&opt=<category>&brand=<brand>&man=<manufacturer>. The address bar follows the clicks; an unknown id falls back to the whole section.
+const ID=/^[a-z0-9_-]{1,40}$/;
+export function wsRoute(sp){const g=k=>{const v=sp.get(k)||'';return ID.test(v)?v:''};state.cat=g('opt');state.brand=g('brand');state.man=g('man')}
+export function wsLink(){const sp=new URLSearchParams({cat:'wholesale'});if(state.cat)sp.set('opt',state.cat);if(state.brand)sp.set('brand',state.brand);if(state.man)sp.set('man',state.man);return '?'+sp}
+function syncUrl(){try{history.replaceState(null,'',location.pathname+wsLink())}catch{}}
+function sane(){const w=wsData();if(state.cat&&!w.categories.some(c=>c.id===state.cat))state.cat='';if(state.brand&&!w.brands.some(b=>b.id===state.brand))state.brand='';if(state.man&&!w.manufacturers.some(m=>m.id===state.man))state.man=''}
+export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.search()).trim(),goods=all.filter(matches),
  top=!state.cat&&!state.brand&&!state.man&&!q;
  let out=`<section class="ws-section"><div class="ws-head"><h2>${ctx.esc(t('group_wholesale'))}</h2><p class="ws-lead">${ctx.esc(t('wsLead'))}</p><input type="search" class="ws-search" data-ws-search placeholder="${ctx.esc(t('search'))}" value="${ctx.esc(ctx.search())}" aria-label="${ctx.esc(t('search'))}"></div>${crumbs()}`;
  if(!all.length)return out+`<p class="empty">${ctx.esc(t('wsEmpty'))}</p></section>`;
@@ -73,7 +79,7 @@ export function wsNormalize(basket){if(!ctx)return false;let changed=false;for(c
 function setTotal(card,p,v){const warn=card.querySelector('.ws-warn'),n=clamp(p,v);card.querySelector('.ws-total b').textContent=ctx.money(p.price*n);if(warn)warn.hidden=!(Number(v)<p.profile.ws.min||!Number.isFinite(Number(v)));card.querySelector('[data-ws="dec"]').disabled=n<=p.profile.ws.min}
 const prod=id=>ctx.data().products.find(p=>p.id===id);
 async function click(el){const a=el.dataset.ws,p=el.dataset.id?prod(el.dataset.id):null;
- if(a==='go'){state.cat=el.dataset.cat??'';state.brand=el.dataset.brand??'';state.man=el.dataset.man??'';ctx.render();return}
+ if(a==='go'){state.cat=el.dataset.cat??'';state.brand=el.dataset.brand??'';state.man=el.dataset.man??'';syncUrl();ctx.render();return}
  if(!p)return;
  if(a==='dec'||a==='inc'){const card=el.closest('.ws-card'),inp=card.querySelector('[data-ws-qty]'),v=clamp(p,(Number(inp.value)||p.profile.ws.min)+(a==='inc'?1:-1));state.qty[p.id]=v;inp.value=v;setTotal(card,p,v);return}
  if(a==='add'){const card=el.closest('.ws-card'),v=clamp(p,card.querySelector('[data-ws-qty]').value);state.qty[p.id]=v;ctx.setCount(p.id,v);ctx.sound('add');ctx.toast(ctx.t('wsAdded'));ctx.render();return}

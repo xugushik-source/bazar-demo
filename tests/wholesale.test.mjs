@@ -230,3 +230,11 @@ test('owner 06.12: the 28 Ararat cognacs belong to the vendor Amo, the 15 Noy an
  for(const [k,,,,,b] of wsCognacs)assert.equal(by_(c,k).vendor_id,b==='ararat'?'akhalkalaki-amo':'akhalkalaki-garri',k);
  assert.equal(c.products.filter(p=>p.profile.ws?.brand_id==='ararat').length,28);assert.equal(c.products.filter(p=>p.profile.ws?.brand_id==='noy'&&p.vendor_id==='akhalkalaki-garri').length,15);
 }finally{e.DB.close()}});
+
+test('owner 06.12: every ОПТ section has its own link (?cat=wholesale&opt=&brand=&man=); bad ids are dropped',async()=>{
+ const {wsRoute,wsLink}=await import('../public/wholesale.js');
+ wsRoute(new URLSearchParams('cat=wholesale&opt=chem&brand=eagle'));assert.equal(wsLink(),'?cat=wholesale&opt=chem&brand=eagle');
+ wsRoute(new URLSearchParams('cat=wholesale&opt=cognac&brand=ararat&man=x'));assert.equal(wsLink(),'?cat=wholesale&opt=cognac&brand=ararat&man=x');
+ wsRoute(new URLSearchParams('cat=wholesale&opt=<script>&brand=A B'));assert.equal(wsLink(),'?cat=wholesale');
+ wsRoute(new URLSearchParams('cat=wholesale'));assert.equal(wsLink(),'?cat=wholesale');
+});
