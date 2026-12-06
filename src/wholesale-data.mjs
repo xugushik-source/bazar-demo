@@ -102,20 +102,38 @@ export const wholesaleCatalogueSql=()=>[
  `DELETE FROM ws_brands WHERE id='wc' AND NOT EXISTS(SELECT 1 FROM products WHERE json_extract(profile,'$.ws.brand_id')='wc');`,
  // the supplier is Гарри Виликович, who also supplies the cognacs: the wholesale goods move from the placeholder vendor to him (staff only; a customer never sees a vendor name)
  `UPDATE products SET vendor_id='akhalkalaki-garri' WHERE vendor_id=${s(WS_VENDOR.id)} AND id IN (SELECT product_id FROM ws_products) AND EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri');`];
-// Owner 06.12: the cognacs of Гарри Виликович in ОПТ — his purchase prices, +7 %, rounded to the nearest 50 tetri (by the rules of arithmetic). [line, ru, hy, ka] and [stars, cost in tetri].
-export const WS_COGNAC_MARKUP=700,WS_COGNAC_ROUND=50;
+// Owner 06.12: the cognacs of Гарри Виликович in ОПТ — his purchase prices, +7 %, rounded to the nearest 50 tetri (by the rules of arithmetic); the smallest order is one box, 6 bottles.
+// The tree: category «Коньяки» → the producer's brand (Арарат, Ной) → its whole range.
+export const WS_COGNAC_MARKUP=700,WS_COGNAC_ROUND=50,WS_COGNAC_MIN=6;
 export const wsCognacCategory={id:'cognac',names:{ru:'Коньяки',hy:'Կոնյակներ',ka:'კონიაკები'},sort:2};
-export const wsCognacBrand={id:'noy',names:{ru:'Ной',hy:'Նոյ',ka:'ნოი'},sort:8};
-export const wsCognacLines=[
+export const wsCognacBrands=[{id:'ararat',names:{ru:'Арарат',hy:'Արարատ',ka:'არარატი'},sort:8},{id:'noy',names:{ru:'Ной',hy:'Նոյ',ka:'ნოი'},sort:9}];
+const wsCognacName=([ru,hy,ka],years,vol,gl)=>[
+ `${ru}${years?` ${years} ${years===3?'года':'лет'}`:''}${vol?`, ${vol} л`:''}${gl?` + ${gl} ${gl===1?'стакан':gl<5?'стакана':'стаканов'}`:''}`,
+ `${hy}${years?` ${years} տարի`:''}${vol?`, ${vol} լ`:''}${gl?` + ${gl} բաժակ`:''}`,
+ `${ka}${years?` ${years} წელი`:''}${vol?`, ${vol} ლ`:''}${gl?` + ${gl} ჭიქა`:''}`];
+const wsAraratLines={ararat:['Арарат','Արարատ','არარატი'],ani:['Ани','Անի','ანი'],akhtamar:['Ахтамар','Ախթամար','ახთამარი'],vaspurakan:['Васпуракан','Վասպուրական','ვასპურაკანი'],nairi:['Наири','Նաիրի','ნაირი'],dvin:['Двин','Դվին','დვინი'],otbornyi:['Отборный','Ընտիր','შერჩეული'],armenia:['Армения','Հայաստան','სომხეთი'],
+ apricot:['Арарат «Абрикос»','Արարատ «Ծիրան»','არარატი „გარგარი“'],coffee:['Арарат «Кофе»','Արարատ «Սուրճ»','არარატი „ყავა“'],aznavour:['Шарль Азнавур','Շառլ Ազնավուր','შარლ აზნავური'],erebuni:['Эребуни','Էրեբունի','ერებუნი']};
+// [key, line, years, volume (l), glasses, purchase in tetri] — as the owner wrote them; no volume is invented where he gave none
+export const wsAraratList=[
+ ['ararat_3_050','ararat',3,'0,5',0,3100],['ararat_3_070','ararat',3,'0,7',0,4400],['ararat_5_005','ararat',5,'0,05',0,1000],['ararat_5_020','ararat',5,'0,2',0,2200],['ararat_5_050','ararat',5,'0,5',0,4500],['ararat_5_070','ararat',5,'0,7',0,5700],['ararat_5_100','ararat',5,'1',0,8000],['ararat_5_070_g3','ararat',5,'0,7',3,8500],
+ ['ani_005','ani',0,'0,05',0,1100],['ani_050','ani',0,'0,5',0,6000],['ani_070_g2','ani',0,'0,7',2,13000],
+ ['akhtamar_005','akhtamar',0,'0,05',0,1700],['akhtamar_020','akhtamar',0,'0,2',0,3400],['akhtamar_050','akhtamar',0,'0,5',0,8800],['akhtamar_070','akhtamar',0,'0,7',0,11000],['akhtamar_070_g2','akhtamar',0,'0,7',2,15500],
+ ['vaspurakan_050','vaspurakan',0,'0,5',0,20000],['vaspurakan_070','vaspurakan',0,'0,7',0,22000],
+ ['nairi_050','nairi',0,'0,5',0,26000],['nairi_070','nairi',0,'0,7',0,31500],['nairi_070_g2','nairi',0,'0,7',2,36000],
+ ['dvin_070','dvin',0,'0,7',0,23000],['otbornyi_070','otbornyi',0,'0,7',0,14000],['armenia_070','armenia',0,'0,7',0,15000],
+ ['ararat_apricot','apricot',0,'',0,5800],['ararat_coffee','coffee',0,'',0,5800],['aznavour','aznavour',0,'',0,63000],['erebuni_30','erebuni',30,'',0,200000]];
+export const wsNoyLines=[
  ['gift',['Подарочный','Նվերային','სასაჩუქრე'],[[3,2700],[5,3780],[7,5850],[10,6750]]],
  ['araspel',['Араспел','Առասպել','არასპელი'],[[3,2700],[5,3780],[7,5850]]],
  ['classic',['Классик','Կլասիկ','კლასიკი'],[[7,5850],[10,6750],[15,10350],[20,15750]]],
  ['traditional',['Традиционный','Ավանդական','ტრადიციული'],[[3,2700],[5,3780],[7,5850],[10,6750]]]];
-export const wsCognacs=wsCognacLines.flatMap(([line,[ru,hy,ka],list])=>list.map(([stars,cost])=>[`noy_${line}_${stars}`,`Коньяк «Ной ${ru}» ${stars} ${stars===3?'года':'лет'}`,`Կոնյակ «Նոյ ${hy}» ${stars} տարի`,`კონიაკი „ნოი ${ka}“ ${stars} წელი`,cost]));
+// [key, ru, hy, ka, cost, brand, volume]
+export const wsCognacs=[
+ ...wsAraratList.map(([key,line,years,vol,gl,cost])=>[key,...wsCognacName(wsAraratLines[line],years,vol,gl),cost,'ararat',vol?vol+' л':'']),
+ ...wsNoyLines.flatMap(([line,[ru,hy,ka],list])=>list.map(([stars,cost])=>[`noy_${line}_${stars}`,`Коньяк «Ной ${ru}» ${stars} ${stars===3?'года':'лет'}`,`Կոնյակ «Նոյ ${hy}» ${stars} տարի`,`კონიაკი „ნოი ${ka}“ ${stars} წელი`,cost,'noy','']))];
 export const wholesaleCognacSql=()=>[
  `INSERT INTO ws_categories(id,names,sort) VALUES(${s(wsCognacCategory.id)},${j(wsCognacCategory.names)},${wsCognacCategory.sort}) ON CONFLICT(id) DO NOTHING;`,
- `INSERT INTO ws_brands(id,names,sort) VALUES(${s(wsCognacBrand.id)},${j(wsCognacBrand.names)},${wsCognacBrand.sort}) ON CONFLICT(id) DO NOTHING;`,
- ...wsCognacs.flatMap(([key,ru,hy,ka,cost])=>[
-  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},'akhalkalaki-garri',${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},'ws/placeholder',${j(wsProfile({category_id:wsCognacCategory.id,brand_id:wsCognacBrand.id,volume:''}))},${wsSalePrice(cost,WS_COGNAC_MARKUP,WS_COGNAC_ROUND)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri') ON CONFLICT(id) DO NOTHING;`,
+ ...wsCognacBrands.map(b=>`INSERT INTO ws_brands(id,names,sort) VALUES(${s(b.id)},${j(b.names)},${b.sort}) ON CONFLICT(id) DO NOTHING;`),
+ ...wsCognacs.flatMap(([key,ru,hy,ka,cost,brand,volume])=>[
+  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},'akhalkalaki-garri',${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},'ws/placeholder',${j(wsProfile({category_id:wsCognacCategory.id,brand_id:brand,volume,min:WS_COGNAC_MIN}))},${wsSalePrice(cost,WS_COGNAC_MARKUP,WS_COGNAC_ROUND)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri') ON CONFLICT(id) DO NOTHING;`,
   `INSERT INTO ws_products(product_id,markup_bps,round_tetri) SELECT ${s(wsProductId(key))},${WS_COGNAC_MARKUP},${WS_COGNAC_ROUND} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`])];
-

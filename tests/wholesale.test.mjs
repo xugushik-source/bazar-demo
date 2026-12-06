@@ -32,7 +32,7 @@ test('ОПТ: a purchase price is read exactly (two decimals), a third decimal i
 
 test('ОПТ: the public catalogue carries the tree and the goods but never a purchase price, a markup or a stock number; brands without a confirmed manufacturer stay empty',async()=>{const e=await env();try{
  const c=await call(e,'catalog?city='+cid),ws=c.products.filter(p=>p.profile?.ws);assert.equal(ws.length,18);
- assert.deepEqual(c.ws.categories.map(x=>x.id),['chem','cognac']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,8);
+ assert.deepEqual(c.ws.categories.map(x=>x.id),['chem','cognac']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,9);
  assert.ok(c.ws.brands.every(b=>b.manufacturer_id===null),'no manufacturer is guessed from a name');assert.ok(c.ws.manufacturers.length===0);
  const mastika=c.products.find(p=>p.id===wsProductId('mastika_cream'));assert.equal(mastika.profile.ws.brand_id,null,'no brand is invented for the cream mastic');
  for(const p of ws){assert.equal(p.profile.ws.min,12);assert.equal(p.profile.ws.step,1);assert.equal(p.profile.mode,'EACH');assert.ok(!('cost' in p));assert.equal(p.available,null,'the technical stock is not published')}
@@ -199,15 +199,16 @@ test('owner 06.12: delivery of wholesale goods is always paid — no free thresh
  const o=await order(e,[item('belizna',100)]);assert.equal(o.http,201);assert.equal(o.delivery_fee,500,'the first order is not free either');
 }finally{e.DB.close()}});
 
-test('owner 06.12: the cognacs of Гарри — 15 goods in their own category, +7 % rounded to the nearest 50 tetri, never up by a whole step; 18+; a re-price and a cabinet save keep the rule; migration equals the generator',async()=>{const e=await env();try{
+test('owner 06.12: the cognacs of Гарри — 43 goods in their own category, +7 % rounded to the nearest 50 tetri, never up by a whole step; 18+; a re-price and a cabinet save keep the rule; migration equals the generator',async()=>{const e=await env();try{
  const file=fs.readFileSync(new URL('../migrations/0149_wholesale_cognac.sql',import.meta.url),'utf8').split('\n').slice(2).filter(Boolean).join('\n');assert.equal(file,wholesaleCognacSql().join('\n'));
  e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-garri','akhalkalaki','{"ru":"Гарри Виликович"}')`);
  for(const sql of [...wholesaleCognacSql(),...wholesaleCognacSql()])e.DB.exec(sql);
- const c=await call(e,'catalog?city='+cid),cg=c.products.filter(p=>p.profile.ws?.category_id==='cognac');assert.equal(cg.length,15);assert.ok(c.ws.categories.some(x=>x.id==='cognac'));assert.ok(cg.every(p=>p.vendor_id==='akhalkalaki-garri'&&p.price%50===0));
- const want={noy_gift_3:2900,noy_gift_5:4050,noy_gift_7:6250,noy_gift_10:7200,noy_classic_15:11050,noy_classic_20:16850};
+ const c=await call(e,'catalog?city='+cid),cg=c.products.filter(p=>p.profile.ws?.category_id==='cognac');assert.equal(cg.length,43,'28 Арарат + 15 Ной');assert.deepEqual(c.ws.brands.filter(b=>['ararat','noy'].includes(b.id)).map(b=>b.id),['ararat','noy']);assert.ok(cg.every(p=>p.profile.ws.min===6&&p.profile.ws.step===1),'the smallest order is a box of 6');assert.ok(c.ws.categories.some(x=>x.id==='cognac'));assert.ok(cg.every(p=>p.vendor_id==='akhalkalaki-garri'&&p.price%50===0));
+ const want={ararat_3_050:3300,ararat_5_005:1050,ani_005:1200,ararat_apricot:6200,aznavour:67400,erebuni_30:214000,vaspurakan_070:23550,noy_gift_3:2900,noy_gift_5:4050,noy_gift_7:6250,noy_gift_10:7200,noy_classic_15:11050,noy_classic_20:16850};
  for(const [k,v] of Object.entries(want))assert.equal(c.products.find(p=>p.id===wsProductId(k)).price,v,k);
  assert.equal(wsSalePrice(2700,700,50),2900,'28,89 -> 29,00');assert.equal(wsSalePrice(6750,700,50),7200,'72,225 -> 72,00, not 72,50');assert.equal(wsSalePrice(5850,700,50),6250,'62,595 -> 62,50 down, not 63');
  assert.equal(wsSalePrice(2700,700),2890,'without the rule: up to 10 tetri');
  assert.ok(!JSON.stringify(c).includes('"cost"'));assert.match(c.products.find(p=>p.id===wsProductId('noy_gift_3')).names.ru,/3 года/);
+ assert.equal((await order(e,[item('ararat_5_050',5)])).error,'WS_MIN_QTY','5 bottles are less than a box');const box=await order(e,[item('ararat_5_050',6)]);assert.equal(box.http,201,JSON.stringify(box).slice(0,200));assert.equal(box.quotes[0].estimate_minor,28800,'6 x 48,00');
  const id=wsProductId('noy_classic_15');await call(e,'manage/wholesale/product',{id,cost_gel:'110,00'},e.owner);assert.equal((await call(e,'catalog?city='+cid)).products.find(p=>p.id===id).price,11750,'a save keeps the rule: 110 x 1,07 = 117,70 -> 117,50');
 }finally{e.DB.close()}});

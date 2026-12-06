@@ -9,7 +9,7 @@ export const isWs=p=>!!p?.profile?.ws;
 const lc=s=>String(s??'').toLocaleLowerCase();
 const clamp=(p,v)=>{const w=p.profile.ws,mn=w.min||12,hi=Math.max(mn,Math.min(MAX,p.available==null?MAX:Math.floor(p.available)));v=Math.floor(Number(v));return Number.isFinite(v)?Math.min(hi,Math.max(mn,v)):mn};
 const wsData=()=>ctx.data().ws||{categories:[],manufacturers:[],brands:[]};
-const wsGoods=()=>{const bs=wsData().brands,rank=p=>{const i=bs.findIndex(b=>b.id===p.profile.ws.brand_id);return i<0?999:i};return ctx.data().products.filter(isWs).sort((a,b)=>rank(a)-rank(b)||ctx.name(a).localeCompare(ctx.name(b)))};
+const wsGoods=()=>{const bs=wsData().brands,rank=p=>{const i=bs.findIndex(b=>b.id===p.profile.ws.brand_id);return i<0?999:i};return ctx.data().products.filter(isWs).sort((a,b)=>rank(a)-rank(b)||(a.profile.ws.category_id==='cognac'&&b.profile.ws.category_id==='cognac'?a.price-b.price:0)||ctx.name(a).localeCompare(ctx.name(b),undefined,{numeric:true}))};
 const brandOf=p=>wsData().brands.find(b=>b.id===p.profile.ws.brand_id)||null;
 const manOf=p=>{const b=brandOf(p),id=p.profile.ws.manufacturer_id||b?.manufacturer_id||null;return wsData().manufacturers.find(m=>m.id===id)||null};
 const inCart=p=>ctx.basket().find(b=>b.product_id===p.id);
