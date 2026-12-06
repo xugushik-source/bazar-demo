@@ -59,3 +59,6 @@ export const wsRenames=[
  ['eagle_mastika','Жидкая мастика, 500 мл','Հեղուկ մաստիկա, 500 մլ','თხევადი მასტიკა, 500 მლ',true],
  ['eagle_mastika_laminate','Жидкая мастика для ламината, 500 мл','Հեղուկ մաստիկա լամինատի համար, 500 մլ','თხევადი მასტიკა ლამინატისთვის, 500 მლ',true]];
 export const wholesaleRenameSql=()=>wsRenames.map(([key,ru,hy,ka,noBrand])=>`UPDATE products SET names=${j({ru,hy,ka})}${noBrand?`,profile=json_set(profile,'$.ws.brand_id',NULL)`:''} WHERE id=${s(wsProductId(key))};`);
+// Owner 05.12: «Luga как средство для удаления жира надо удалить» — taken off sale (hidden, not deleted from the database, so old orders keep their line). Migration 0143.
+export const wsRemoved=['luga_degreaser'];
+export const wholesaleRemoveSql=()=>wsRemoved.map(key=>`UPDATE products SET active=0 WHERE id=${s(wsProductId(key))};`);

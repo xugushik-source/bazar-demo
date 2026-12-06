@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
@@ -125,4 +125,12 @@ test('owner 05.12: «Eagle» is not put before every product; the mastics are no
  assert.ok(!ws.some(p=>/^Eagle\s*—/.test(p.names.ru)),'no «Eagle —» prefix');
  for(const k of ['eagle_mastika','eagle_mastika_laminate'])assert.equal(ws.find(p=>p.id===wsProductId(k)).profile.ws.brand_id,null);
  assert.equal(ws.find(p=>p.id===wsProductId('eagle_shower')).profile.ws.brand_id,'eagle');assert.ok(ws.find(p=>p.id===wsProductId('eagle_pump_platinum')).names.ru.startsWith('Eagle Pump Platinum'));
+}finally{e.DB.close()}});
+
+test('owner 05.12: Luga degreaser is taken off sale (hidden, kept in the database); the other 17 goods stay; migration equals the generator',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0143_wholesale_remove_luga_degreaser.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleRemoveSql().join('\n'));
+ for(const sql of wholesaleRemoveSql())e.DB.exec(sql);for(const sql of wholesaleRemoveSql())e.DB.exec(sql);
+ const c=await call(e,'catalog?city='+cid),ws=c.products.filter(p=>p.profile.ws);assert.equal(ws.length,17);assert.ok(!ws.some(p=>p.id===wsProductId('luga_degreaser')));
+ assert.ok(await q(e.DB,'SELECT id FROM products WHERE id=?',wsProductId('luga_degreaser')).first(),'not deleted from the database');
+ const r=await order(e,[item('luga_degreaser',12)]);assert.notEqual(r.http,200,'cannot be ordered any more');
 }finally{e.DB.close()}});
