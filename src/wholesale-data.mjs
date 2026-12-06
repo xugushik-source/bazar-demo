@@ -189,3 +189,7 @@ export const wholesaleMadoSql=()=>[
  ...wsMadoGoods.flatMap(([key,brand,cat])=>[
   `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(WS_MADO_VENDOR)},r.names,${s(WS_PSEUDO_CATEGORY.id)},r.art,${j(wsProfile({category_id:cat,brand_id:brand,volume:'',min:WS_COGNAC_MIN}))},((r.cost*${10000+WS_COGNAC_MARKUP}+250000)/500000)*50,r.cost,${WS_STOCK_UNKNOWN} FROM products r WHERE r.id=${s('akhalkalaki--'+key)} AND r.vendor_id=${s(WS_MADO_VENDOR)} AND r.cost>0 ON CONFLICT(id) DO NOTHING;`,
   `INSERT INTO ws_products(product_id,markup_bps,round_tetri) SELECT ${s(wsProductId(key))},${WS_COGNAC_MARKUP},${WS_COGNAC_ROUND} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`])];
+// Owner 06.12: «розницу спрячь, оставь только опт» — Мадо was switched off on 04.12 (0137); it is switched on again so that its wholesale goods show, and its retail goods are hidden (active=0, nothing deleted: prices and settlements stay). To bring the retail back: UPDATE products SET active=1 WHERE vendor_id='akhalkalaki-mado' AND category<>'opt';
+export const wholesaleMadoOnSql=()=>[
+ `UPDATE products SET active=0 WHERE vendor_id=${s(WS_MADO_VENDOR)} AND category<>${s(WS_PSEUDO_CATEGORY.id)};`,
+ `UPDATE vendors SET active=1 WHERE id=${s(WS_MADO_VENDOR)};`];

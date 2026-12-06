@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {WS_MIN,WS_TROUT,wholesaleCatalogueSql,wholesaleMadoSql,wsMadoGoods,wholesaleCognacArt3Sql,wsCognacArt3,wholesaleCeilPriceSql,wholesaleCognacArt2Sql,wholesaleCognacSql,wholesalePhotos2Sql,wholesalePhotosSql,wholesaleRemoveSql,wholesaleRenameSql,wholesaleSeedSql,wholesaleSinkaCostSql,wholesaleTreeSql,wholesaleTroutSql,wsCatalogueKeys,wsCognacArt,wsCognacArt2,wsCognacs,wsEgleKeys,wsGroups,wsPhoto2Keys,wsPhotoKeys,wsProductId,wsProducts,wsSalePrice,wholesaleCognacVendorSql}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {WS_MIN,WS_TROUT,wholesaleCatalogueSql,wholesaleMadoOnSql,wholesaleMadoSql,wsMadoGoods,wholesaleCognacArt3Sql,wsCognacArt3,wholesaleCeilPriceSql,wholesaleCognacArt2Sql,wholesaleCognacSql,wholesalePhotos2Sql,wholesalePhotosSql,wholesaleRemoveSql,wholesaleRenameSql,wholesaleSeedSql,wholesaleSinkaCostSql,wholesaleTreeSql,wholesaleTroutSql,wsCatalogueKeys,wsCognacArt,wsCognacArt2,wsCognacs,wsEgleKeys,wsGroups,wsPhoto2Keys,wsPhotoKeys,wsProductId,wsProducts,wsSalePrice,wholesaleCognacVendorSql}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';const by_=(c,k)=>c.products.find(p=>p.id===wsProductId(k));
@@ -293,3 +293,17 @@ test('owner 06.12: ALL 40 goods of Мадо in ОПТ — brandy joins Конь�
 
  assert.ok(!JSON.stringify(c).includes('"cost"'));
 }finally{e.DB.close()}});
+
+test('owner 06.12: Мадо was switched off (0137); it is on again with its retail hidden — only the 40 wholesale goods show; other suppliers untouched; migration equals the generator',async()=>{const DB=new LocalD1();migrate(DB);await seed(DB);const e={DB};try{
+ const file=fs.readFileSync(new URL('../migrations/0156_wholesale_mado_on.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleMadoOnSql().join('\n'));
+ for(const sql of wholesaleMadoSql())DB.exec(sql);
+ DB.exec("UPDATE vendors SET active=0 WHERE id='akhalkalaki-mado'");// the state of the live site since 04.12
+ const off=await call(e,'catalog?city='+cid);assert.equal(off.products.filter(p=>p.vendor_id==='akhalkalaki-mado').length,0,'switched off: nothing of Мадо shows');
+ const others=off.products.length;
+ for(const sql of [...wholesaleMadoOnSql(),...wholesaleMadoOnSql()])DB.exec(sql);
+ const on=await call(e,'catalog?city='+cid),mado=on.products.filter(p=>p.vendor_id==='akhalkalaki-mado');
+ assert.equal(mado.length,40);assert.ok(mado.every(p=>p.profile.ws),'only wholesale goods of Мадо show, no retail');
+ assert.equal(on.products.length,others+40,'nothing else changed');assert.ok(!JSON.stringify(on).includes('"cost"'));
+ assert.equal((await DB.prepare("SELECT count(*) c FROM products WHERE vendor_id='akhalkalaki-mado' AND category<>'opt' AND active=1").first()).c,0);
+ assert.equal((await DB.prepare("SELECT count(*) c FROM products WHERE vendor_id='akhalkalaki-mado' AND category<>'opt'").first()).c,40,'the retail cards are kept, only hidden');
+}finally{DB.close()}});
