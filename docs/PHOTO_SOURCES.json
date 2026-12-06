@@ -8800,5 +8800,26 @@
     "license": "owner-provided product photo",
     "file": "public/media/ws/luis_glass.jpg",
     "sha256": "a77ddb89ba81e636ae67a3e878e05cc575349dcb7b04b40e74be44fef0651fe5"
+  },
+  {
+    "key": "ws/luga_starch",
+    "source": "owner: photo sent by the owner in chat 05.12 (Luga blue bottle, bluing / starch)",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/luga_starch.jpg",
+    "sha256": "fc485e8346d676cdca3aa4035ce4534382ee4306f2e3e2e5a2f54fb3a19866e4"
+  },
+  {
+    "key": "ws/eagle_mastika_laminate",
+    "source": "owner: photo sent by the owner in chat 05.12 (Eagle yellow bottle, floor cleaner and polish)",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/eagle_mastika_laminate.jpg",
+    "sha256": "cf4f398c0e82b863b880c93b3e1b8923d5382dc639d0070089f6d9ca57814552"
+  },
+  {
+    "key": "ws/sinka",
+    "source": "owner: photo sent by the owner in chat 05.12 (Синька 400 ml)",
+    "license": "owner-provided product photo",
+    "file": "public/media/ws/sinka.jpg",
+    "sha256": "2f6d03cc0a187bf49d5ff990dd6febf96e90e5dbcca4a7a53650d3e25d39a9a1"
   }
 ]

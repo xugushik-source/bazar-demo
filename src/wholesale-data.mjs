@@ -6,7 +6,9 @@ export const WS_MIN=12,WS_STEP=1,WS_MAX=5000,WS_MARKUP_BPS=2000;
 export const WS_STOCK_UNKNOWN=1000000;          // technical, never shown: stock is not known yet (ws_products.stock_known=0), so it does not limit an order
 export const WS_VENDOR={id:'akhalkalaki-opt',city_id:'akhalkalaki',names:{ru:'ОПТ: поставщик уточняется',hy:'ՄԵԾԱԾԱԽ՝ մատակարարը կճշտվի',ka:'საბითუმო: მომწოდებელი დაზუსტდება'}};
 export const WS_PSEUDO_CATEGORY={id:'opt',names:{ru:'ОПТ',hy:'ՄԵԾԱԾԱԽ',ka:'საბითუმო'},sort:990};
-export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS)=>Math.round(Math.round(costTetri)*(10000+markupBps)/100000)*10;
+// The first seed (migration 0141, already live) was priced to the NEAREST 10 tetri; it must stay byte-identical, so it keeps this frozen rule. Everything else rounds UP (wsSalePrice).
+const wsSeedPrice=(costTetri,markupBps=WS_MARKUP_BPS)=>Math.round(Math.round(costTetri)*(10000+markupBps)/100000)*10;
+export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS)=>Math.ceil(Math.round(costTetri)*(10000+markupBps)/100000)*10;
 export const wsCategories=[{id:'chem',names:{ru:'Бытовая химия',hy:'Կենցաղային քիմիա',ka:'საყოფაცხოვრებო ქიმია'},sort:1}];
 // Brands only; no manufacturer is confirmed for any of them (the field stays empty until the owner says), no logos, no countries.
 export const wsBrands=[
@@ -46,7 +48,7 @@ export function wholesaleSeedSql(){
   ...wsBrands.map(x=>`INSERT INTO ws_brands(id,names,sort) VALUES(${s(x.id)},${j(x.names)},${x.sort}) ON CONFLICT(id) DO NOTHING;`),
   `INSERT INTO app_config(key,value) VALUES('ws-markup-bps','${WS_MARKUP_BPS}') ON CONFLICT(key) DO NOTHING;`,
   ...wsProducts.flatMap(([key,ru,hy,ka,brand,volume,cost])=>[
-   `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(v.id)},${j({ru,hy,ka})},${s(c.id)},'ws/placeholder',${j(wsProfile({category_id:'chem',brand_id:brand,volume}))},${wsSalePrice(cost)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(v.id)}) ON CONFLICT(id) DO NOTHING;`,
+   `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(v.id)},${j({ru,hy,ka})},${s(c.id)},'ws/placeholder',${j(wsProfile({category_id:'chem',brand_id:brand,volume}))},${wsSeedPrice(cost)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(v.id)}) ON CONFLICT(id) DO NOTHING;`,
    `INSERT INTO ws_products(product_id) SELECT ${s(wsProductId(key))} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`])];
 }
 
@@ -72,3 +74,16 @@ export const wholesalePhotosSql=()=>{const [key,ru,hy,ka,brand,volume]=wsPowder;
  `UPDATE ws_brands SET names=${j(wsLuys.brand)} WHERE id='luis';`,
  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(WS_VENDOR.id)},${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},${s('ws/'+key)},${j(wsProfile({category_id:'chem',brand_id:brand,volume}))},0,NULL,${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(WS_VENDOR.id)}) ON CONFLICT(id) DO NOTHING;`,
  `INSERT INTO ws_products(product_id) SELECT ${s(wsProductId(key))} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`]};
+// Owner 05.12 (later): the Luga bottle is the starch, the yellow Eagle bottle is the laminate mastic, and the «Синька» 400 ml is a good of its own (a card without a price, like the Krot powder).
+export const wsPhoto2Keys=['luga_starch','eagle_mastika_laminate','sinka'];
+export const wsSinka=['sinka','Синька для белья, 400 мл','Սպիտակեղենի կապույտ, 400 մլ','თეთრეულის ლურჯი (სინკა), 400 მლ','','400 мл'];
+export const wholesalePhotos2Sql=()=>{const [key,ru,hy,ka,brand,volume]=wsSinka;return [
+ ...wsPhoto2Keys.filter(k=>k!==key).map(k=>`UPDATE products SET art=${s('ws/'+k)} WHERE id=${s(wsProductId(k))};`),
+ `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(WS_VENDOR.id)},${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},${s('ws/'+key)},${j(wsProfile({category_id:'chem',brand_id:brand||null,volume}))},0,NULL,${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(WS_VENDOR.id)}) ON CONFLICT(id) DO NOTHING;`,
+ `INSERT INTO ws_products(product_id) SELECT ${s(wsProductId(key))} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`]};
+// Owner 05.12 (later): the 400 ml Синька costs 1,20 GEL at purchase; the price follows the usual rule (cost x markup, 10 tetri).
+export const wsSinkaCost=120;
+export const wholesaleSinkaCostSql=()=>[`UPDATE products SET cost=${wsSinkaCost},price=${wsSalePrice(wsSinkaCost)} WHERE id=${s(wsProductId('sinka'))};`];
+// Owner 05.12 (later): the sale price is rounded UP to 10 tetri. Goods that were priced by the earlier rounding are re-priced from their purchase price (own markup kept, else the general one).
+export const wholesaleCeilPriceSql=()=>[`UPDATE products SET price=((cost*(10000+COALESCE((SELECT w.markup_bps FROM ws_products w WHERE w.product_id=products.id),(SELECT CAST(value AS INTEGER) FROM app_config WHERE key='ws-markup-bps'),${WS_MARKUP_BPS}))+99999)/100000)*10 WHERE id IN (SELECT product_id FROM ws_products) AND cost IS NOT NULL AND cost>0;`];
+
