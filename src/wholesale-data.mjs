@@ -38,7 +38,7 @@ export const wsProducts=[
  ['luis_glass','Luis — средство для мытья стёкол, голубое, 675 мл','Luis — ապակու լվացման միջոց, երկնագույն, 675 մլ','Luis — მინის სარეცხი საშუალება, ცისფერი, 675 მლ','luis','675 мл',184,220]];
 export const wsProductId=key=>'akhalkalaki--ws_'+key;
 // The public profile of a wholesale product: how it is sold (minimum, step) and where it sits in the tree. No prices, no markup, no stock.
-export const wsProfile=({category_id,brand_id,manufacturer_id,volume,min=WS_MIN,step=WS_STEP})=>({mode:'EACH',policy_version:1,ws:{min,step,category_id,brand_id:brand_id||null,manufacturer_id:manufacturer_id||null,volume:volume||''}});
+export const wsProfile=({category_id,brand_id,manufacturer_id,volume,min=WS_MIN,step=WS_STEP,unit})=>({mode:'EACH',policy_version:1,ws:{min,step,category_id,brand_id:brand_id||null,manufacturer_id:manufacturer_id||null,volume:volume||'',...(unit?{unit}:{})}});
 const s=x=>"'"+String(x).replaceAll("'","''")+"'",j=o=>s(JSON.stringify(o));
 export function wholesaleSeedSql(){
  const v=WS_VENDOR,c=WS_PSEUDO_CATEGORY;
@@ -144,5 +144,22 @@ export const wholesaleCognacSql=()=>[
 // Owner 06.12: second batch of cognac photos (shop pages); each shows the age printed on the label, so Gift 10 and Traditional 10 keep the placeholder until a matching shot is found.
 export const wsCognacArt2={noy_gift_3:'noy_gift3',noy_gift_5:'noy_gift5',noy_gift_7:'noy_gift7',noy_traditional_3:'noy_trad3',noy_traditional_5:'noy_trad5',noy_traditional_7:'noy_trad7',noy_araspel_3:'noy_araspel3',noy_classic_15:'noy_classic15',noy_classic_20:'noy_classic20'};
 export const wholesaleCognacArt2Sql=()=>Object.entries(wsCognacArt2).map(([k,a])=>`UPDATE products SET art=${s('ws/cog_'+a)} WHERE id=${s(wsProductId(k))};`);
+// Owner 06.12: rainbow trout in wholesale — bought at 16 ₾/kg from Рафо Вови, sold at 17 ₾/kg, from 10 kg in 1 kg steps (the quantity is kilograms: profile.ws.unit='kg'). Delivery is paid like every wholesale order.
+export const WS_TROUT={key:'trout_rainbow',vendor:'akhalkalaki-rafo-vovi',names:['Форель радужная','Ծիածանափայլ իշխան','ცისარտყელა კალმახი'],cost:1600,markup:625,min:10,step:1,art:'trout-rainbow'};
+export const wsFishCategory={id:'fish',names:{ru:'Рыба',hy:'Ձուկ',ka:'თევზი'},sort:3};
+export const wholesaleTroutSql=()=>{const t=WS_TROUT,id=s(wsProductId(t.key));return [
+ `INSERT INTO ws_categories(id,names,sort) VALUES(${s(wsFishCategory.id)},${j(wsFishCategory.names)},${wsFishCategory.sort}) ON CONFLICT(id) DO NOTHING;`,
+ `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${id},${s(t.vendor)},${j({ru:t.names[0],hy:t.names[1],ka:t.names[2]})},${s(WS_PSEUDO_CATEGORY.id)},${s(t.art)},${j(wsProfile({category_id:wsFishCategory.id,volume:'',min:t.min,step:t.step,unit:'kg'}))},${wsSalePrice(t.cost,t.markup)},${t.cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(t.vendor)}) ON CONFLICT(id) DO NOTHING;`,
+ `INSERT INTO ws_products(product_id,markup_bps) SELECT ${id},${t.markup} WHERE EXISTS(SELECT 1 FROM products WHERE id=${id}) ON CONFLICT(product_id) DO NOTHING;`]};
+// Owner 06.12: the tree has three levels — group → category → brand. Бытовая химия sits in «Хозтовары», Коньяки in «Крепкие алкогольные напитки» (vodka will join them), Рыба in «Рыба, мясо свежее» (fresh meat will join it). The goods keep their category ids (chem, cognac, fish), so old links keep working.
+export const wsGroups=[
+ {id:'household',names:{ru:'Хозтовары',hy:'Տնտեսական ապրանքներ',ka:'სამეურნეო საქონელი'},sort:1,children:['chem']},
+ {id:'strong',names:{ru:'Крепкие алкогольные напитки',hy:'Ուժեղ ալկոհոլային խմիչքներ',ka:'ძლიერი ალკოჰოლური სასმელები'},sort:2,children:['cognac']},
+ {id:'fresh',names:{ru:'Рыба, мясо свежее',hy:'Թարմ ձուկ և միս',ka:'თევზი და ახალი ხორცი'},sort:3,children:['fish']}];
+export const wholesaleTreeSql=()=>[
+ 'ALTER TABLE ws_categories ADD COLUMN parent_id TEXT;',
+ ...wsGroups.map(g=>`INSERT INTO ws_categories(id,names,sort) VALUES(${s(g.id)},${j(g.names)},${g.sort}) ON CONFLICT(id) DO NOTHING;`),
+ ...wsGroups.flatMap(g=>g.children.map(c=>`UPDATE ws_categories SET parent_id=${s(g.id)},sort=1 WHERE id=${s(c)};`))];
+
 // Owner 06.12: the supplier of the Ararat cognacs is Amo; Noy and the household chemistry stay with Garri. Customers never see vendor names.
 export const wholesaleCognacVendorSql=()=>[`UPDATE products SET vendor_id='akhalkalaki-amo' WHERE id IN (${wsCognacs.filter(c=>c[5]==='ararat').map(c=>s(wsProductId(c[0]))).join(',')}) AND EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-amo');`];

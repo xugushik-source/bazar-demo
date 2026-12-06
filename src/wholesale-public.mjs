@@ -5,11 +5,11 @@ export const logoUrl=id=>id?'/api/ws/image?id='+encodeURIComponent(id):null;
 export async function wsPublic(db){
  try{
   const [c,m,b]=await Promise.all([
-   db.prepare('SELECT id,names,sort,image FROM ws_categories WHERE active=1 ORDER BY sort,id').all(),
+   db.prepare('SELECT id,names,sort,image,parent_id FROM ws_categories WHERE active=1 ORDER BY sort,id').all(),
    db.prepare('SELECT id,names,country,logo,sort FROM ws_manufacturers WHERE active=1 ORDER BY sort,id').all(),
    db.prepare('SELECT id,manufacturer_id,names,logo,sort FROM ws_brands WHERE active=1 ORDER BY sort,id').all()]);
   return {
-   categories:c.results.map(r=>({id:r.id,names:parse(r.names,{}),sort:r.sort,image:logoUrl(r.image)})),
+   categories:c.results.map(r=>({id:r.id,names:parse(r.names,{}),sort:r.sort,image:logoUrl(r.image),parent_id:r.parent_id||null})),
    manufacturers:m.results.map(r=>({id:r.id,names:parse(r.names,{}),country:r.country||null,logo:logoUrl(r.logo),sort:r.sort})),
    brands:b.results.map(r=>({id:r.id,manufacturer_id:r.manufacturer_id||null,names:parse(r.names,{}),logo:logoUrl(r.logo),sort:r.sort}))};
  }catch{return {categories:[],manufacturers:[],brands:[]}}   // a database from before the migration: no wholesale yet
