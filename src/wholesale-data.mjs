@@ -99,5 +99,5 @@ export const wholesaleCatalogueSql=()=>[
  // owner 06.12: the WC gels and the three mastics are EGLE too (the bottles say so); the empty brand «WC» goes
  ...wsEgleKeys.map(k=>`UPDATE products SET profile=json_set(profile,'$.ws.brand_id','eagle') WHERE id=${s(wsProductId(k))};`),
  `DELETE FROM ws_brands WHERE id='wc' AND NOT EXISTS(SELECT 1 FROM products WHERE json_extract(profile,'$.ws.brand_id')='wc');`,
- // the supplier is Domochem; it is shown to the staff only, never to a customer
- `UPDATE vendors SET names=${j({ru:'Domochem',hy:'Domochem',ka:'Domochem'})} WHERE id=${s(WS_VENDOR.id)};`];
+ // the supplier is Гарри Виликович, who also supplies the cognacs: the wholesale goods move from the placeholder vendor to him (staff only; a customer never sees a vendor name)
+ `UPDATE products SET vendor_id='akhalkalaki-garri' WHERE vendor_id=${s(WS_VENDOR.id)} AND id IN (SELECT product_id FROM ws_products) AND EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri');`];

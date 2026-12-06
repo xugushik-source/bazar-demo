@@ -178,12 +178,12 @@ test('owner 05.12 (later): prices are rounded UP; a migration re-prices the old 
 test('owner 06.12: catalogue photos for eleven goods, EGLE / Domox spelling, anti-grease gel; prices and purchase untouched; migration equals the generator',async()=>{const e=await env();try{
  const file=fs.readFileSync(new URL('../migrations/0148_wholesale_catalogue.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleCatalogueSql().join('\n'));
  const before=await call(e,'catalog?city='+cid);
- for(const sql of [...wholesaleRenameSql(),...wholesaleCatalogueSql(),...wholesaleCatalogueSql()])e.DB.exec(sql);
+ e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-garri','akhalkalaki','${JSON.stringify({ru:'Гарри Виликович'})}')`);for(const sql of [...wholesaleRenameSql(),...wholesaleCatalogueSql(),...wholesaleCatalogueSql()])e.DB.exec(sql);
  const c=await call(e,'catalog?city='+cid),by=k=>c.products.find(p=>p.id===wsProductId(k)),was=k=>before.products.find(p=>p.id===wsProductId(k));
  for(const k of wsCatalogueKeys){assert.equal(by(k).art,'ws/'+k);assert.ok(fs.existsSync(new URL('../public/media/ws/'+k+'.jpg',import.meta.url)),k);assert.equal(by(k).price,was(k).price,'price untouched: '+k)}
  assert.ok(!JSON.stringify(c.products.filter(p=>p.profile.ws).map(p=>p.names)).match(/Eagle|Domex/),'no Eagle / Domex left in the names');
  assert.equal(c.ws.brands.find(b=>b.id==='eagle').names.ru,'EGLE');assert.equal(c.ws.brands.find(b=>b.id==='domex').names.ru,'Domox');
  assert.ok(by('domex_white').names.ru.startsWith('Domox'));assert.ok(by('eagle_pump_platinum').names.ru.startsWith('EGLE'));assert.match(by('eagle_gel_spray').names.ru,/антижир/);
- for(const k of wsEgleKeys)assert.equal(by(k).profile.ws.brand_id,'eagle','grouped under EGLE: '+k);assert.ok(!c.ws.brands.some(b=>b.id==='wc'),'the empty brand WC is gone');assert.equal(c.vendors.find(v=>v.id==='akhalkalaki-opt').names.ru,'Domochem');
+ for(const k of wsEgleKeys)assert.equal(by(k).profile.ws.brand_id,'eagle','grouped under EGLE: '+k);assert.ok(!c.ws.brands.some(b=>b.id==='wc'),'the empty brand WC is gone');assert.ok(c.products.filter(p=>p.profile.ws).every(p=>p.vendor_id==='akhalkalaki-garri'),'all wholesale goods are Гарри Виликович\'s');assert.equal(c.vendors.find(v=>v.id==='akhalkalaki-garri').names.ru,'Гарри Виликович');const o=await order(e,[item('belizna',12)]);assert.equal(o.http,201,JSON.stringify(o).slice(0,300));assert.equal(o.groups[0].vendor_id,'akhalkalaki-garri','the order goes to the supplier');
  assert.ok(!JSON.stringify(c).includes('"cost"'));
 }finally{e.DB.close()}});

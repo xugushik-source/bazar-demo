@@ -26,7 +26,7 @@ function treeSection(type,title,list,form){
 function productForm(p){const d=data,m=d.settings.markup_bps;
  return `<form data-wsa-form="product" class="panel"><h3>${x(p?W().edit:W().add)}</h3><input type="hidden" name="id" value="${x(p?.id||'')}">${namesRow(p)}
  <div class="form-row">${sel(W().category,'category_id',d.categories,p?.category_id||d.categories[0]?.id,false)}${sel(W().brand,'brand_id',d.brands,p?.brand_id)}${sel(W().manufacturer,'manufacturer_id',d.manufacturers,p?.manufacturer_id)}</div>
- <div class="form-row">${sel(W().supplier,'vendor_id',d.vendors,p?.vendor_id||'akhalkalaki-opt',false)}${inp(W().volume,'volume',p?.volume||'','maxlength="40"')}</div>
+ <div class="form-row">${sel(W().supplier,'vendor_id',d.vendors,p?.vendor_id||'akhalkalaki-garri',false)}${inp(W().volume,'volume',p?.volume||'','maxlength="40"')}</div>
  <p class="hint">${x(W().supplierHint)}</p>
  <div class="form-row">${inp(W().cost,'cost_gel',p&&p.cost!==null?String(p.cost/100).replace('.',','):'','inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?"')}${inp(W().indiv,'markup',p?pct(p.markup_bps):'','inputmode="decimal"')}</div>
  <p class="hint" data-wsa-preview></p>
