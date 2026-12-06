@@ -24,7 +24,17 @@ const matches=p=>{const w=p.profile.ws,q=lc(ctx.search()).trim();
 const logo=(o,fallback)=>o?.logo?`<img src="${ctx.esc(o.logo)}" alt="" width="64" height="64" loading="lazy">`:`<i class="ws-mono" aria-hidden="true">${ctx.esc([...String(fallback||'?')][0].toUpperCase())}</i>`;
 const countOf=(pred)=>wsGoods().filter(pred).length;
 
-function crumbs(){const t=ctx.t,w=wsData(),parts=[`<button type="button" data-ws="go" data-cat="" data-brand="" data-man="">${ctx.esc(t('group_wholesale'))}</button>`];
+// Owner 06.12 (navigation): the way around is always in sight — the sections as one row of chips (the current one is highlighted, «Все разделы» leads back to the start) and, inside a section, its brands as a second row. Nothing has to be hunted for.
+const chip=(attrs,label,active,n)=>`<button type="button" class="ws-chip${active?' active':''}" data-ws="go" ${attrs}${active?' aria-current="true"':''}>${ctx.esc(label)}${n!=null?` <small>${n}</small>`:''}</button>`;
+function scopeBar(){const t=ctx.t,w=wsData();if(!state.cat&&!state.brand&&!state.man)return '';
+ const leaves=w.categories.filter(c=>!kids(c.id).length&&c.parent_id);
+ let out=`<div class="ws-scope" role="navigation" aria-label="${ctx.esc(t('categories'))}"><div class="ws-row1">${chip('data-cat="" data-brand="" data-man=""','← '+t('wsAllSections'),false).replace('class="ws-chip','class="ws-chip ws-back')}<div class="ws-chips">${leaves.map(c=>chip(`data-cat="${ctx.esc(c.id)}" data-brand="" data-man=""`,ctx.name(c),state.cat===c.id,countOf(p=>inTree(p,c.id)))).join('')}</div></div>`;
+ const cur=w.categories.find(c=>c.id===state.cat);
+ if(cur&&!kids(cur.id).length){const inCat=wsGoods().filter(p=>inTree(p,cur.id)),bs=w.brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id));
+  if(bs.length>1)out+=`<div class="ws-chips ws-chips-brands">${chip(`data-cat="${ctx.esc(cur.id)}" data-brand="" data-man=""`,t('wsAllBrands'),!state.brand)}${bs.map(b=>chip(`data-cat="${ctx.esc(cur.id)}" data-brand="${ctx.esc(b.id)}" data-man=""`,ctx.name(b),state.brand===b.id,inCat.filter(p=>p.profile.ws.brand_id===b.id).length)).join('')}</div>`}
+ setTimeout(()=>document.querySelector('.ws-chip.active')?.scrollIntoView({inline:'center',block:'nearest'}),0);
+ return out+'</div>'}
+function crumbs(){const t=ctx.t,w=wsData(),parts=[`<button type="button" data-ws="go" data-cat="" data-brand="" data-man="">‹ ${ctx.esc(t('group_wholesale'))}</button>`];
  const c=w.categories.find(x=>x.id===state.cat),m=w.manufacturers.find(x=>x.id===state.man),b=w.brands.find(x=>x.id===state.brand);
  const up=c?.parent_id?w.categories.find(x=>x.id===c.parent_id):null;
  if(up)parts.push(`<button type="button" data-ws="go" data-cat="${ctx.esc(up.id)}" data-brand="" data-man="">${ctx.esc(ctx.name(up))}</button>`);
@@ -53,10 +63,10 @@ function syncUrl(){try{history.replaceState(null,'',location.pathname+wsLink())}
 function sane(){const w=wsData();if(state.cat&&!w.categories.some(c=>c.id===state.cat))state.cat='';if(state.brand&&!w.brands.some(b=>b.id===state.brand))state.brand='';if(state.man&&!w.manufacturers.some(m=>m.id===state.man))state.man=''}
 export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.search()).trim(),goods=all.filter(matches),
  top=!state.cat&&!state.brand&&!state.man&&!q;
- let out=`<section class="ws-section"><div class="ws-head"><h2>${ctx.esc(t('group_wholesale'))}</h2><p class="ws-lead">${ctx.esc(t('wsLead'))}</p><input type="search" class="ws-search" data-ws-search placeholder="${ctx.esc(t('search'))}" value="${ctx.esc(ctx.search())}" aria-label="${ctx.esc(t('search'))}"></div>${crumbs()}`;
+ let out=`<section class="ws-section"><div class="ws-head"><h2>${ctx.esc(t('group_wholesale'))}</h2><p class="ws-lead">${ctx.esc(t('wsLead'))}</p><input type="search" class="ws-search" data-ws-search placeholder="${ctx.esc(t('search'))}" value="${ctx.esc(ctx.search())}" aria-label="${ctx.esc(t('search'))}"></div>${scopeBar()}`;
  if(!all.length)return out+`<p class="empty">${ctx.esc(t('wsEmpty'))}</p></section>`;
  if(top){
-  out+=`<h3 class="ws-sub">${ctx.esc(t('categories'))}</h3><div class="ws-nav">${w.categories.filter(c=>!c.parent_id).map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',countOf(p=>inTree(p,c.id)))).join('')}</div>`;
+  out+=w.categories.filter(c=>!c.parent_id).map(g=>{const ks=kids(g.id);return ks.length?`<section class="ws-group"><h3 class="ws-sub"><button type="button" data-ws="go" data-cat="${ctx.esc(g.id)}" data-brand="" data-man="">${ctx.esc(ctx.name(g))}</button></h3><div class="ws-nav">${ks.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',countOf(p=>inTree(p,c.id)))).join('')}</div></section>`:`<div class="ws-nav">${navCard(`data-cat="${ctx.esc(g.id)}"`,g,'',countOf(p=>inTree(p,g.id)))}</div>`}).join('');
  }else{
   const inCat=all.filter(p=>!state.cat||inTree(p,state.cat)),sub=kids(state.cat),
    brands=w.brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id)),
@@ -67,7 +77,7 @@ export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.
   if(man)out+=`<div class="ws-man-head">${logo(man,ctx.name(man))}<div><h3>${ctx.esc(ctx.name(man))}</h3>${man.country?`<small>${ctx.esc(t('wsCountry'))}: ${ctx.esc(man.country)}</small>`:''}<small>${ctx.esc(t('wsGoods').replace('{n}',countOf(p=>manOf(p)?.id===man.id)))}</small></div></div>`;
   if(mans.length&&!state.man)out+=`<h3 class="ws-sub">${ctx.esc(t('wsMans'))}</h3><div class="ws-nav">${mans.map(m=>navCard(`data-cat="${ctx.esc(state.cat)}" data-man="${ctx.esc(m.id)}" data-brand=""`,m,m.country||'',inCat.filter(p=>manOf(p)?.id===m.id).length)).join('')}</div>`;
   const shownBrands=state.man?brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id&&manOf(p)?.id===state.man)):brands;
-  if(shownBrands.length)out+=`<h3 class="ws-sub">${ctx.esc(t('wsBrands'))}</h3><div class="ws-nav">${shownBrands.map(b=>`<button type="button" class="ws-nav-card${state.brand===b.id?' active':''}" data-ws="go" data-cat="${ctx.esc(state.cat)}" data-man="${ctx.esc(state.man)}" data-brand="${ctx.esc(state.brand===b.id?'':b.id)}">${logo(b,ctx.name(b))}<b>${ctx.esc(ctx.name(b))}</b><small>${ctx.esc(t('wsGoods').replace('{n}',inCat.filter(p=>p.profile.ws.brand_id===b.id&&(!state.man||manOf(p)?.id===state.man)).length))}</small></button>`).join('')}</div>`;
+  if(state.man&&shownBrands.length)out+=`<div class="ws-chips">${shownBrands.map(b=>chip(`data-cat="${ctx.esc(state.cat)}" data-man="${ctx.esc(state.man)}" data-brand="${ctx.esc(state.brand===b.id?'':b.id)}"`,ctx.name(b),state.brand===b.id)).join('')}</div>`;
   out+=`<div class="grid ws-grid">${goods.map(productCard).join('')||`<p class="empty">${ctx.esc(t('wsEmpty'))}</p>`}</div>`}
  return out+`</section>`}
 

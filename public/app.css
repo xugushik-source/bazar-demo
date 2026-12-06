@@ -201,8 +201,12 @@ html.big body{zoom:1.2}
 .top-wholesale .tc-title{font-size:20px}.top-wholesale .tc-sub{color:#e9e3cc;margin-left:auto;text-align:right;max-width:46%}
 nav .nav-ws{font-weight:800;color:#a8741a}
 .ws-section{grid-column:1/-1}.ws-head h2{margin:0 0 4px}.ws-lead{margin:0 0 10px;color:#4b5b52}
-.ws-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;font-size:14px}.ws-crumbs button{border:0;background:none;color:#254637;text-decoration:underline;padding:4px 2px;min-height:32px;cursor:pointer}.ws-crumbs i{font-style:normal;color:#8a8f87}
-.ws-sub{margin:14px 0 8px;font-size:15px;color:#254637}
+.ws-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;font-size:14px}.ws-crumbs button{border:0;background:none;color:#254637;text-decoration:underline;padding:8px 4px;min-height:44px;cursor:pointer;font-size:15px}.ws-crumbs i{font-style:normal;color:#8a8f87}
+.ws-sub{margin:14px 0 8px;font-size:15px;color:#254637}.ws-group{margin:0 0 6px}.ws-group .ws-sub{font-size:17px;font-weight:700}.ws-group .ws-sub button{border:0;background:none;padding:6px 0;font:inherit;color:inherit;cursor:pointer}
+.ws-scope{position:sticky;top:0;z-index:5;background:#faf6ec;margin:0 -2px 12px;padding:6px 2px 4px;border-bottom:1px solid #e3dcc6}.ws-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}.ws-chips::-webkit-scrollbar{display:none}
+.ws-row1{display:flex;align-items:center;gap:8px}.ws-row1 .ws-chips{flex:1 1 auto;min-width:0}.ws-back{flex:0 0 auto;border-color:#254637;font-weight:700;padding:8px 14px;margin-bottom:4px}
+.ws-chip{flex:0 0 auto;min-height:44px;padding:8px 16px;border:2px solid #d9d0b4;border-radius:999px;background:#fff;color:#254637;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}.ws-chip small{color:#6a7168;font-size:12px}.ws-chip.active{background:#254637;border-color:#254637;color:#fff}.ws-chip.active small{color:#d8e4dc}
+.ws-chips-brands .ws-chip{min-height:38px;font-size:14px;padding:6px 14px}
 .ws-nav{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;margin:0 -2px}
 .ws-nav-card{flex:0 0 150px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:2px solid #e3dcc6;border-radius:14px;background:#fff;text-align:center;cursor:pointer;scroll-snap-align:start;min-height:130px}
 .ws-nav-card.active,.ws-nav-card:hover{border-color:#254637}.ws-nav-card b{font-size:15px;line-height:1.2}.ws-nav-card small{color:#6a7168;font-size:12px}
