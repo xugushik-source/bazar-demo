@@ -49,3 +49,26 @@ export function wholesaleSeedSql(){
    `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(v.id)},${j({ru,hy,ka})},${s(c.id)},'ws/placeholder',${j(wsProfile({category_id:'chem',brand_id:brand,volume}))},${wsSalePrice(cost)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(v.id)}) ON CONFLICT(id) DO NOTHING;`,
    `INSERT INTO ws_products(product_id) SELECT ${s(wsProductId(key))} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`])];
 }
+
+// Owner 05.12: «Eagle» is only what he named as Eagle — the name is not put before every product, and the mastics are not Eagle.
+// Migration 0142 renames the five goods and clears the brand of the two mastics; the first seed (0141) stays as it was.
+export const wsRenames=[
+ ['eagle_gel_spray','Чистящий гель с распылителем, 500 мл','Մաքրող գել ցողացիրով, 500 մլ','საწმენდი გელი სპრეით, 500 მლ',false],
+ ['eagle_shower','Средство для душевых кабин, 500 мл','Լոգարանի խցիկների մաքրող միջոց, 500 մլ','საშხაპე კაბინების საწმენდი, 500 მლ',false],
+ ['eagle_bathroom','Универсальное средство для ванной комнаты, 500 мл','Լոգասենյակի համընդհանուր մաքրող միջոց, 500 մլ','აბაზანის უნივერსალური საწმენდი, 500 მლ',false],
+ ['eagle_mastika','Жидкая мастика, 500 мл','Հեղուկ մաստիկա, 500 մլ','თხევადი მასტიკა, 500 მლ',true],
+ ['eagle_mastika_laminate','Жидкая мастика для ламината, 500 мл','Հեղուկ մաստիկա լամինատի համար, 500 մլ','თხევადი მასტიკა ლამინატისთვის, 500 მლ',true]];
+export const wholesaleRenameSql=()=>wsRenames.map(([key,ru,hy,ka,noBrand])=>`UPDATE products SET names=${j({ru,hy,ka})}${noBrand?`,profile=json_set(profile,'$.ws.brand_id',NULL)`:''} WHERE id=${s(wsProductId(key))};`);
+// Owner 05.12: «Luga как средство для удаления жира надо удалить» — taken off sale (hidden, not deleted from the database, so old orders keep their line). Migration 0143.
+export const wsRemoved=['luga_degreaser'];
+export const wholesaleRemoveSql=()=>wsRemoved.map(key=>`UPDATE products SET active=0 WHERE id=${s(wsProductId(key))};`);
+// Owner 05.12: photos for six goods; a card for the Krot powder (no price yet, so it cannot be ordered: price 0, cost unknown); «Luis» is «Luys» on the label.
+export const wsPhotoKeys=['mastika_cream','krot_1200','krot_red_600','krot_powder','eagle_mastika','luis_glass'];
+export const wsPowder=['krot_powder','Крот — порошок для прочистки труб','Կրոտ — խողովակների մաքրման փոշի','კროტი — მილების გამწმენდი ფხვნილი','krot',''];
+export const wsLuys={brand:{ru:'Luys',hy:'Luys',ka:'Luys'},name:{ru:'Luys — средство для мытья стёкол, голубое, 675 мл',hy:'Luys — ապակու լվացման միջոց, երկնագույն, 675 մլ',ka:'Luys — მინის სარეცხი საშუალება, ცისფერი, 675 მლ'}};
+export const wholesalePhotosSql=()=>{const [key,ru,hy,ka,brand,volume]=wsPowder;return [
+ ...wsPhotoKeys.filter(k=>k!==key).map(k=>`UPDATE products SET art=${s('ws/'+k)} WHERE id=${s(wsProductId(k))};`),
+ `UPDATE products SET names=${j(wsLuys.name)} WHERE id=${s(wsProductId('luis_glass'))};`,
+ `UPDATE ws_brands SET names=${j(wsLuys.brand)} WHERE id='luis';`,
+ `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},${s(WS_VENDOR.id)},${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},${s('ws/'+key)},${j(wsProfile({category_id:'chem',brand_id:brand,volume}))},0,NULL,${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id=${s(WS_VENDOR.id)}) ON CONFLICT(id) DO NOTHING;`,
+ `INSERT INTO ws_products(product_id) SELECT ${s(wsProductId(key))} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`]};
