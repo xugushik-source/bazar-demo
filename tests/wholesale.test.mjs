@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {WS_MIN,WS_TROUT,wholesaleCatalogueSql,wholesaleCognacArt3Sql,wsCognacArt3,wholesaleCeilPriceSql,wholesaleCognacArt2Sql,wholesaleCognacSql,wholesalePhotos2Sql,wholesalePhotosSql,wholesaleRemoveSql,wholesaleRenameSql,wholesaleSeedSql,wholesaleSinkaCostSql,wholesaleTreeSql,wholesaleTroutSql,wsCatalogueKeys,wsCognacArt,wsCognacArt2,wsCognacs,wsEgleKeys,wsGroups,wsPhoto2Keys,wsPhotoKeys,wsProductId,wsProducts,wsSalePrice,wholesaleCognacVendorSql}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {WS_MIN,WS_TROUT,wholesaleCatalogueSql,wholesaleMadoSql,wsMadoGoods,wholesaleCognacArt3Sql,wsCognacArt3,wholesaleCeilPriceSql,wholesaleCognacArt2Sql,wholesaleCognacSql,wholesalePhotos2Sql,wholesalePhotosSql,wholesaleRemoveSql,wholesaleRenameSql,wholesaleSeedSql,wholesaleSinkaCostSql,wholesaleTreeSql,wholesaleTroutSql,wsCatalogueKeys,wsCognacArt,wsCognacArt2,wsCognacs,wsEgleKeys,wsGroups,wsPhoto2Keys,wsPhotoKeys,wsProductId,wsProducts,wsSalePrice,wholesaleCognacVendorSql}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';const by_=(c,k)=>c.products.find(p=>p.id===wsProductId(k));
@@ -33,7 +33,7 @@ test('ОПТ: a purchase price is read exactly (two decimals), a third decimal i
 
 test('ОПТ: the public catalogue carries the tree and the goods but never a purchase price, a markup or a stock number; brands without a confirmed manufacturer stay empty',async()=>{const e=await env();try{
  const c=await call(e,'catalog?city='+cid),ws=c.products.filter(p=>p.profile?.ws);assert.equal(ws.length,18);
- assert.deepEqual(c.ws.categories.map(x=>x.id),['chem','cognac','fish','household','strong','fresh']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,9);
+ assert.deepEqual(c.ws.categories.map(x=>x.id),['chem','cognac','fish','household','strong','vodka','fresh']);assert.equal(c.ws.categories[0].names.ru,'Бытовая химия');assert.equal(c.ws.brands.length,14);
  assert.ok(c.ws.brands.every(b=>b.manufacturer_id===null),'no manufacturer is guessed from a name');assert.ok(c.ws.manufacturers.length===0);
  const mastika=c.products.find(p=>p.id===wsProductId('mastika_cream'));assert.equal(mastika.profile.ws.brand_id,null,'no brand is invented for the cream mastic');
  for(const p of ws){assert.equal(p.profile.ws.min,12);assert.equal(p.profile.ws.step,1);assert.equal(p.profile.mode,'EACH');assert.ok(!('cost' in p));assert.equal(p.available,null,'the technical stock is not published')}
@@ -275,4 +275,20 @@ test('owner 06.12: three cognac photos from the owner; migration equals the gene
  for(const sql of [...wholesaleCognacArt3Sql(),...wholesaleCognacArt3Sql()])e.DB.exec(sql);
  const c=await call(e,'catalog?city='+cid);
  for(const [k,a] of Object.entries(wsCognacArt3)){assert.equal(by_(c,k).art,'ws/cog_'+a);assert.ok(fs.existsSync(new URL('../public/media/ws/cog_'+a+'.jpg',import.meta.url)),a)}
+}finally{e.DB.close()}});
+
+test('owner 06.12: Мадо alcohol in ОПТ — brandy joins Коньяки as brands, vodka is its own category; +7 % rounded to 50 tetri, a box of 6; names and photos from retail; retail untouched; cost never public; migration equals the generator',async()=>{const DB=new LocalD1();migrate(DB);await seed(DB);const e={DB};try{
+ const file=fs.readFileSync(new URL('../migrations/0155_wholesale_mado.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleMadoSql().join('\n'));
+ const before=await call(e,'catalog?city='+cid);const retail=before.products.filter(p=>p.vendor_id==='akhalkalaki-mado'&&p.category==='alcohol');
+ assert.equal(retail.length,11,'11 retail goods');
+ for(const sql of [...wholesaleMadoSql(),...wholesaleMadoSql()])e.DB.exec(sql);
+ const c=await call(e,'catalog?city='+cid),mine=c.products.filter(p=>p.profile.ws&&p.vendor_id==='akhalkalaki-mado');
+ assert.equal(mine.length,11);assert.equal(mine.filter(p=>p.profile.ws.category_id==='cognac').length,4);assert.equal(mine.filter(p=>p.profile.ws.category_id==='vodka').length,7);
+ assert.ok(mine.every(p=>p.profile.ws.min===6&&p.profile.ws.step===1));
+ assert.equal(c.ws.categories.find(x=>x.id==='vodka').parent_id,'strong');
+ assert.deepEqual([...new Set(mine.filter(p=>p.profile.ws.category_id==='cognac').map(p=>p.profile.ws.brand_id))].sort(),['artashat','khosrov']);
+ const price=k=>by_(c,k).price,old=k=>retail.find(p=>p.id==='akhalkalaki--'+k);
+ assert.equal(price('mado_artashat10_050'),8050,'75 ₾ +7 % = 80.25 → 80.50');assert.equal(price('mado_gubernator_050'),1750,'16.20 +7 % = 17.33 → 17.50');assert.equal(price('mado_druzhba_050'),1550,'14.40 +7 % = 15.41 → 15.50');
+ for(const [k] of wsMadoGoods){assert.equal(by_(c,k).art,old(k).art,'photo from retail');assert.deepEqual(by_(c,k).names,old(k).names,'names from retail');assert.equal(old(k).price,before.products.find(p=>p.id===old(k).id).price,'retail price untouched')}
+ assert.ok(!JSON.stringify(c).includes('"cost"'));
 }finally{e.DB.close()}});
