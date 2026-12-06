@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {LocalD1}from '../tools/sqlite.mjs';import {migrate}from '../tools/migrate.mjs';import {seed,createUser}from '../tools/seed.mjs';import {handle}from '../src/worker.mjs';import {q}from '../src/commerce.mjs';import {sha,token}from '../src/security.mjs';
-import {wsCognacArt,wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wholesaleCognacArt2Sql,wsCognacArt2,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
+import {wsCognacArt,wholesaleCognacSql,wsCognacs,wsProducts,wsSalePrice,wholesaleSeedSql,wholesaleRenameSql,wholesaleRemoveSql,wholesalePhotosSql,wholesalePhotos2Sql,wholesaleSinkaCostSql,wholesaleCeilPriceSql,wholesaleCatalogueSql,wholesaleCognacVendorSql,wholesaleCognacArt2Sql,wsCognacArt2,wsCatalogueKeys,wsEgleKeys,wsPhoto2Keys,wsPhotoKeys,wsProductId,WS_MIN}from '../src/wholesale-data.mjs';import {gelToTetri}from '../src/wholesale.mjs';
 // Owner 05.12: the wholesale section «ОПТ» — 18 goods of «Бытовая химия», minimum 12 pieces, step 1, +20 % rounded to 10 tetri, purchase prices never public.
 const cid='akhalkalaki';const by_=(c,k)=>c.products.find(p=>p.id===wsProductId(k));
 // The owner's table, in lari: [purchase, sale] per good, in the same order as the code (typed again here on purpose, so the test does not trust the code's own copy).
@@ -220,4 +220,13 @@ test('owner 06.12: nine more cognac photos; migration equals the generator; phot
  const c=await call(e,'catalog?city='+cid);
  for(const [k,a] of Object.entries(wsCognacArt2)){const p=by_(c,k);assert.equal(p.art,'ws/cog_'+a);assert.ok(fs.existsSync(new URL('../public/media/ws/cog_'+a+'.jpg',import.meta.url)),a)}
  assert.ok(!JSON.stringify(c).includes('"cost"'));
+}finally{e.DB.close()}});
+
+test('owner 06.12: the 28 Ararat cognacs belong to the vendor Amo, the 15 Noy and the chemistry stay with Garri; migration equals the generator',async()=>{const e=await env();try{
+ const file=fs.readFileSync(new URL('../migrations/0151_wholesale_cognac_vendor.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleCognacVendorSql().join('\n'));
+ e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-garri','akhalkalaki','{"ru":"Гарри Виликович"}')`);e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-amo','akhalkalaki','{"ru":"Амо"}')`);
+ for(const sql of wholesaleCognacSql())e.DB.exec(sql);for(const sql of [...wholesaleCognacVendorSql(),...wholesaleCognacVendorSql()])e.DB.exec(sql);
+ const c=await call(e,'catalog?city='+cid);
+ for(const [k,,,,,b] of wsCognacs)assert.equal(by_(c,k).vendor_id,b==='ararat'?'akhalkalaki-amo':'akhalkalaki-garri',k);
+ assert.equal(c.products.filter(p=>p.profile.ws?.brand_id==='ararat').length,28);assert.equal(c.products.filter(p=>p.profile.ws?.brand_id==='noy'&&p.vendor_id==='akhalkalaki-garri').length,15);
 }finally{e.DB.close()}});
