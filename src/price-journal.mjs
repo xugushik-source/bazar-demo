@@ -6,8 +6,9 @@ import {q,parse,clock}from './commerce.mjs';import {fail,uuid,now,constant}from 
 const TZ='Asia/Tbilisi',hm=iso=>{if(!iso)return '';const m=clock(TZ,new Date(iso)).minute;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const name=async(db,id)=>id?(await q(db,'SELECT name FROM users WHERE id=?',id).first())?.name||'':'';
 export async function journalTick(db,at=new Date()){const c=clock(TZ,at);
- for(const {vendor_id}of(await db.prepare('SELECT DISTINCT vendor_id FROM products WHERE active=1').all()).results){let open=540;try{open=(await q(db,'SELECT open_minute FROM vendors WHERE id=?',vendor_id).first())?.open_minute??540}catch{}
-  if(c.minute<open+180||await q(db,"SELECT 1 FROM price_journal WHERE kind='DAY' AND day=? AND vendor_id=? LIMIT 1",c.day,vendor_id).first())continue;
+ /* audit 07.12: one indexed query names the vendors still owing today's entry; a tick before the first window closes reads nothing else */
+ for(const {vendor_id,open_minute}of(await q(db,"SELECT v.id AS vendor_id,v.open_minute FROM vendors v WHERE EXISTS(SELECT 1 FROM products p WHERE p.vendor_id=v.id AND p.active=1) AND NOT EXISTS(SELECT 1 FROM price_journal j WHERE j.kind='DAY' AND j.day=? AND j.vendor_id=v.id)",c.day).all()).results){const open=open_minute??540;
+  if(c.minute<open+180)continue;
   const link=await q(db,"SELECT id FROM tg_links WHERE kind='SUPPLIER' AND active=1 AND ref_id=?",vendor_id).first(),check=link?await q(db,'SELECT * FROM supplier_checks WHERE link_id=? AND day=?',link.id,c.day).first():null,
    closed=new Map((await q(db,'SELECT * FROM day_closures WHERE vendor_id=? AND day IN (?,?)',vendor_id,c.day,'9999-12-31').all()).results.map(r=>[r.product_id,r])),who=await name(db,check?.answered_by),st=[];
   for(const p of(await q(db,'SELECT * FROM products WHERE vendor_id=? AND active=1',vendor_id).all()).results){const off=closed.get(p.id);

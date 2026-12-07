@@ -358,3 +358,34 @@ test('placeholders are real photos and коньяк became бренди (migrati
  for(const k of ['perfume','brandy','chem','fish'])assert.ok(fs.statSync(new URL('../public/media/ws/ph_'+k+'.jpg',import.meta.url)).size>10000);
  assert.match(file,/Азнавур/);assert.doesNotMatch(file,/Hennessy|Rémy|Meukow/);
 });
+
+test('perf indexes (migration 0161) match the generator and the hot cron queries use them',async()=>{
+ const {perfIndexSql}=await import('../src/perf-indexes.mjs');
+ const file=fs.readFileSync(new URL('../migrations/0161_perf_indexes.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,perfIndexSql().join('\n'));
+ const DB=new LocalD1();migrate(DB);await seed(DB);const plan=sql=>DB.sqlite.prepare('EXPLAIN QUERY PLAN '+sql).all().map(r=>r.detail).join(' | ');
+ assert.match(plan("SELECT * FROM orders WHERE status NOT IN('COMPLETED','CANCELLED') AND day>=? AND updated_at<=?".replace(/\?/g,"'x'")),/orders_open/);
+ assert.match(plan("SELECT id FROM orders WHERE day='x' AND status IN('NEW')"),/orders_day|orders_open/);
+ assert.match(plan("SELECT v.id FROM vendors v WHERE NOT EXISTS(SELECT 1 FROM price_journal j WHERE j.kind='DAY' AND j.day='x' AND j.vendor_id=v.id)"),/price_journal_vendor_day/);
+});
+
+test('orderViews returns exactly what orderView returns, in a handful of queries; fingerprints change with the order',async()=>{
+ const e=await env(),ids=[];for(let i=0;i<4;i++)ids.push((await order(e,[{product_id:'akhalkalaki--apple_loose',selection:{grams:1000}}])).id);
+ const {orderViews}=await import('../src/order-batch.mjs'),{orderView}=await import('../src/commerce.mjs'),{ordersFingerprint,orderFingerprint}=await import('../src/fingerprint.mjs');
+ try{const own={owner:true,id:'x',memberships:[]};const want=[];for(const id of ids)want.push(await orderView(e.DB,id,own));
+  let n=0;const real=e.DB.prepare.bind(e.DB);e.DB.prepare=(sql,p)=>{n++;return real(sql,p)};const got=await orderViews(e.DB,ids,own);e.DB.prepare=real;
+  assert.deepEqual(JSON.parse(JSON.stringify(got)),JSON.parse(JSON.stringify(want)));assert.ok(n<=14,'queries '+n);
+  const f1=await ordersFingerprint(e.DB,cid),o1=await orderFingerprint(e.DB,ids[0],own);assert.equal(f1,await ordersFingerprint(e.DB,cid));
+  await e.DB.prepare("UPDATE orders SET updated_at='2099-01-01T00:00:00.000Z' WHERE id=?").bind(ids[0]).run();assert.notEqual(await ordersFingerprint(e.DB,cid),f1);
+  await e.DB.prepare("INSERT INTO events(id,order_id,at,actor,event,data) VALUES('ev-fp',?,?,'SYSTEM','NOTE','{}')").bind(ids[1],new Date().toISOString()).run();assert.notEqual(await orderFingerprint(e.DB,ids[1],own),await orderFingerprint(e.DB,ids[0],own));
+ }finally{e.DB.close()}});
+
+test('the public catalogue is cached per isolate and refreshed the moment a catalogue table is written',async()=>{
+ const {default:cf}=await import('../src/cloudflare.mjs'),{guardDb,flushCatalogRev,forgetCatalog,writes}=await import('../src/db-guard.mjs');forgetCatalog();
+ const DB=new LocalD1();migrate(DB);await seed(DB,{karo:false});const ctx={waitUntil:p=>p},env={DB,ASSETS:{fetch:()=>new Response('x')}};
+ let heavy=0;const real=DB.prepare.bind(DB);DB.prepare=(sql,p)=>{if(/FROM products p JOIN vendors v/.test(sql))heavy++;return real(sql,p)};
+ const get=async()=>(await cf.fetch(new Request('https://x/api/catalog?city=akhalkalaki'),env,ctx)).json();
+ try{const a=await get(),h1=heavy,b=await get();assert.ok(h1>=1);assert.equal(heavy,h1,'second call is served from the cache');assert.equal(JSON.stringify(a),JSON.stringify(b));
+  const id=a.products[0].id,price=a.products[0].price;const g=guardDb(DB),n=writes(g);await g.prepare('UPDATE products SET price=price+100 WHERE id=?').bind(id).run();assert.equal(writes(g),n+1);assert.equal(await flushCatalogRev(g,n),true);
+  const c=await get();assert.ok(heavy>h1,'rebuilt after the write');assert.equal(c.products.find(p=>p.id===id).price,price+100);
+  await g.prepare('SELECT 1 FROM products').all();assert.equal(writes(g),n+1,'reads do not count');
+ }finally{forgetCatalog();DB.close()}});

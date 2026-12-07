@@ -15,7 +15,7 @@ import {subscriptionApi} from './subscriptions.mjs';import {wsImage} from './who
 import {operatorTasks} from './notifications.mjs';
 import {deliveryPlan} from './plan.mjs';
 import {syncStatus} from './sheets-sync.mjs';
-import {dispatchBoard,assignMany} from './dispatch-board.mjs';
+import {dispatchBoard,assignMany} from './dispatch-board.mjs';import {cachedCatalog} from './db-guard.mjs';import {orderViews}from './order-batch.mjs';import {ordersFingerprint,orderFingerprint}from './fingerprint.mjs';
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
 const STAFF_DOMAIN='@staff.bazar.local';
 const reply=(value,status=200,extra={})=>new Response(JSON.stringify(value),{status,headers:{...headers,...extra}});
@@ -26,7 +26,7 @@ export async function handle(req,env){try{
  const url=new URL(req.url),p=url.pathname,db=env.DB;if(p==='/api/telegram/webhook')return await telegramWebhook(req,env);if(p==='/api/health'){let collection=false;try{collection=!!db&&!!await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='team_roles'").first()}catch{}return reply({ok:true,brand:'BAZAR',operationsVersion:2,demo:config.demo,database:!!db,collection,telegram:configured(env),googleSheets:false});}if(!db)fail('DATABASE_UNAVAILABLE',503);
  const b=await body(req),user=env.PRIVATE_SITES_SESSION?await env.PRIVATE_SITES_SESSION(req,db):await userSession(req,db);
  if(p==='/api/bootstrap'&&req.method==='GET')return reply({brand:config.brand,contact:{phone:config.phone,address:config.address},demo:config.demo,advertising:await advertising(db),cities:(await db.prepare('SELECT * FROM cities WHERE active=1 ORDER BY id').all()).results.map(c=>({...c,names:parse(c.names)})),user,integrations:{telegram:configured(env)?'CONFIGURED':'DISABLED',googleSheets:'DISABLED',acquiring:false}});
- if(p==='/api/catalog'&&req.method==='GET')return reply(await catalog(db,url.searchParams.get('city')));
+ if(p==='/api/catalog'&&req.method==='GET')return reply(await cachedCatalog(db,'c:'+url.searchParams.get('city')+':'+clock('Asia/Tbilisi').day,()=>catalog(db,url.searchParams.get('city'))));
  if(p==='/api/slots'&&req.method==='GET')return reply(await slots(db,url.searchParams.get('city'),url.searchParams.get('day'),url.searchParams.get('products')||'',url.searchParams.get('lead')||0));
  if(p==='/api/promotions'&&req.method==='GET')return reply(await listPromotions(db,url.searchParams.get('city')));
  if(p==='/api/order/referral'&&b)return reply(await referralInfo(db,b));
@@ -35,7 +35,7 @@ export async function handle(req,env){try{
  if(p==='/api/order/telegram'&&b)return reply(await botInvite(db,b,null,env,true));
  if(p==='/api/orders'&&b)return reply(await createOrder(db,b),201);
  if(p==='/api/hit'&&b)return reply(await recordHit(db,b));
- if(p==='/api/order/view'&&b)return reply(await orderView(db,b.id,user,b.key));if(p==='/api/order/receipt'&&b)return reply(await savePhoto(db,env,{...b,kind:'RECEIPT'},null,text(b.key,100,true)));if(p==='/api/manage/photo'&&b)return reply(await savePhoto(db,env,{...b,kind:'COLLECTED'},user));if(p==='/api/manage/photos'&&req.method==='GET')return reply(await listPhotos(db,url.searchParams.get('order'),user));if(p==='/api/manage/photo-file'&&req.method==='GET')return await photoFile(db,env,url.searchParams.get('id'),user);
+ if(p==='/api/order/view'&&b){const fp=await orderFingerprint(db,b.id,user,b.key);if(b.fp&&b.fp===fp)return reply({unchanged:true,fp});const v=await orderView(db,b.id,user,b.key);v.fp=fp;return reply(v)}if(p==='/api/order/receipt'&&b)return reply(await savePhoto(db,env,{...b,kind:'RECEIPT'},null,text(b.key,100,true)));if(p==='/api/manage/photo'&&b)return reply(await savePhoto(db,env,{...b,kind:'COLLECTED'},user));if(p==='/api/manage/photos'&&req.method==='GET')return reply(await listPhotos(db,url.searchParams.get('order'),user));if(p==='/api/manage/photo-file'&&req.method==='GET')return await photoFile(db,env,url.searchParams.get('id'),user);
  if(p==='/api/order/approve'&&b)return reply(await approve(db,b));
  if(p==='/api/order/confirm'&&b)return reply(await confirmCollection(db,b));
  if(p==='/api/login'&&b)return await login(req,db,b);
@@ -83,7 +83,7 @@ export async function handle(req,env){try{
  if(p==='/api/manage/approve-phone'&&b)return reply(await approve(db,b,user));
  if(p==='/api/manage/inventory'&&b)return reply(await inventoryAction(db,b,user));
  if(p==='/api/manage/settle'&&b)return reply(await settle(db,b,user));
- if(p==='/api/manage/orders'&&req.method==='GET'){const city=url.searchParams.get('city'),rows=(await q(db,'SELECT id FROM orders WHERE city_id=? ORDER BY created_at DESC LIMIT 200',city).all()).results,result=[];for(const row of rows){try{result.push(await orderView(db,row.id,user))}catch(e){if(!(e instanceof Problem)||e.code!=='FORBIDDEN')throw e}}return reply({orders:result});}
+ if(p==='/api/manage/orders'&&req.method==='GET'){const city=url.searchParams.get('city'),fp=await ordersFingerprint(db,city);if(url.searchParams.get('fp')&&url.searchParams.get('fp')===fp)return reply({unchanged:true,fp});const rows=(await q(db,'SELECT id FROM orders WHERE city_id=? ORDER BY created_at DESC LIMIT 200',city).all()).results,result=[];for(const v of await orderViews(db,rows.map(r=>r.id),user)){if(v.error){if(!(v.error instanceof Problem)||v.error.code!=='FORBIDDEN')throw v.error}else result.push(v)}return reply({orders:result,fp});}
  if(p==='/api/manage/catalog'&&req.method==='GET'){const data=await catalog(db,url.searchParams.get('city'));const rows=(await q(db,'SELECT p.* FROM products p JOIN vendors v ON v.id=p.vendor_id WHERE v.city_id=? ORDER BY p.id',data.city.id).all()).results.filter(p=>own(user,p.vendor_id,['ADMIN','STAFF']));return reply({...data,products:rows.map(p=>({...p,names:parse(p.names),profile:parse(p.profile)}))});}
  if(p==='/api/manage/city/create'&&b)return reply(await catalogAdmin(db,b,user,'city'));
  if(p==='/api/manage/vendor/create'&&b)return reply(await catalogAdmin(db,b,user,'vendor'));
