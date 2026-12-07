@@ -1138,11 +1138,10 @@
   },
   {
     "key": "trout-rainbow",
-    "source": "owner: photo sent by the owner on 2026-10-22 for supplier Rafo Vovi (used whole at the owner's request)",
-    "license": "owner-provided",
-    "author": "owner",
+    "source": "owner: rainbow trout photo sent by the owner (07.12)",
+    "license": "owner supplied",
     "file": "public/media/trout-rainbow.jpg",
-    "sha256": "cba6ae96e96e6d08c2e8e84ca37114a8314a4072db285399a4c8d25250165284"
+    "sha256": "6047c0c6908788963867e912ae6e2af0d9bf13a7c769281802d86be72bddbf3f"
   },
   {
     "key": "apple-demirchyan",
@@ -9625,13 +9624,10 @@
   },
   {
     "key": "ws/ph_fish",
-    "source": "https://www.pexels.com/photo/fresh-rainbow-trout-on-wooden-cutting-board-28575465/",
-    "cdn": "https://images.pexels.com/photos/28575465/pexels-photo-28575465.jpeg",
-    "license": "https://www.pexels.com/license/",
-    "author": "see the source page (two fresh rainbow trout on a board)",
-    "download_url": "https://images.pexels.com/photos/28575465/pexels-photo-28575465.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "source": "owner: rainbow trout photo sent by the owner (07.12)",
+    "license": "owner supplied",
     "file": "public/media/ws/ph_fish.jpg",
-    "sha256": "2c909676f5616cb21f2704a84cb3377c0d9c45658569bde5366d5df1d6877e62"
+    "sha256": "6047c0c6908788963867e912ae6e2af0d9bf13a7c769281802d86be72bddbf3f"
   },
   {
     "key": "ws/ph_chem",
