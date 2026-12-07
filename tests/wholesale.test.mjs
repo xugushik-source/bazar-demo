@@ -389,3 +389,28 @@ test('the public catalogue is cached per isolate and refreshed the moment a cata
   const c=await get();assert.ok(heavy>h1,'rebuilt after the write');assert.equal(c.products.find(p=>p.id===id).price,price+100);
   await g.prepare('SELECT 1 FROM products').all();assert.equal(writes(g),n+1,'reads do not count');
  }finally{forgetCatalog();DB.close()}});
+
+test('cached catalogue always equals the fresh one after real mutations (order, stock, closure, promotion) and staff lists see new orders at once',async()=>{
+ const {default:cf}=await import('../src/cloudflare.mjs'),{guardDb,flushCatalogRev,forgetCatalog,writes}=await import('../src/db-guard.mjs'),{catalog}=await import('../src/commerce.mjs'),{ordersFingerprint,orderFingerprint}=await import('../src/fingerprint.mjs');forgetCatalog();
+ const e=await env(),ctx={waitUntil:p=>p},ce={DB:e.DB,ASSETS:{fetch:()=>new Response('x')}};
+ const cfcall=async(path,b,user=null)=>{const headers=b?{'Content-Type':'application/json','X-Bazar-CSRF':'1'}:{};if(user){const session=token();await q(e.DB,'INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)',await sha(session),user.id,Date.now()+100000).run();headers.cookie='bazar_session='+session}const r=await cf.fetch(new Request('https://bazar.test/api/'+path,{method:b?'POST':'GET',headers,...(b?{body:JSON.stringify(b)}:{})}),ce,ctx);return {http:r.status,...(await r.json())}};
+ const fresh=async()=>JSON.parse(JSON.stringify(await catalog(e.DB,cid))),cached=async()=>{const c=await cfcall('catalog?city='+cid);delete c.http;return c},same=async(msg)=>assert.deepEqual(await cached(),await fresh(),msg);
+ try{await same('start');await same('start (from cache)');
+  const id='akhalkalaki--apple_loose',own={owner:true,id:'x',memberships:[]},base={city_id:cid,items:[{product_id:id,selection:{grams:1000}}],fulfillment:'delivery'};
+  const f0=await ordersFingerprint(e.DB,cid);
+  const quote=await cfcall('quote',base);assert.equal(quote.http,200);const o=await cfcall('orders',{...base,idem:crypto.randomUUID(),day:day(1),minute:720,method:'cash',customer:{name:'Тест',phone:'+995555000333',address:'НЕ ДОСТАВЛЯТЬ'},expected_total:quote.total,maximum_total:quote.maximum_total,accepted_weight_rules:true,privacy_consent:true});assert.equal(o.http,201,JSON.stringify(o));
+  await same('after an order (stock reserved)');
+  assert.notEqual(await ordersFingerprint(e.DB,cid),f0,'the staff order list notices a new order');
+  const list=await cfcall('manage/orders?city='+cid+'&fp='+encodeURIComponent(f0),null,e.owner);assert.ok(!list.unchanged&&list.orders.some(x=>x.id===o.id),'a stale fingerprint gets the full list including the new order');
+  const f1=await ordersFingerprint(e.DB,cid);assert.equal((await cfcall('manage/orders?city='+cid+'&fp='+encodeURIComponent(f1),null,e.owner)).unchanged,true);
+  const v0=await cfcall('order/view',{id:o.id,key:o.key}),v1=await cfcall('order/view',{id:o.id,key:o.key,fp:v0.fp});assert.equal(v1.unchanged,true);
+  const ov=await cfcall('manage/orders?city='+cid,null,e.owner),ord=ov.orders.find(x=>x.id===o.id);
+  const act=await cfcall('manage/action',{id:o.id,version:ord.version,command:crypto.randomUUID(),action:'confirm'},e.owner);
+  const v2=await cfcall('order/view',{id:o.id,key:o.key,fp:v0.fp});assert.ok(!v2.unchanged,'a status change reaches the customer poll ('+JSON.stringify(act).slice(0,120)+')');assert.notEqual(v2.fp,v0.fp);
+  assert.notEqual(await ordersFingerprint(e.DB,cid),f1,'and the staff list');
+  const prod=(await fresh()).products.find(p=>p.id===id);
+  await cfcall('manage/inventory',{product_id:id,version:(await q(e.DB,'SELECT version FROM products WHERE id=?',id).first()).version,command:crypto.randomUUID(),action:'receipt',quantity:5,reason:'test'},e.owner);await same('after a stock receipt');
+  const g=guardDb(e.DB),n=writes(g);await g.prepare("INSERT INTO day_closures(day,product_id,vendor_id,closed_by,at) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING").bind(clockDay(),id,prod.vendor_id,e.owner.id,new Date().toISOString()).run();await flushCatalogRev(g,n);await same('after a day closure');assert.ok(!(await cached()).products.some(p=>p.id===id),'the closed product disappears from the cached catalogue at once');
+  await g.prepare('UPDATE products SET price=price+50,version=version+1 WHERE id=?').bind(id).run();await flushCatalogRev(g,n);await same('after a price change');
+ }finally{forgetCatalog();e.DB.close()}});
+const clockDay=()=>new Date(Date.now()+4*3600000).toISOString().slice(0,10);

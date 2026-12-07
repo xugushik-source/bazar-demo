@@ -11,9 +11,11 @@ export function guardDb(db){
 export const writes=db=>db?.[GUARD]?.n??0;
 export async function flushCatalogRev(db,before){const g=db?.[GUARD];if(!g||g.n===before)return false;await db.prepare("INSERT INTO app_config(key,value) VALUES('catalog-rev',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(crypto.randomUUID()).run();return true}
 const store=new Map(),TTL=120000;
+const inflight=new Map();/* many visitors arriving together share one rebuild */
 export async function cachedCatalog(db,key,build){
  if(!db?.[GUARD])return build();
  const rev=(await db.prepare("SELECT value FROM app_config WHERE key='catalog-rev'").first())?.value||'0',hit=store.get(key);
  if(hit&&hit.rev===rev&&Date.now()-hit.at<TTL)return hit.value;
- const value=await build();store.set(key,{rev,at:Date.now(),value});if(store.size>20)store.delete(store.keys().next().value);return value}
+ const k=key+'|'+rev;if(inflight.has(k))return inflight.get(k);
+ const p=build().then(value=>{store.set(key,{rev,at:Date.now(),value});if(store.size>20)store.delete(store.keys().next().value);return value}).finally(()=>inflight.delete(k));inflight.set(k,p);return p}
 export const forgetCatalog=()=>store.clear();
