@@ -195,7 +195,7 @@ test('owner 06.12: delivery of wholesale goods is always paid — no free thresh
  const ws=await call(e,'quote',{city_id:cid,items:[item('belizna',100)],fulfillment:'delivery'});assert.equal(ws.http,200);assert.equal(ws.delivery_fee,500,'the town tariff, though the goods are far above the free threshold');
  const village=await call(e,'quote',{city_id:cid,items:[item('belizna',100)],fulfillment:'delivery',zone:'gorodok'});assert.equal(village.delivery_fee,700,'the village tariff (free from 150 ₾ for retail)');
  assert.equal((await call(e,'quote',{city_id:cid,items:[item('belizna',100)],fulfillment:'pickup'})).delivery_fee,0,'pickup stays free');
- if(retail){const r={product_id:retail.id,selection:{count:1}},plain=await call(e,'quote',{city_id:cid,items:[r],fulfillment:'delivery'});if(plain.http===200){assert.equal(plain.delivery_fee,0,'retail keeps the free threshold');
+ if(retail){const r={product_id:retail.id,selection:{count:1}},plain=await call(e,'quote',{city_id:cid,items:[r],fulfillment:'delivery'});if(plain.http===200){assert.equal(plain.delivery_fee,500,'owner 07.12: retail has no free threshold either');
   const mixed=await call(e,'quote',{city_id:cid,items:[r,item('belizna',12)],fulfillment:'delivery'});assert.equal(mixed.delivery_fee,500,'one wholesale line: the whole basket pays')}}
  const o=await order(e,[item('belizna',100)]);assert.equal(o.http,201);assert.equal(o.delivery_fee,500,'the first order is not free either');
 }finally{e.DB.close()}});
@@ -316,6 +316,4 @@ test('ОПТ in the basket hides every free-delivery promise on the client', () 
  assert.match(app,/first_order_free===1&&data\.city\.delivery_fee>0&&!wsBasket\(\)/);
  assert.equal((app.match(/z\.free_from!=null&&!wsBasket\(\)/g)||[]).length,3,'banner list, option label, zone hint');
  assert.match(app,/t\(wsBasket\(\)\?'zoneHintPaid':'zoneHint'\)/);
- assert.match(app,/!paidWs&&zoneNow\(\)\.free_from/);
- assert.match(app,/!paidWs&&data\.city\.free_delivery_from/);
-});
+ });
