@@ -200,3 +200,4 @@ Object.assign(words.ru,{wsNoPrice:'Цена уточняется',wsNoPriceErr:'
 Object.assign(words.ru,{wsDeliveryPaid:'Есть оптовый товар — доставка всего заказа платная, по тарифам. Бесплатной доставки нет.'});Object.assign(words.hy,{wsDeliveryPaid:'Զամբյուղում կա մեծածախ ապրանք՝ ամբողջ պատվերի առաքումը վճարովի է՝ ըստ սակագների։ Անվճար առաքում չկա։'});Object.assign(words.ka,{wsDeliveryPaid:'კალათაში საბითუმო საქონელია — მთელი შეკვეთის მიწოდება ფასიანია, ტარიფის მიხედვით. უფასო მიწოდება არ არის.'});
 
 Object.assign(words.ru,{zoneHintPaid:'{zone}. Доставка платная, по тарифу зоны.'});Object.assign(words.hy,{zoneHintPaid:'{zone}. Առաքումը վճարովի է՝ ըստ գոտու սակագնի։'});Object.assign(words.ka,{zoneHintPaid:'{zone}. მიწოდება ფასიანია, ზონის ტარიფით.'});
+Object.assign(words.ru,{group_perfume:'Парфюмерия'});Object.assign(words.hy,{group_perfume:'Օծանելիք'});Object.assign(words.ka,{group_perfume:'სუნამო'});

@@ -317,3 +317,22 @@ test('ОПТ in the basket hides every free-delivery promise on the client', () 
  assert.equal((app.match(/z\.free_from!=null&&!wsBasket\(\)/g)||[]).length,3,'banner list, option label, zone hint');
  assert.match(app,/t\(wsBasket\(\)\?'zoneHintPaid':'zoneHint'\)/);
  });
+
+// Owner 07.12: «Парфюмерия» — +10 % over 300 ₾ of purchase, +20 % up to and including 300 ₾, rounded up to 10 tetri; costs stay private.
+test('perfumery: price rule, migration equals the generator, two names held back, no cost or supplier name in the catalogue',async()=>{
+ const {perfumeSql,perfumeProducts,perfumePrice,perfumeVendor}=await import('../src/perfume.mjs');
+ assert.deepEqual([30000,30001,10000,89000,47500,7000].map(perfumePrice),[36000,33010,12000,97900,52250,8400]);
+ const file=fs.readFileSync(new URL('../migrations/0158_perfume.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,perfumeSql().join('\n'));
+ const DB=new LocalD1();migrate(DB);await seed(DB);try{
+  for(const sql of [...perfumeSql(),...perfumeSql()])DB.exec(sql);
+  const c=await call({DB},'catalog?city='+cid),mine=c.products.filter(p=>p.vendor_id===perfumeVendor.id),all=perfumeProducts();
+  assert.equal(all.length,81);assert.equal(mine.length,79,'two goods wait for the owner to confirm the name');assert.ok(c.categories.some(x=>x.id==='perfume'&&x.names.ru&&x.names.hy&&x.names.ka));
+  for(const p of mine){assert.equal(p.category,'perfume');assert.equal(p.profile.mode,'EACH');assert.ok(p.price>0)}
+  assert.equal(mine.find(p=>/Lost Cherry/.test(p.names.ru)).price,97900);assert.equal(mine.find(p=>/Dior Sauvage/.test(p.names.ru)).price,51700);assert.equal(mine.find(p=>/Calvin Klein Free/.test(p.names.ru)).price,13200);
+  assert.ok(!mine.some(p=>/Armani Swt|Nina Ricci — женский, 50/.test(p.names.ru)));assert.ok(!JSON.stringify(c).includes('"cost"'));assert.ok(!JSON.stringify(c.vendors).includes('Альбер'));
+ }finally{DB.close()}
+});
+
+// A `//` comment inside one-line code once swallowed the rest of public/app.js (07.12) and no test noticed: every browser script must at least parse.
+test('every script in public/ parses',async()=>{const {spawnSync}=await import('node:child_process');
+ for(const f of fs.readdirSync(new URL('../public/',import.meta.url)).filter(n=>n.endsWith('.js'))){const r=spawnSync(process.execPath,['--check',new URL('../public/'+f,import.meta.url).pathname]);assert.equal(r.status,0,f+': '+r.stderr)}});
