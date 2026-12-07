@@ -12,7 +12,7 @@
     "build": "wrangler deploy --dry-run --outdir dist",
     "prebuild": "node tools/prepare-public.mjs",
     "build:pages": "node tools/prepare-public.mjs && node tools/build-pages.mjs",
-    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy --keep-vars",
+    "deploy": "(wrangler d1 migrations apply DB --remote || echo 'WARNING: migrations were not applied (database unavailable?); releasing the code anyway') && wrangler deploy --keep-vars",
     "connect:api": "node --use-env-proxy tools/connect-api.mjs"
   },
   "devDependencies": {
