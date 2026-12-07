@@ -345,3 +345,9 @@ test('piece goods show no weight wording; a cancelled order can be removed by th
  assert.match(app,/a==='forget-order'/);assert.match(app,/data-do=\\"forget-order\\"|data-do="forget-order"/);assert.match(app,/o\.status==='CANCELLED'\?button\('forget-order'/);
  for(const k of ['acceptPlain','forgetOrder'])assert.equal((i18n.match(new RegExp(k+":'",'g'))||[]).length,3,k);
 });
+
+// Owner 07.12: delivery is a line of its own wherever the order is shown (the buyer's order page and the bot cards).
+test('delivery is shown as its own line on the order page and in the bot cards',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),tg=fs.readFileSync(new URL('../src/telegram.mjs',import.meta.url),'utf8');
+ assert.match(app,/o\.delivery_fee!=null&&\(o\.delivery_fee>0\|\|o\.fulfillment==='delivery'\)/);assert.match(tg,/o\.delivery_fee>0\)lines\.push\(w\.deliveryLine/);
+});
