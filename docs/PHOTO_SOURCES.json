@@ -9612,5 +9612,45 @@
     "license": "third-party, not cleared (owner decision)",
     "file": "public/media/perfume/franck_olivier_oud_vanilla_100.jpg",
     "sha256": "b9717940edc975e64a85ea66ca4c194ed2e6906a23c138bb2983f0ed64b4b731"
+  },
+  {
+    "key": "ws/ph_perfume",
+    "source": "https://www.pexels.com/photo/a-bottle-of-perfume-on-a-black-background-16239693/",
+    "cdn": "https://images.pexels.com/photos/16239693/pexels-photo-16239693.jpeg",
+    "license": "https://www.pexels.com/license/",
+    "author": "see the source page (perfume bottle)",
+    "download_url": "https://images.pexels.com/photos/16239693/pexels-photo-16239693.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "file": "public/media/ws/ph_perfume.jpg",
+    "sha256": "fe5b9a7986c273a84dfe045c84d41e95739a5a5d68558a2504807791033ac70c"
+  },
+  {
+    "key": "ws/ph_fish",
+    "source": "https://www.pexels.com/photo/fresh-rainbow-trout-on-wooden-cutting-board-28575465/",
+    "cdn": "https://images.pexels.com/photos/28575465/pexels-photo-28575465.jpeg",
+    "license": "https://www.pexels.com/license/",
+    "author": "see the source page (two fresh rainbow trout on a board)",
+    "download_url": "https://images.pexels.com/photos/28575465/pexels-photo-28575465.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "file": "public/media/ws/ph_fish.jpg",
+    "sha256": "2c909676f5616cb21f2704a84cb3377c0d9c45658569bde5366d5df1d6877e62"
+  },
+  {
+    "key": "ws/ph_chem",
+    "source": "https://www.pexels.com/photo/composition-of-detergents-on-table-5217889/",
+    "cdn": "https://images.pexels.com/photos/5217889/pexels-photo-5217889.jpeg",
+    "license": "https://www.pexels.com/license/",
+    "author": "see the source page (row of detergent and cleaning bottles)",
+    "download_url": "https://images.pexels.com/photos/5217889/pexels-photo-5217889.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "file": "public/media/ws/ph_chem.jpg",
+    "sha256": "85637e3f1d66566828876e0dddc294697805337f10490ca2dcd8f187b66a1059"
+  },
+  {
+    "key": "ws/ph_brandy",
+    "source": "https://www.pexels.com/photo/close-up-photo-of-brown-liquor-in-a-glass-7254446/",
+    "cdn": "https://images.pexels.com/photos/7254446/pexels-photo-7254446.jpeg",
+    "license": "https://www.pexels.com/license/",
+    "author": "see the source page (brandy in a snifter glass)",
+    "download_url": "https://images.pexels.com/photos/7254446/pexels-photo-7254446.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "file": "public/media/ws/ph_brandy.jpg",
+    "sha256": "3d09e4cd6bea7a8c29c5687dc981869f3c91e79fb59db9123af523bc962f9968"
   }
 ]

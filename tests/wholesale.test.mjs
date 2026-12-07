@@ -351,3 +351,10 @@ test('delivery is shown as its own line on the order page and in the bot cards',
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),tg=fs.readFileSync(new URL('../src/telegram.mjs',import.meta.url),'utf8');
  assert.match(app,/o\.delivery_fee!=null&&\(o\.delivery_fee>0\|\|o\.fulfillment==='delivery'\)/);assert.match(tg,/o\.delivery_fee>0\)lines\.push\(w\.deliveryLine/);
 });
+
+test('placeholders are real photos and коньяк became бренди (migration 0160)',async()=>{
+ const {placeholderSql}=await import('../src/placeholders.mjs');
+ const file=fs.readFileSync(new URL('../migrations/0160_placeholders_brandy.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,placeholderSql().join('\n'));
+ for(const k of ['perfume','brandy','chem','fish'])assert.ok(fs.statSync(new URL('../public/media/ws/ph_'+k+'.jpg',import.meta.url)).size>10000);
+ assert.match(file,/Азнавур/);assert.doesNotMatch(file,/Hennessy|Rémy|Meukow/);
+});
