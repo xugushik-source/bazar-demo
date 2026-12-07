@@ -334,3 +334,16 @@ test('owner 25.11: the bot sends every card of an order at once after an action,
  const f=await fixture();try{f.DB.exec('UPDATE cities SET simple_flow=1');await bind(f,f.owner,1,'SUPPLIER','akhalkalaki-garden',-200);await bind(f,f.owner,1,'OWNER');await bind(f,f.owner,1,'DRIVER',null,-300);
   const o=await order(f);await act(f,o,'confirm');const r=await drainTelegram(f.env,'https://bazar.test');assert.ok(r.sent>=3,'all chats get the card in one go: '+r.sent);
   assert.equal((await f.DB.prepare('SELECT COUNT(*) n FROM tg_jobs WHERE revision>done_revision').first()).n,0,'nothing left waiting')}finally{f.DB.close()}});
+
+// Owner 07.12: after «Беру» a courier saw nothing — the card in his private chat was only edited (no sound, far up the chat), so the «Забрал» button appeared unnoticed.
+test('courier: «Беру» says where the buttons will come; his private card is sent anew at every step, the old one loses its buttons',async()=>{const f=await fixture();try{
+ const d=await member(f,'DRIVER','x'),dl=await bind(f,d,11),gl=await bind(f,f.owner,1,'DRIVER',null,-100),o=await order(f);await checkIn(f,d);await act(f,o,'confirm');await drain(f);
+ const cb=await click(f,gl,o,'claim',11),ans=f.sent.find(x=>x.method==='answerCallbackQuery'&&x.callback_query_id===cb.callback_query.id);assert.equal(ans.show_alert,true,'a popup the courier cannot miss');assert.match(ans.text,/личный чат/);
+ await drain(f);const mine=()=>f.sent.filter(x=>x.method==='sendMessage'&&x.chat_id===dl.chat_id&&/Забрал|Еду|ещё собирают|готов/.test(JSON.stringify(x)));const first=mine().length;assert.ok(first>=1,'the private card exists after claiming');
+ const oldId=(await q(f.DB,'SELECT message_id FROM tg_jobs WHERE link_id=? AND order_id=?',dl.id,o.id).first()).message_id;
+ await q(f.DB,"UPDATE tg_jobs SET revision=revision+1,next_at=0 WHERE link_id=? AND order_id=?",dl.id,o.id).run();await drain(f);assert.equal(mine().length,first,'same step: edited, not re-sent');
+ await q(f.DB,"UPDATE orders SET status='READY',version=version+1 WHERE id=?",o.id).run();await q(f.DB,"UPDATE tg_jobs SET revision=revision+1,next_at=0 WHERE link_id=? AND order_id=?",dl.id,o.id).run();await drain(f);
+ const after=f.sent.filter(x=>x.method==='sendMessage'&&x.chat_id===dl.chat_id);const last=after.at(-1);assert.ok(/Забрал/.test(JSON.stringify(last.reply_markup)),'the new message carries «Забрал заказ»');
+ assert.ok(f.sent.some(x=>x.method==='editMessageReplyMarkup'&&x.message_id===oldId&&x.reply_markup.inline_keyboard.length===0),'the old card loses its buttons');
+ assert.notEqual((await q(f.DB,'SELECT message_id FROM tg_jobs WHERE link_id=? AND order_id=?',dl.id,o.id).first()).message_id,oldId,'the job now points at the new card');
+}finally{f.DB.close()}});

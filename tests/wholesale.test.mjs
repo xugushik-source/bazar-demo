@@ -336,3 +336,25 @@ test('perfumery: price rule, migration equals the generator, two names held back
 // A `//` comment inside one-line code once swallowed the rest of public/app.js (07.12) and no test noticed: every browser script must at least parse.
 test('every script in public/ parses',async()=>{const {spawnSync}=await import('node:child_process');
  for(const f of fs.readdirSync(new URL('../public/',import.meta.url)).filter(n=>n.endsWith('.js'))){const r=spawnSync(process.execPath,['--check',new URL('../public/'+f,import.meta.url).pathname]);assert.equal(r.status,0,f+': '+r.stderr)}});
+
+// Owner 07.12: weight wording only where something is weighed; a cancelled order can be dismissed from the customer's list.
+test('piece goods show no weight wording; a cancelled order can be removed by the buyer',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),i18n=fs.readFileSync(new URL('../public/i18n.js',import.meta.url),'utf8');
+ assert.match(app,/const anyWeighed=q=>/);assert.match(app,/weighted\(l\.mode\)\?button\('product','weight'/);assert.match(app,/weighted\(l\.mode\)&&!isWs/);
+ assert.match(app,/t\(anyWeighed\(q\)\?'estimated':'total'\)/);assert.match(app,/t\(anyWeighed\(quoteCache\)\?'accept':'acceptPlain'\)/);
+ assert.match(app,/a==='forget-order'/);assert.match(app,/data-do=\\"forget-order\\"|data-do="forget-order"/);assert.match(app,/o\.status==='CANCELLED'\?button\('forget-order'/);
+ for(const k of ['acceptPlain','forgetOrder'])assert.equal((i18n.match(new RegExp(k+":'",'g'))||[]).length,3,k);
+});
+
+// Owner 07.12: delivery is a line of its own wherever the order is shown (the buyer's order page and the bot cards).
+test('delivery is shown as its own line on the order page and in the bot cards',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),tg=fs.readFileSync(new URL('../src/telegram.mjs',import.meta.url),'utf8');
+ assert.match(app,/o\.delivery_fee!=null&&\(o\.delivery_fee>0\|\|o\.fulfillment==='delivery'\)/);assert.match(tg,/o\.delivery_fee>0\)lines\.push\(w\.deliveryLine/);
+});
+
+test('placeholders are real photos and коньяк became бренди (migration 0160)',async()=>{
+ const {placeholderSql}=await import('../src/placeholders.mjs');
+ const file=fs.readFileSync(new URL('../migrations/0160_placeholders_brandy.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,placeholderSql().join('\n'));
+ for(const k of ['perfume','brandy','chem','fish'])assert.ok(fs.statSync(new URL('../public/media/ws/ph_'+k+'.jpg',import.meta.url)).size>10000);
+ assert.match(file,/Азнавур/);assert.doesNotMatch(file,/Hennessy|Rémy|Meukow/);
+});
