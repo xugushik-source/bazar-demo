@@ -195,7 +195,7 @@ test('owner 06.12: delivery of wholesale goods is always paid — no free thresh
  const ws=await call(e,'quote',{city_id:cid,items:[item('belizna',100)],fulfillment:'delivery'});assert.equal(ws.http,200);assert.equal(ws.delivery_fee,500,'the town tariff, though the goods are far above the free threshold');
  const village=await call(e,'quote',{city_id:cid,items:[item('belizna',100)],fulfillment:'delivery',zone:'gorodok'});assert.equal(village.delivery_fee,700,'the village tariff (free from 150 ₾ for retail)');
  assert.equal((await call(e,'quote',{city_id:cid,items:[item('belizna',100)],fulfillment:'pickup'})).delivery_fee,0,'pickup stays free');
- if(retail){const r={product_id:retail.id,selection:{count:1}},plain=await call(e,'quote',{city_id:cid,items:[r],fulfillment:'delivery'});if(plain.http===200){assert.equal(plain.delivery_fee,0,'retail keeps the free threshold');
+ if(retail){const r={product_id:retail.id,selection:{count:1}},plain=await call(e,'quote',{city_id:cid,items:[r],fulfillment:'delivery'});if(plain.http===200){assert.equal(plain.delivery_fee,500,'owner 07.12: retail has no free threshold either');
   const mixed=await call(e,'quote',{city_id:cid,items:[r,item('belizna',12)],fulfillment:'delivery'});assert.equal(mixed.delivery_fee,500,'one wholesale line: the whole basket pays')}}
  const o=await order(e,[item('belizna',100)]);assert.equal(o.http,201);assert.equal(o.delivery_fee,500,'the first order is not free either');
 }finally{e.DB.close()}});
@@ -307,3 +307,32 @@ test('owner 06.12: Мадо was switched off (0137); it is on again with its ret
  assert.equal((await DB.prepare("SELECT count(*) c FROM products WHERE vendor_id='akhalkalaki-mado' AND category<>'opt' AND active=1").first()).c,0);
  assert.equal((await DB.prepare("SELECT count(*) c FROM products WHERE vendor_id='akhalkalaki-mado' AND category<>'opt'").first()).c,40,'the retail cards are kept, only hidden');
 }finally{DB.close()}});
+
+// Owner 06.12: with any ОПТ line the whole order pays full delivery — no "free from X" anywhere on the client.
+test('ОПТ in the basket hides every free-delivery promise on the client', () => {
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(app,/const wsBasket=\(\)=>basket\.some/);
+ assert.match(app,/free_delivery_from!=null&&!wsBasket\(\)\?'termsLine'/);
+ assert.match(app,/first_order_free===1&&data\.city\.delivery_fee>0&&!wsBasket\(\)/);
+ assert.equal((app.match(/z\.free_from!=null&&!wsBasket\(\)/g)||[]).length,3,'banner list, option label, zone hint');
+ assert.match(app,/t\(wsBasket\(\)\?'zoneHintPaid':'zoneHint'\)/);
+ });
+
+// Owner 07.12: «Парфюмерия» — +10 % over 300 ₾ of purchase, +20 % up to and including 300 ₾, rounded up to 10 tetri; costs stay private.
+test('perfumery: price rule, migration equals the generator, two names held back, no cost or supplier name in the catalogue',async()=>{
+ const {perfumeSql,perfumeProducts,perfumePrice,perfumeVendor}=await import('../src/perfume.mjs');
+ assert.deepEqual([30000,30001,10000,89000,47500,7000].map(perfumePrice),[36000,33010,12000,97900,52250,8400]);
+ const file=fs.readFileSync(new URL('../migrations/0158_perfume.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,perfumeSql().join('\n'));
+ const DB=new LocalD1();migrate(DB);await seed(DB);try{
+  for(const sql of [...perfumeSql(),...perfumeSql()])DB.exec(sql);
+  const c=await call({DB},'catalog?city='+cid),mine=c.products.filter(p=>p.vendor_id===perfumeVendor.id),all=perfumeProducts();
+  assert.equal(all.length,81);assert.equal(mine.length,79,'two goods wait for the owner to confirm the name');assert.ok(c.categories.some(x=>x.id==='perfume'&&x.names.ru&&x.names.hy&&x.names.ka));
+  for(const p of mine){assert.equal(p.category,'perfume');assert.equal(p.profile.mode,'EACH');assert.ok(p.price>0)}
+  assert.equal(mine.find(p=>/Lost Cherry/.test(p.names.ru)).price,97900);assert.equal(mine.find(p=>/Dior Sauvage/.test(p.names.ru)).price,51700);assert.equal(mine.find(p=>/Calvin Klein Free/.test(p.names.ru)).price,13200);
+  assert.ok(!mine.some(p=>/Armani Swt|Nina Ricci — женский, 50/.test(p.names.ru)));assert.ok(!JSON.stringify(c).includes('"cost"'));assert.ok(!JSON.stringify(c.vendors).includes('Альбер'));
+ }finally{DB.close()}
+});
+
+// A `//` comment inside one-line code once swallowed the rest of public/app.js (07.12) and no test noticed: every browser script must at least parse.
+test('every script in public/ parses',async()=>{const {spawnSync}=await import('node:child_process');
+ for(const f of fs.readdirSync(new URL('../public/',import.meta.url)).filter(n=>n.endsWith('.js'))){const r=spawnSync(process.execPath,['--check',new URL('../public/'+f,import.meta.url).pathname]);assert.equal(r.status,0,f+': '+r.stderr)}});

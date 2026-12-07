@@ -90,10 +90,10 @@ test('schedule: invalid rules are refused (29th of month, empty list, past dates
 });
 
 // ---------- тарифы: Ахалкалаки и сёла (ТЗ, раздел 6) ----------
-test('Akhalkalaki town: 30→35, 80→85, 99.99→+5, 100→100 GEL (delivery from the existing city tariff)', async()=>{
+test('Akhalkalaki town: 30→35, 80→85, 99.99→+5, 100→105 GEL (no free threshold) (delivery from the existing city tariff)', async()=>{
   const e=await env();
   try{
-    for(const [price,total] of [[3000,3500],[8000,8500],[9999,10499],[10000,10000]]){
+    for(const [price,total] of [[3000,3500],[8000,8500],[9999,10499],[10000,10500]]){
       setPrice(e,'apple_loose',price);
       assert.equal((await quoteFor(e.DB,{city_id:cid,zone:'',items:apple()})).total,total,`price ${price}`);
     }

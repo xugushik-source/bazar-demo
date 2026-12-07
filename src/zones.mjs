@@ -62,7 +62,8 @@ export const zones={akhalkalaki:[{id:'gorodok',fee:700,free_from:15000,names:{ru
  far('zakvi',1600,'Закви','Զաքվի','ზაქვი',['закв','zaqvi','zakvi','զաքվի','ზაქვი'])]};
 // Owner 31.10: free in «1 Городок» from 80 ₾ of goods (the town: from 50 ₾); the free first order stays a town offer.
 // Owner 07.11: delivery 5 ₾ below 100 ₾ in the town, «1 Городок» 7 ₾, free from 100 ₾ in the town and from 150 ₾ in «1 Городок» (src/pricing-1107.mjs).
-export const zoneFee=(z,items)=>z.free_from!=null&&items>=z.free_from?0:z.fee;
+// Owner 07.12: no free-delivery threshold anywhere — the zone fee is always charged.
+export const zoneFee=(z)=>z.fee;
 export const zoneOf=(c,id)=>(zones[c?.id]||[]).find(z=>z.id===id)||null;
 // Owner 09.11: the village written in the address picks its delivery price by itself (site and server use the same rule).
 export function detectZone(list,text){const t=' '+String(text||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ')+' ';
