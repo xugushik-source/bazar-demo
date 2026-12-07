@@ -201,3 +201,5 @@ Object.assign(words.ru,{wsDeliveryPaid:'Есть оптовый товар — �
 
 Object.assign(words.ru,{zoneHintPaid:'{zone}. Доставка платная, по тарифу зоны.'});Object.assign(words.hy,{zoneHintPaid:'{zone}. Առաքումը վճարովի է՝ ըստ գոտու սակագնի։'});Object.assign(words.ka,{zoneHintPaid:'{zone}. მიწოდება ფასიანია, ზონის ტარიფით.'});
 Object.assign(words.ru,{group_perfume:'Парфюмерия'});Object.assign(words.hy,{group_perfume:'Օծանելիք'});Object.assign(words.ka,{group_perfume:'სუნამო'});
+Object.assign(words.ru,{acceptPlain:'Условия заказа мне понятны.'});Object.assign(words.hy,{acceptPlain:'Պատվերի պայմանները ինձ հասկանալի են։'});Object.assign(words.ka,{acceptPlain:'შეკვეთის პირობები ჩემთვის გასაგებია.'});
+Object.assign(words.ru,{forgetOrder:'Убрать заказ'});Object.assign(words.hy,{forgetOrder:'Հեռացնել պատվերը'});Object.assign(words.ka,{forgetOrder:'შეკვეთის წაშლა'});
