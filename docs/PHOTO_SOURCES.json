@@ -1138,10 +1138,10 @@
   },
   {
     "key": "trout-rainbow",
-    "source": "owner: rainbow trout illustration sent by the owner (07.12)",
+    "source": "owner: rainbow trout photo sent by the owner (07.12)",
     "license": "owner supplied",
     "file": "public/media/trout-rainbow.jpg",
-    "sha256": "ecbc4648abcb20f37a23d637e13bd54c4c7b78141c56ce55952a662e3eea367e"
+    "sha256": "6047c0c6908788963867e912ae6e2af0d9bf13a7c769281802d86be72bddbf3f"
   },
   {
     "key": "apple-demirchyan",
@@ -9624,10 +9624,10 @@
   },
   {
     "key": "ws/ph_fish",
-    "source": "owner: rainbow trout illustration sent by the owner (07.12)",
+    "source": "owner: rainbow trout photo sent by the owner (07.12)",
     "license": "owner supplied",
     "file": "public/media/ws/ph_fish.jpg",
-    "sha256": "ecbc4648abcb20f37a23d637e13bd54c4c7b78141c56ce55952a662e3eea367e"
+    "sha256": "6047c0c6908788963867e912ae6e2af0d9bf13a7c769281802d86be72bddbf3f"
   },
   {
     "key": "ws/ph_chem",
