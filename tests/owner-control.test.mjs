@@ -217,3 +217,14 @@ test('owner 18.11: an order made in the evening for the morning is repeated once
  const o2=await order(e);e.DB.exec(`UPDATE orders SET created_at='${day}T09:30:00+04:00' WHERE id='${o2.id}'`);const o3=await order(e);e.DB.exec(`UPDATE orders SET status='READY' WHERE id='${o3.id}'`);
  assert.equal(await morningTick(e.DB,at('10:00')),0,'made during the day / already ready: nothing to repeat');
  e.DB.exec("UPDATE app_config SET value='540-1080' WHERE key='order_hours'");assert.equal(await morningTick(e.DB,at('19:00')),0,'after the working day nobody is woken')}finally{e.DB.close()}});
+
+test('owner 08.12: «Артур Бытхимия» is its own supplier (09:00–18:00); household goods move to him, Farmanyan keeps the rest; migration 0162 equals the generator',async()=>{const DB=new LocalD1();migrate(DB);await seed(DB);const e={DB};try{
+ const fs=await import('node:fs'),{bythimSql,bythimVendor}=await import('../src/artur-bythim.mjs'),{householdId,arturHouseholdPriceSql}=await import('../src/artur-household.mjs');
+ const file=fs.readFileSync(new URL('../migrations/0162_artur_bythim.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,bythimSql().join('\n'));
+ const sweets=(await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-artur' AND category<>'household'").first()).n;assert.ok(sweets>0);
+ for(const sql of bythimSql())DB.exec(sql);for(const sql of bythimSql())DB.exec(sql);
+ const v=await q(DB,'SELECT * FROM vendors WHERE id=?',bythimVendor.id).first();assert.equal(JSON.parse(v.names).ru,'Артур Бытхимия');assert.equal(v.open_minute,540);assert.equal(v.close_minute,1080);
+ assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE id LIKE 'akhalkalaki--artur_hh_%' AND vendor_id=?",bythimVendor.id).first()).n,349);
+ assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE id LIKE 'akhalkalaki--artur_hh_%' AND vendor_id<>?",bythimVendor.id).first()).n,0);
+ assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-artur' AND category<>'household'").first()).n,sweets,'Farmanyan keeps everything else');
+ for(const sql of arturHouseholdPriceSql([[1,2500,null]],bythimVendor.id))DB.exec(sql);const c=await call(e,'catalog?city='+cid),p=c.products.find(x=>x.id===householdId(1));assert.equal(p.price,3000);assert.equal(p.vendor_id,bythimVendor.id)}finally{DB.close()}});
