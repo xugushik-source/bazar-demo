@@ -365,8 +365,9 @@ export function arturHouseholdSql(){const V=arturVendor,s=x=>"'"+String(x).repla
 import {tierRetail}from './karo.mjs';
 export const householdPct=20;
 export const householdRetail=cost=>tierRetail(cost,householdPct);
-export function arturHouseholdPriceSql(prices){const s=x=>"'"+String(x).replaceAll("'","''")+"'";
- return prices.filter(([n,cost])=>cost>0&&arturHousehold.some(r=>r[0]===n)).map(([n,cost,sale])=>`UPDATE products SET cost=${Math.round(cost)},price=${sale>0?Math.round(sale):householdRetail(Math.round(cost))},profile='{"mode":"EACH","policy_version":1}',active=1,version=version+1 WHERE id=${s(householdId(n))} AND vendor_id=${s(arturVendor.id)};`)}
+// vendorId: since 0162 the household goods belong to «Артур Бытхимия» (src/artur-bythim.mjs); the earlier migrations were generated with the default.
+export function arturHouseholdPriceSql(prices,vendorId=arturVendor.id){const s=x=>"'"+String(x).replaceAll("'","''")+"'";
+ return prices.filter(([n,cost])=>cost>0&&arturHousehold.some(r=>r[0]===n)).map(([n,cost,sale])=>`UPDATE products SET cost=${Math.round(cost)},price=${sale>0?Math.round(sale):householdRetail(Math.round(cost))},profile='{"mode":"EACH","policy_version":1}',active=1,version=version+1 WHERE id=${s(householdId(n))} AND vendor_id=${s(vendorId)};`)}
 // Owner 24.11: purchase prices read from his shelf photos — only the items whose name, variant and size match the photo exactly
 // (the unclear ones wait for the owner). [n, costTetri, null] → sale price = cost +20 % (householdRetail).
 export const householdPrices1124=[[1,3000],[17,850],[33,1250],[34,1250],[77,1000],[86,2850],[87,2850],[99,1500],[100,2000],[101,1350],[117,2700],[119,1650],[120,1650],
