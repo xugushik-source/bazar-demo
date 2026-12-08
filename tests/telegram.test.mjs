@@ -347,3 +347,12 @@ test('courier: «Беру» says where the buttons will come; his private card i
  assert.ok(f.sent.some(x=>x.method==='editMessageReplyMarkup'&&x.message_id===oldId&&x.reply_markup.inline_keyboard.length===0),'the old card loses its buttons');
  assert.notEqual((await q(f.DB,'SELECT message_id FROM tg_jobs WHERE link_id=? AND order_id=?',dl.id,o.id).first()).message_id,oldId,'the job now points at the new card');
 }finally{f.DB.close()}});
+
+// Owner 08.12: «висит» — the courier's «ещё собирают» now says what exactly the order waits for.
+test('courier card names what the order waits for: the supplier still weighing, then the buyer',async()=>{const f=await fixture();try{
+ const d=await member(f,'DRIVER','x'),dl=await bind(f,d,11),gl=await bind(f,f.owner,1,'DRIVER',null,-100),o=await order(f);await checkIn(f,d);await act(f,o,'confirm');await drain(f);
+ await click(f,gl,o,'claim',11);await drain(f);
+ const texts=()=>f.sent.filter(x=>x.method==='sendMessage'&&x.chat_id===dl.chat_id).map(x=>x.text).join('\n');
+ assert.match(texts(),/ещё собирают/);assert.match(texts(),/Ждём поставщика/,'names the wait');assert.match(texts(),/Ждём поставщика: [^\n—]*[А-Яа-яA-Za-z]/,'with the supplier name');
+ await q(f.DB,"UPDATE orders SET status='CUSTOMER_REVIEW',version=version+1 WHERE id=?",o.id).run();await q(f.DB,"UPDATE tg_jobs SET revision=revision+1,next_at=0 WHERE link_id=? AND order_id=?",dl.id,o.id).run();await drain(f);
+ assert.match(texts(),/Ждём покупателя/,'then the buyer')}finally{f.DB.close()}});
