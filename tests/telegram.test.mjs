@@ -371,3 +371,13 @@ test('courier card names what the order waits for: the supplier still weighing, 
  assert.match(texts(),/ещё собирают/);assert.match(texts(),/Ждём поставщика/,'names the wait');assert.match(texts(),/Ждём поставщика: [^\n—]*[А-Яа-яA-Za-z]/,'with the supplier name');
  await q(f.DB,"UPDATE orders SET status='CUSTOMER_REVIEW',version=version+1 WHERE id=?",o.id).run();await q(f.DB,"UPDATE tg_jobs SET revision=revision+1,next_at=0 WHERE link_id=? AND order_id=?",dl.id,o.id).run();await drain(f);
  assert.match(texts(),/Ждём покупателя/,'then the buyer')}finally{f.DB.close()}});
+
+test('courier «Напомнить поставщику»: the supplier who forgot «Готово» gets the nudge, twice in a row is throttled, a stranger cannot press it',async()=>{const f=await fixture();try{
+ const d=await member(f,'DRIVER','x'),dl=await bind(f,d,11),gl=await bind(f,f.owner,1,'DRIVER',null,-100),g1=await bind(f,f.owner,1,'SUPPLIER','akhalkalaki-garden',-200),o=await order(f);await checkIn(f,d);await act(f,o,'confirm');await drain(f);
+ await click(f,gl,o,'claim',11);await drain(f);
+ const toSupplier=()=>f.sent.filter(x=>x.method==='sendMessage'&&x.chat_id==='-200'&&/ждёт вас/.test(x.text||'')),toCourier=()=>f.sent.filter(x=>x.method==='sendMessage'&&x.chat_id===dl.chat_id).map(x=>x.text);
+ const n0=toSupplier().length;
+ await click(f,dl,o,'nudge_supplier',11);assert.equal(toSupplier().length,n0+1,'the supplier chat gets the reminder');assert.ok(toCourier().some(t=>/Напомнил/.test(t)),'the courier is told who was reminded');
+ await click(f,dl,o,'nudge_supplier',11);assert.equal(toSupplier().length,n0+1,'no spam: a second tap within 2 minutes sends nothing');assert.ok(toCourier().some(t=>/Уже напомнили/.test(t)));
+ assert.equal((await q(f.DB,"SELECT COUNT(*) n FROM events WHERE order_id=? AND event='COURIER_NUDGE'",o.id).first()).n,1);
+ const {nudgeSuppliers}=await import('../src/courier-nudge.mjs'),ov=await orderView(f.DB,o.id,f.owner);assert.equal((await nudgeSuppliers(f.DB,f.env,async()=>({}),ov,{id:'someone-else'})).reason,'FORBIDDEN')}finally{f.DB.close()}});

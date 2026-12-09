@@ -112,3 +112,7 @@ Object.assign(botWords.ru,{claimHint:'✅ Заказ ваш! Кнопки «За
 Object.assign(botWords.hy,{claimHint:'✅ Պատվերը ձերն է։ «Վերցրի», «Գնում եմ», «Հանձնեցի» կոճակները գալիս են բոտի հետ ձեր անձնական չատում։ Երբ պատվերը պատրաստ լինի, բոտը նոր հաղորդագրություն կուղարկի։'});
 Object.assign(botWords.ka,{claimHint:'✅ შეკვეთა თქვენია! ღილაკები „ავიღე“, „მივდივარ“, „გადავეცი“ მოდის ბოტთან თქვენს პირად ჩატში. როცა შეკვეთა მზად იქნება, ბოტი ახალ შეტყობინებას გამოგიგზავნით.'});
 Object.assign(botWords.ru,{deliveryLine:'Доставка'});Object.assign(botWords.hy,{deliveryLine:'Առաքում'});Object.assign(botWords.ka,{deliveryLine:'მიწოდება'});
+// Owner 08.12: the courier reminds a supplier who forgot «Готово» (src/courier-nudge.mjs).
+Object.assign(botWords.ru,{nudgeSupplierBtn:'🔔 Напомнить поставщику',nudgeDone:'Напомнил: {v}',nudgeNoChat:'нет чата, скажите ему лично',nudgeAgain:'Уже напомнили, подождите пару минут.',nudgeNone:'Все поставщики уже нажали «Готово».'});
+Object.assign(botWords.hy,{nudgeSupplierBtn:'🔔 Հիշեցնել մատակարարին',nudgeDone:'Հիշեցրի՝ {v}',nudgeNoChat:'չաթ չկա, ասեք անձամբ',nudgeAgain:'Արդեն հիշեցրել են, սպասեք մի երկու րոպե։',nudgeNone:'Բոլոր մատակարարներն արդեն սեղմել են «Պատրաստ է»։'});
+Object.assign(botWords.ka,{nudgeSupplierBtn:'🔔 მომწოდებლისთვის შეხსენება',nudgeDone:'შევახსენე: {v}',nudgeNoChat:'ჩატი არ არის, უთხარით პირადად',nudgeAgain:'უკვე შეახსენეს, დაიცადეთ ორიოდე წუთი.',nudgeNone:'ყველა მომწოდებელმა უკვე დააჭირა „მზადაა“.'});
