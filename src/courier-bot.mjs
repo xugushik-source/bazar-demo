@@ -1,5 +1,5 @@
 import {carAsk}from './dispatch.mjs';import {q,parse,clock}from './commerce.mjs';
-import {fail,uuid,now,token,passwordHash}from './security.mjs';
+import {fail,uuid,now,token,sha,passwordHash}from './security.mjs';
 import {shift}from './couriers.mjs';
 import {botWords}from './bot-words.mjs';
 // Couriers in the bot (owner 22.10, modelled on the Pivka bot): joining from the courier group with the owner's approval,
@@ -48,3 +48,14 @@ export async function courierList(db,env,call,l){const w=words(l.lang),list=(awa
 export async function rollCallTick(db,env,call){const c=clock(TZ),flag=async k=>{const r=await q(db,"INSERT INTO app_config(key,value) VALUES(?,'1') ON CONFLICT(key) DO NOTHING",k).run();return r.meta.changes>0};const groups=(await db.prepare("SELECT * FROM tg_links WHERE kind='DRIVER' AND active=1").all()).results;if(!groups.length)return;
  if(c.minute>=540&&c.minute<660&&await flag('rollcall:'+c.day))for(const l of groups)try{await postRollCall(db,env,call,l)}catch{}
  if(c.minute>=600&&c.minute<720&&await q(db,'SELECT 1 FROM app_config WHERE key=?','rollcall:'+c.day).first()&&await flag('rollremind:'+c.day))for(const l of groups){const r=await roster(db,l.city_id,l.lang);try{if(r.silent.length)await call(env,'sendMessage',{chat_id:l.chat_id,text:words(l.lang).rollRemind.replace('{names}',r.silent.join(', '))})}catch{}await tellOwners(db,env,call,w=>'🛵 '+(r.text))}}
+
+// Owner 09.12: the owner sends a new courier a personal link (/newcourier in his private chat). The courier taps it, Telegram presses
+// «Start» for him, and he is registered as a courier with his private card — no site login, no group, no approval step.
+export async function courierInvite(db,env,call,l,botUser){const city=await q(db,'SELECT id FROM cities WHERE active=1 ORDER BY id LIMIT 1').first();if(!city)fail('NOT_FOUND',404);const code=token().slice(0,32);
+ await q(db,'INSERT INTO tg_invites(hash,kind,ref_id,city_id,lang,created_by,expires) VALUES(?,?,?,?,?,?,?)',await sha(code),'COURIER',city.id,city.id,l.lang,l.ref_id||'OWNER',Date.now()+86400000).run();
+ await call(env,'sendMessage',{chat_id:l.chat_id,text:words(l.lang).courierLinkText.replace('{url}','https://t.me/'+botUser+'?start='+code)})}
+export async function courierSignup(db,env,call,m,inv,uid){const from=m.from,name=tgName(from),vendor=await q(db,'SELECT id FROM vendors WHERE city_id=? AND active=1 ORDER BY id LIMIT 1',inv.city_id).first();if(!vendor)fail('NOT_FOUND',404);
+ const used=await q(db,'UPDATE tg_invites SET used=1 WHERE hash=? AND used=0',inv.hash).run();if(!used.meta.changes)fail('INVITE_EXPIRED',409);
+ const email='tg'+uid+'@couriers.bazar',old=await q(db,'SELECT id FROM users WHERE email=?',email).first(),id=old?.id||uuid(),salt=token(),hash=await passwordHash(token(),salt);
+ await db.batch([old?q(db,'UPDATE users SET active=1,name=? WHERE id=?',name,id):q(db,'INSERT INTO users(id,email,name,hash,salt) VALUES(?,?,?,?,?)',id,email,name,hash,salt),q(db,"INSERT INTO memberships(user_id,vendor_id,role) VALUES(?,?,'DRIVER') ON CONFLICT(user_id,vendor_id) DO UPDATE SET role='DRIVER'",id,vendor.id),q(db,'DELETE FROM tg_identities WHERE telegram_user=? OR user_id=?',uid,id),q(db,'INSERT INTO tg_identities(telegram_user,user_id,chat_id,linked_at) VALUES(?,?,?,?)',uid,id,uid,now()),q(db,"INSERT INTO tg_links(id,kind,ref_id,chat_id,telegram_user,title,lang,created_at) VALUES(?,'PERSONAL',?,?,?,?,?,?) ON CONFLICT(chat_id) DO UPDATE SET kind='PERSONAL',ref_id=excluded.ref_id,telegram_user=excluded.telegram_user,active=1,last_error=NULL",uuid(),id,uid,uid,name,inv.lang,now())]);
+ await call(env,'sendMessage',{chat_id:m.chat.id,text:words(inv.lang).courierWelcome.replace('{name}',name)});await tellOwners(db,env,call,w=>w.courierJoined.replace('{name}',name))}

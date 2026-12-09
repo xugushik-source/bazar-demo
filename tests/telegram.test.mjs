@@ -381,3 +381,15 @@ test('courier «Напомнить поставщику»: the supplier who forg
  await click(f,dl,o,'nudge_supplier',11);assert.equal(toSupplier().length,n0+1,'no spam: a second tap within 2 minutes sends nothing');assert.ok(toCourier().some(t=>/Уже напомнили/.test(t)));
  assert.equal((await q(f.DB,"SELECT COUNT(*) n FROM events WHERE order_id=? AND event='COURIER_NUDGE'",o.id).first()).n,1);
  const {nudgeSuppliers}=await import('../src/courier-nudge.mjs'),ov=await orderView(f.DB,o.id,f.owner);assert.equal((await nudgeSuppliers(f.DB,f.env,async()=>({}),ov,{id:'someone-else'})).reason,'FORBIDDEN')}finally{f.DB.close()}});
+
+test('owner 09.12: /newcourier gives a personal link; the courier taps it and is registered with a private card, once only, no site login',async()=>{const f=await fixture();try{
+ const ol=await bind(f,f.owner,1,'OWNER');
+ await webhook(f,{update_id:++f.update,message:{message_id:f.update,text:'/newcourier',chat:{id:1,type:'private'},from:{id:1,first_name:'Владелец'}}});
+ const msg=f.sent.filter(x=>x.method==='sendMessage'&&x.chat_id===ol.chat_id&&/Ссылка для нового курьера/.test(x.text||'')).pop();assert.ok(msg,'the owner gets the link');const code=(msg.text.match(/\?start=([a-f0-9]{32})/)||[])[1];assert.ok(code,'the link carries a code');
+ const tap=(tg)=>webhook(f,{update_id:++f.update,message:{message_id:f.update,text:'/start '+code,chat:{id:tg,type:'private'},from:{id:tg,first_name:'Юра'}}});
+ await tap(777);
+ const link=await q(f.DB,"SELECT * FROM tg_links WHERE chat_id='777'").first();assert.equal(link.kind,'PERSONAL');assert.equal(link.active,1);
+ const u=await q(f.DB,"SELECT u.id,u.owner,m.role FROM users u JOIN memberships m ON m.user_id=u.id WHERE u.id=?",link.ref_id).first();assert.deepEqual([u.owner,u.role],[0,'DRIVER']);
+ assert.ok(f.sent.some(x=>x.chat_id==777&&/подключены как курьер/.test(x.text||'')),'the courier is welcomed');assert.ok(f.sent.some(x=>x.chat_id===ol.chat_id&&/Новый курьер подключён/.test(x.text||'')),'the owner is told');
+ const before=(await q(f.DB,'SELECT COUNT(*) n FROM users').first()).n;await tap(888);assert.equal(await q(f.DB,"SELECT 1 FROM tg_links WHERE chat_id='888'").first(),null,'a link works once');assert.equal((await q(f.DB,'SELECT COUNT(*) n FROM users').first()).n,before);
+ f.sent.length=0;await webhook(f,{update_id:++f.update,message:{message_id:f.update,text:'/newcourier',chat:{id:999,type:'private'},from:{id:999}}});assert.ok(!f.sent.some(x=>/\?start=/.test(x.text||'')),'only the owner can make a link: a stranger gets no link')}finally{f.DB.close()}});
