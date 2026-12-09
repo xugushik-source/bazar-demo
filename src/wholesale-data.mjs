@@ -8,8 +8,11 @@ export const WS_VENDOR={id:'akhalkalaki-opt',city_id:'akhalkalaki',names:{ru:'О
 export const WS_PSEUDO_CATEGORY={id:'opt',names:{ru:'ОПТ',hy:'ՄԵԾԱԾԱԽ',ka:'საბითუმო'},sort:990};
 // The first seed (migration 0141, already live) was priced to the NEAREST 10 tetri; it must stay byte-identical, so it keeps this frozen rule. Everything else rounds UP (wsSalePrice).
 const wsSeedPrice=(costTetri,markupBps=WS_MARKUP_BPS)=>Math.round(Math.round(costTetri)*(10000+markupBps)/100000)*10;
-// The usual rule rounds UP to 10 tetri. A good with round=50 (the cognacs, owner 06.12) is rounded to the NEAREST 50 tetri (half up), so that a small markup does not turn into a big rise.
-export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS,round=null)=>round===50?Math.floor((Math.round(costTetri)*(10000+markupBps)+250000)/500000)*50:Math.ceil(Math.round(costTetri)*(10000+markupBps)/100000)*10;
+// Rounds UP: to 10 tetri, or to 50 tetri for a good with round=50 (the cognacs, Mado). Owner 09.12: «на закуп плюс 7 % должно быть» — never below
+// the markup, so no more rounding to the nearest (it gave 5–6 % on small bottles).
+// Migration 0149 (already live) was priced to the NEAREST 50 tetri; its generator keeps that frozen rule so it stays byte-identical. Prices now: 0164.
+const wsNearest50Price=(costTetri,markupBps)=>Math.floor((Math.round(costTetri)*(10000+markupBps)+250000)/500000)*50;
+export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS,round=null)=>round===50?Math.ceil(Math.round(costTetri)*(10000+markupBps)/500000)*50:Math.ceil(Math.round(costTetri)*(10000+markupBps)/100000)*10;
 export const wsCategories=[{id:'chem',names:{ru:'Бытовая химия',hy:'Կենցաղային քիմիա',ka:'საყოფაცხოვრებო ქიმია'},sort:1}];
 // Brands only; no manufacturer is confirmed for any of them (the field stays empty until the owner says), no logos, no countries.
 export const wsBrands=[
@@ -139,7 +142,7 @@ export const wholesaleCognacSql=()=>[
  `INSERT INTO ws_categories(id,names,sort) VALUES(${s(wsCognacCategory.id)},${j(wsCognacCategory.names)},${wsCognacCategory.sort}) ON CONFLICT(id) DO NOTHING;`,
  ...wsCognacBrands.map(b=>`INSERT INTO ws_brands(id,names,sort) VALUES(${s(b.id)},${j(b.names)},${b.sort}) ON CONFLICT(id) DO NOTHING;`),
  ...wsCognacs.flatMap(([key,ru,hy,ka,cost,brand,volume])=>[
-  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},'akhalkalaki-garri',${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},${s(wsCognacArt[key]?'ws/cog_'+wsCognacArt[key]:'ws/placeholder')},${j(wsProfile({category_id:wsCognacCategory.id,brand_id:brand,volume,min:WS_COGNAC_MIN}))},${wsSalePrice(cost,WS_COGNAC_MARKUP,WS_COGNAC_ROUND)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri') ON CONFLICT(id) DO NOTHING;`,
+  `INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) SELECT ${s(wsProductId(key))},'akhalkalaki-garri',${j({ru,hy,ka})},${s(WS_PSEUDO_CATEGORY.id)},${s(wsCognacArt[key]?'ws/cog_'+wsCognacArt[key]:'ws/placeholder')},${j(wsProfile({category_id:wsCognacCategory.id,brand_id:brand,volume,min:WS_COGNAC_MIN}))},${wsNearest50Price(cost,WS_COGNAC_MARKUP)},${cost},${WS_STOCK_UNKNOWN} WHERE EXISTS(SELECT 1 FROM vendors WHERE id='akhalkalaki-garri') ON CONFLICT(id) DO NOTHING;`,
   `INSERT INTO ws_products(product_id,markup_bps,round_tetri) SELECT ${s(wsProductId(key))},${WS_COGNAC_MARKUP},${WS_COGNAC_ROUND} WHERE EXISTS(SELECT 1 FROM products WHERE id=${s(wsProductId(key))}) ON CONFLICT(product_id) DO NOTHING;`])];
 // Owner 06.12: second batch of cognac photos (shop pages); each shows the age printed on the label, so Gift 10 and Traditional 10 keep the placeholder until a matching shot is found.
 export const wsCognacArt2={noy_gift_3:'noy_gift3',noy_gift_5:'noy_gift5',noy_gift_7:'noy_gift7',noy_traditional_3:'noy_trad3',noy_traditional_5:'noy_trad5',noy_traditional_7:'noy_trad7',noy_araspel_3:'noy_araspel3',noy_classic_15:'noy_classic15',noy_classic_20:'noy_classic20'};
@@ -193,3 +196,8 @@ export const wholesaleMadoSql=()=>[
 export const wholesaleMadoOnSql=()=>[
  `UPDATE products SET active=0 WHERE vendor_id=${s(WS_MADO_VENDOR)} AND category<>${s(WS_PSEUDO_CATEGORY.id)};`,
  `UPDATE vendors SET active=1 WHERE id=${s(WS_MADO_VENDOR)};`];
+// Owner 09.12: «на все должно быть 7 % в опте» — every wholesale good is its purchase price +7 %, rounded up; new goods get 7 % too.
+export const WS_MARKUP_ALL=700;
+export function wsSevenSql(){return [`INSERT INTO app_config(key,value) VALUES('ws-markup-bps','${WS_MARKUP_ALL}') ON CONFLICT(key) DO UPDATE SET value=excluded.value;`,
+ `UPDATE ws_products SET markup_bps=${WS_MARKUP_ALL};`,
+ `UPDATE products SET price=CASE WHEN (SELECT round_tetri FROM ws_products w WHERE w.product_id=products.id)=50 THEN ((cost*${10000+WS_MARKUP_ALL}+499999)/500000)*50 ELSE ((cost*${10000+WS_MARKUP_ALL}+99999)/100000)*10 END WHERE cost IS NOT NULL AND cost>0 AND id IN (SELECT product_id FROM ws_products);`]}

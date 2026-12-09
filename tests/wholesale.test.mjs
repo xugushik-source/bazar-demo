@@ -60,7 +60,7 @@ test('ОПТ: a known stock limits an order, an unknown one does not; the wholes
 
 test('ОПТ: the admin API is for the owner only; the owner sees purchase prices and markups; customers never do',async()=>{const e=await env();try{
  assert.equal((await call(e,'manage/wholesale/overview',{})).http,401);assert.equal((await call(e,'manage/wholesale/overview',{},e.staff)).http,403);
- const ov=await call(e,'manage/wholesale/overview',{},e.owner);assert.equal(ov.http,200);assert.equal(ov.products.length,18);assert.equal(ov.settings.markup_bps,2000);
+ const ov=await call(e,'manage/wholesale/overview',{},e.owner);assert.equal(ov.http,200);assert.equal(ov.products.length,18);assert.equal(ov.settings.markup_bps,700,'owner 09.12: all wholesale +7 %');
  const p=ov.products.find(x=>x.id===wsProductId('eagle_gel_spray'));assert.deepEqual([p.cost,p.price,p.min,p.step,p.stock_known],[496,600,12,1,0]);assert.equal(p.available,null);
  assert.equal((await call(e,'ws/image?id=none')).http,404)}finally{e.DB.close()}});
 
@@ -68,7 +68,7 @@ test('ОПТ: the owner builds the tree — category, manufacturer, brand (a man
  const cat=await as('category',{names:{ru:'Одноразовая посуда',hy:'Մեկանգամյա սպասք',ka:'ერთჯერადი ჭურჭელი'},sort:2});assert.equal(cat.http,200);
  const man=await as('manufacturer',{names:{ru:'Тестовый завод'},country:'Турция'});const b1=await as('brand',{names:{ru:'Бренд А'},manufacturer_id:man.id}),b2=await as('brand',{names:{ru:'Бренд Б'},manufacturer_id:man.id}),b3=await as('brand',{names:{ru:'Бренд без завода'}});
  assert.ok(man.id&&b1.id&&b2.id&&b3.id);assert.equal((await as('brand',{names:{ru:'Плохой'},manufacturer_id:'nope'})).http,404);
- const pr=await as('product',{names:{ru:'Стаканы 200 мл, 50 шт.',hy:'Բաժակներ',ka:'ჭიქები'},category_id:cat.id,brand_id:b1.id,volume:'50 шт.',cost_gel:'3.45',vendor_id:'akhalkalaki-opt',min:20,step:5});assert.equal(pr.http,200,JSON.stringify(pr));assert.equal(pr.price,420,'3,45 × 1,2 = 4,14 → 4,20 (rounded up)');
+ const pr=await as('product',{names:{ru:'Стаканы 200 мл, 50 шт.',hy:'Բաժակներ',ka:'ჭიქები'},category_id:cat.id,brand_id:b1.id,volume:'50 шт.',cost_gel:'3.45',vendor_id:'akhalkalaki-opt',min:20,step:5});assert.equal(pr.http,200,JSON.stringify(pr));assert.equal(pr.price,370,'owner 09.12: 3,45 × 1,07 = 3,69 → 3,70 (rounded up)');
  assert.equal((await as('product',{names:{ru:'Без цены'},category_id:cat.id,vendor_id:'akhalkalaki-opt'})).http,409,'a new product needs a purchase price');
  assert.equal((await as('product',{names:{ru:'x'},category_id:'nope',cost_gel:'1',vendor_id:'akhalkalaki-opt'})).http,404);
  let c=await call(e,'catalog?city='+cid);const pub=c.products.find(p=>p.id===pr.id);assert.deepEqual([pub.profile.ws.min,pub.profile.ws.step,pub.profile.ws.brand_id,pub.price],[20,5,b1.id,pr.price]);
@@ -145,7 +145,7 @@ test('owner 05.12: photos for six goods, the Krot powder has a card but no price
  const r=await order(e,[item('krot_powder',12)]);assert.notEqual(r.http,200,'no price — no order');assert.equal(r.error,'WS_NO_PRICE');
  assert.equal(ws.find(p=>p.id===wsProductId('luis_glass')).names.ru.startsWith('Luys'),true);assert.equal(c.ws.brands.find(b=>b.id==='luis').names.ru,'Luys');
  // the owner can later set its price from the cabinet: price is computed from the purchase price
- const set=await call(e,'manage/wholesale/product',{id:wsProductId('krot_powder'),cost_gel:'1,00'},e.owner);assert.equal(set.http,200,JSON.stringify(set));assert.equal(set.price,120);
+ const set=await call(e,'manage/wholesale/product',{id:wsProductId('krot_powder'),cost_gel:'1,00'},e.owner);assert.equal(set.http,200,JSON.stringify(set));assert.equal(set.price,110,'owner 09.12: 1,00 × 1,07 → 1,10');
  const ok=await order(e,[item('krot_powder',12)]);assert.equal(ok.http,201);
 }finally{e.DB.close()}});
 
@@ -167,13 +167,7 @@ test('owner 05.12 (later): Синька 400 мл — purchase 1,20 GEL gives the
 
 test('owner 05.12 (later): prices are rounded UP; a migration re-prices the old goods (own markup kept); migration equals the generator',async()=>{const e=await env();try{
  const file=fs.readFileSync(new URL('../migrations/0147_wholesale_ceil_price.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,wholesaleCeilPriceSql().join('\n'));
- await call(e,'manage/wholesale/product',{id:wsProductId('belizna'),markup_bps:5000},e.owner);
- const before=await call(e,'catalog?city='+cid);const P=(c,k)=>c.products.find(p=>p.id===wsProductId(k)).price;
- assert.equal(P(before,'eagle_pump_platinum'),690);
- for(const sql of [...wholesaleCeilPriceSql(),...wholesaleCeilPriceSql()])e.DB.exec(sql);
- const c=await call(e,'catalog?city='+cid);
- assert.deepEqual([P(c,'eagle_pump_platinum'),P(c,'luga_starch'),P(c,'luis_glass')],[700,150,230],'the three that were rounded to the nearest go up by 10 tetri');
- assert.equal(P(c,'eagle_gel_spray'),600);assert.equal(P(c,'belizna'),Math.ceil(156*15000/100000)*10,'own markup kept');
+ // the prices it set were later replaced by «+7 % on everything» (owner 09.12, migration 0164) — that rule is tested below
 }finally{e.DB.close()}});
 
 test('owner 06.12: catalogue photos for eleven goods, EGLE / Domox spelling, anti-grease gel; prices and purchase untouched; migration equals the generator',async()=>{const e=await env();try{
@@ -200,18 +194,17 @@ test('owner 06.12: delivery of wholesale goods is always paid — no free thresh
  const o=await order(e,[item('belizna',100)]);assert.equal(o.http,201);assert.equal(o.delivery_fee,500,'the first order is not free either');
 }finally{e.DB.close()}});
 
-test('owner 06.12: the cognacs of Гарри — 43 goods in their own category, +7 % rounded to the nearest 50 tetri, never up by a whole step; 18+; a re-price and a cabinet save keep the rule; migration equals the generator',async()=>{const e=await env();try{
+test('owner 06.12: the cognacs of Гарри — 43 goods in their own category, +7 % rounded UP to 50 tetri (owner 09.12: never below 7 %); 18+; a re-price and a cabinet save keep the rule; migration equals the generator',async()=>{const e=await env();try{
  const file=fs.readFileSync(new URL('../migrations/0149_wholesale_cognac.sql',import.meta.url),'utf8').split('\n').slice(2).filter(Boolean).join('\n');assert.equal(file,wholesaleCognacSql().join('\n'));
  e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-garri','akhalkalaki','{"ru":"Гарри Виликович"}')`);
  for(const sql of [...wholesaleCognacSql(),...wholesaleCognacSql()])e.DB.exec(sql);
  const c=await call(e,'catalog?city='+cid),cg=c.products.filter(p=>p.profile.ws?.category_id==='cognac');assert.equal(cg.length,43,'28 Арарат + 15 Ной');assert.deepEqual(c.ws.brands.filter(b=>['ararat','noy'].includes(b.id)).map(b=>b.id),['ararat','noy']);assert.ok(cg.every(p=>p.profile.ws.min===6&&p.profile.ws.step===1),'the smallest order is a box of 6');assert.ok(c.ws.categories.some(x=>x.id==='cognac'));assert.ok(cg.every(p=>p.vendor_id==='akhalkalaki-garri'&&p.price%50===0));
- const want={ararat_3_050:3300,ararat_5_005:1050,ani_005:1200,ararat_apricot:6200,aznavour:67400,erebuni_30:214000,vaspurakan_070:23550,noy_gift_3:2900,noy_gift_5:4050,noy_gift_7:6250,noy_gift_10:7200,noy_classic_15:11050,noy_classic_20:16850};
- for(const [k,v] of Object.entries(want))assert.equal(c.products.find(p=>p.id===wsProductId(k)).price,v,k);
- assert.equal(wsSalePrice(2700,700,50),2900,'28,89 -> 29,00');assert.equal(wsSalePrice(6750,700,50),7200,'72,225 -> 72,00, not 72,50');assert.equal(wsSalePrice(5850,700,50),6250,'62,595 -> 62,50 down, not 63');
+ for(const p of cg){const cost=(await e.DB.prepare('SELECT cost FROM products WHERE id=?').bind(p.id).first()).cost;assert.equal(p.price,wsSalePrice(cost,700,50),p.id);assert.ok(p.price>=cost*1.07,'never below 7 %: '+p.id)}
+ assert.equal(wsSalePrice(2700,700,50),2900,'28,89 -> 29,00');assert.equal(wsSalePrice(6750,700,50),7250,'72,225 -> 72,50 (up)');assert.equal(wsSalePrice(5850,700,50),6300,'62,595 -> 63,00 (up)');assert.equal(wsSalePrice(1700,700,50),1850,'18,19 -> 18,50, not 18,00 (5,9 %)');
  assert.equal(wsSalePrice(2700,700),2890,'without the rule: up to 10 tetri');
  assert.ok(!JSON.stringify(c).includes('"cost"'));assert.match(c.products.find(p=>p.id===wsProductId('noy_gift_3')).names.ru,/3 года/);for(const [k,art] of Object.entries(wsCognacArt)){assert.equal(by_(c,k).art,'ws/cog_'+art);assert.ok(fs.existsSync(new URL('../public/media/ws/cog_'+art+'.jpg',import.meta.url)),art)}assert.equal(by_(c,'noy_gift_3').art,'ws/placeholder','no photo found: the placeholder stays');assert.equal(by_(c,'erebuni_30').profile.ws.volume,'0,7 л');assert.match(by_(c,'aznavour').names.ru,/0,7 л/);
- assert.equal((await order(e,[item('ararat_5_050',5)])).error,'WS_MIN_QTY','5 bottles are less than a box');const box=await order(e,[item('ararat_5_050',6)]);assert.equal(box.http,201,JSON.stringify(box).slice(0,200));assert.equal(box.quotes[0].estimate_minor,28800,'6 x 48,00');
- const id=wsProductId('noy_classic_15');await call(e,'manage/wholesale/product',{id,cost_gel:'110,00'},e.owner);assert.equal((await call(e,'catalog?city='+cid)).products.find(p=>p.id===id).price,11750,'a save keeps the rule: 110 x 1,07 = 117,70 -> 117,50');
+ assert.equal((await order(e,[item('ararat_5_050',5)])).error,'WS_MIN_QTY','5 bottles are less than a box');const box=await order(e,[item('ararat_5_050',6)]);assert.equal(box.http,201,JSON.stringify(box).slice(0,200));assert.equal(box.quotes[0].estimate_minor,6*wsSalePrice(4500,700,50),'6 x 48,50');
+ const id=wsProductId('noy_classic_15');await call(e,'manage/wholesale/product',{id,cost_gel:'110,00'},e.owner);assert.equal((await call(e,'catalog?city='+cid)).products.find(p=>p.id===id).price,11800,'a save keeps the rule: 110 x 1,07 = 117,70 -> 118,00 (up)');
 }finally{e.DB.close()}});
 
 test('owner 06.12: nine more cognac photos; migration equals the generator; photos exist; no cost leaks',async()=>{const e=await env();try{
@@ -414,3 +407,9 @@ test('cached catalogue always equals the fresh one after real mutations (order, 
   await g.prepare('UPDATE products SET price=price+50,version=version+1 WHERE id=?').bind(id).run();await flushCatalogRev(g,n);await same('after a price change');
  }finally{forgetCatalog();e.DB.close()}});
 const clockDay=()=>new Date(Date.now()+4*3600000).toISOString().slice(0,10);
+
+test('owner 09.12: «на все должно быть 7 % в опте» — every wholesale good is purchase +7 % rounded up, never below; new goods default to 7 %; migration equals the generator',async()=>{const e=await env();try{
+ const {wsSevenSql}=await import('../src/wholesale-data.mjs');assert.ok(fs.readFileSync(new URL('../migrations/0164_opt_seven_percent.sql',import.meta.url),'utf8').endsWith(wsSevenSql().join('\n')+'\n'));
+ for(const sql of wsSevenSql())e.DB.exec(sql);const rows=(await e.DB.prepare('SELECT p.id,p.cost,p.price,w.round_tetri,w.markup_bps FROM products p JOIN ws_products w ON w.product_id=p.id WHERE p.cost>0').all()).results;assert.ok(rows.length>10);
+ for(const r of rows){assert.equal(r.markup_bps,700,r.id);assert.equal(r.price,wsSalePrice(r.cost,700,r.round_tetri),r.id);assert.ok(r.price>=r.cost*1.07-1e-9,'never below 7 %: '+r.id);assert.ok(r.price<r.cost*1.07+(r.round_tetri===50?50:10),'not more than one rounding step above: '+r.id)}
+ assert.equal((await call(e,'manage/wholesale/overview',{},e.owner)).settings.markup_bps,700)}finally{e.DB.close()}});
