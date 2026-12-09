@@ -429,3 +429,11 @@ test('Owner 04.12: only Anto\'s sujuk is sold by the piece at the same price, th
   assert.deepEqual([by('anto_basturma').profile.mode,by('anto_basturma').price],['WEIGHED',6600]);assert.deepEqual([by('anto_sujuk').profile.mode,by('anto_sujuk').price],['EACH',2750]);
   const two=await call(e,'quote',{city_id:cid,items:[{product_id:pid('anto_sujuk'),selection:{count:2}}],fulfillment:'pickup'});assert.equal(two.http,200,JSON.stringify(two));assert.equal(two.total,5500,'2 pieces = 2 × 27,50 (pickup, no delivery fee)');
   const kg=await call(e,'quote',{city_id:cid,items:[{product_id:pid('anto_sujuk'),selection:{grams:500}}],fulfillment:'pickup'});assert.notEqual(kg.http,200,'grams no longer make sense for a piece')}finally{DB.close()}});
+
+test('owner edits a confirmed order: change a weight, drop a line, add a product; the new sum is the proposal, nothing changes until the buyer (or the owner by phone) agrees',async()=>{const e=await env();try{
+ const {o}=await order(e);await act(e,o,'confirm');const before=await view(e,o),total0=before.total;
+ await act(e,o,'replace',{items:[{product_id:pid('apple_loose'),selection:{grams:3000}},{product_id:pid('banana_loose'),selection:{grams:1000}}]});
+ const c=await view(e,o);assert.equal(c.status,'AWAITING_APPROVAL');assert.equal(c.quotes.length,2,'the order itself is unchanged until agreed');assert.equal(c.total,total0);
+ assert.deepEqual(c.proposal.quotes.map(x=>x.product_id).sort(),[pid('apple_loose'),pid('banana_loose')].sort());assert.equal(c.proposal.quotes.find(x=>x.product_id===pid('apple_loose')).selection.grams,3000);assert.ok(c.proposal.total>0&&c.proposal.total!==total0,'the buyer sees a new sum');
+ const r=await call(e,'order/approve',{id:o.id,key:o.key,version:c.version,proposal_id:c.proposal.id,approved:true});assert.equal(r.status,'WEIGHING');assert.deepEqual(r.quotes.map(x=>x.product_id).sort(),[pid('apple_loose'),pid('banana_loose')].sort());assert.equal(r.total,c.proposal.total);
+ assert.equal((await q(e.DB,'SELECT reserved FROM products WHERE id=?',pid('pear_loose')).first()).reserved,0,'the dropped line gives its reserve back')}finally{e.DB.close()}});
