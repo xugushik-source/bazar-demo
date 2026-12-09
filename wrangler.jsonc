@@ -16,6 +16,10 @@
     }
   ],
   "workers_dev": true,
+  "routes": [
+    { "pattern": "bazarka.ge", "custom_domain": true },
+    { "pattern": "www.bazarka.ge", "custom_domain": true }
+  ],
   "vars": {
     "PUBLIC_STOREFRONT_ORIGIN": "https://xugushik-source.github.io",
     "BAZAR_OWNER_EMAIL": "owner@bazar.local",
