@@ -228,3 +228,12 @@ test('owner 08.12: «Артур Бытхимия» is its own supplier (09:00–
  assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE id LIKE 'akhalkalaki--artur_hh_%' AND vendor_id<>?",bythimVendor.id).first()).n,0);
  assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-artur' AND category<>'household'").first()).n,sweets,'Farmanyan keeps everything else');
  for(const sql of arturHouseholdPriceSql([[1,2500,null]],bythimVendor.id))DB.exec(sql);const c=await call(e,'catalog?city='+cid),p=c.products.find(x=>x.id===householdId(1));assert.equal(p.price,3000);assert.equal(p.vendor_id,bythimVendor.id)}finally{DB.close()}});
+
+test('owner 08.12: prep times — bakery pizza/lamajo 25 min, restaurant dishes 40 min; migration 0163 equals the generator',async()=>{const DB=new LocalD1();migrate(DB);await seed(DB);try{
+ const fs=await import('node:fs'),{prepTimesSql}=await import('../src/prep-eta.mjs');
+ const file=fs.readFileSync(new URL('../migrations/0163_prep_times.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,prepTimesSql().join('\n'));
+ const before=(await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=30").first()).n;
+ for(const sql of prepTimesSql()){DB.exec(sql);DB.exec(sql)}
+ assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=30").first()).n,0,'no 30-minute restaurant dish is left');
+ assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-vypechka' AND category='rf_pizza' AND json_extract(profile,'$.prep_minutes')<>25").first()).n,0,'all bakery dishes 25');
+ assert.ok(before===0||(await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=40").first()).n>=before)}finally{DB.close()}});

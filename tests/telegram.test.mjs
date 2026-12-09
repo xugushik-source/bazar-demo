@@ -347,3 +347,27 @@ test('courier: «Беру» says where the buttons will come; his private card i
  assert.ok(f.sent.some(x=>x.method==='editMessageReplyMarkup'&&x.message_id===oldId&&x.reply_markup.inline_keyboard.length===0),'the old card loses its buttons');
  assert.notEqual((await q(f.DB,'SELECT message_id FROM tg_jobs WHERE link_id=? AND order_id=?',dl.id,o.id).first()).message_id,oldId,'the job now points at the new card');
 }finally{f.DB.close()}});
+
+// Owner 08.12: cooked food — the courier sees when it is ready and to be there 5 minutes earlier.
+test('courier card: cooked dish shows ready time and arrival 5 minutes earlier; nothing for goods without prep time',async()=>{const f=await fixture();try{
+ const {prepEtaLines}=await import('../src/prep-eta.mjs');
+ const d=await member(f,'DRIVER','x'),dl=await bind(f,d,11),gl=await bind(f,f.owner,1,'DRIVER',null,-100),o=await order(f);await checkIn(f,d);await act(f,o,'confirm');await drain(f);await click(f,gl,o,'claim',11);await drain(f);
+ const view=async()=>{const {orderView}=await import('../src/commerce.mjs');return orderView(f.DB,o.id,{id:d.id,owner:false,memberships:[]},null).catch(()=>null)};
+ const row=await q(f.DB,'SELECT * FROM orders WHERE id=?',o.id).first(),oo={...row,quotes:JSON.parse(row.quotes)};
+ assert.deepEqual(await prepEtaLines(f.DB,oo),[],'no prep time on these goods → no line');
+ const pid=oo.quotes[0].product_id;await q(f.DB,"UPDATE products SET profile=json_set(profile,'$.prep_minutes',40) WHERE id=?",pid).run();
+ const ev=await q(f.DB,"SELECT at FROM events WHERE order_id=? AND event IN('CONFIRM','CONFIRM_PHONE') ORDER BY rowid LIMIT 1",o.id).first(),t0=Date.parse(ev.at);
+ const lines=await prepEtaLines(f.DB,{...oo,confirmed:1,status:'WEIGHING'});assert.equal(lines.length,1);assert.match(lines[0],/готовится 40 мин/);assert.match(lines[0],/Быть там к \d\d:\d\d \(за 5 мин до готовности\)/);
+ const hhmm=ms=>{const m=new Date(ms+4*3600000);return String(m.getUTCHours()).padStart(2,'0')+':'+String(m.getUTCMinutes()).padStart(2,'0')};
+ assert.ok(lines[0].includes('≈ '+hhmm(t0+40*60000)),'ready = confirmation + 40 min (Tbilisi time)');assert.ok(lines[0].includes('к '+hhmm(t0+35*60000)),'arrive = ready − 5');
+ assert.deepEqual(await prepEtaLines(f.DB,{...oo,confirmed:1,status:'READY'}),[],'once ready the line is gone');
+ await q(f.DB,"UPDATE tg_jobs SET revision=revision+1,next_at=0 WHERE link_id=? AND order_id=?",dl.id,o.id).run();await drain(f);
+ const card=f.sent.filter(x=>x.method==='sendMessage'||x.method==='editMessageText').filter(x=>x.chat_id===dl.chat_id).map(x=>x.text).join('\n');assert.match(card,/готовится 40 мин/,'the courier\'s private card carries the line');assert.match(card,/Быть там к/)}finally{f.DB.close()}});
+// Owner 08.12: «висит» — the courier's «ещё собирают» now says what exactly the order waits for.
+test('courier card names what the order waits for: the supplier still weighing, then the buyer',async()=>{const f=await fixture();try{
+ const d=await member(f,'DRIVER','x'),dl=await bind(f,d,11),gl=await bind(f,f.owner,1,'DRIVER',null,-100),o=await order(f);await checkIn(f,d);await act(f,o,'confirm');await drain(f);
+ await click(f,gl,o,'claim',11);await drain(f);
+ const texts=()=>f.sent.filter(x=>x.method==='sendMessage'&&x.chat_id===dl.chat_id).map(x=>x.text).join('\n');
+ assert.match(texts(),/ещё собирают/);assert.match(texts(),/Ждём поставщика/,'names the wait');assert.match(texts(),/Ждём поставщика: [^\n—]*[А-Яа-яA-Za-z]/,'with the supplier name');
+ await q(f.DB,"UPDATE orders SET status='CUSTOMER_REVIEW',version=version+1 WHERE id=?",o.id).run();await q(f.DB,"UPDATE tg_jobs SET revision=revision+1,next_at=0 WHERE link_id=? AND order_id=?",dl.id,o.id).run();await drain(f);
+ assert.match(texts(),/Ждём покупателя/,'then the buyer')}finally{f.DB.close()}});
