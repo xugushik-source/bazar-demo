@@ -9697,5 +9697,12 @@
     "license": "owner-provided product photo",
     "file": "public/media/persimmon-dried.jpg",
     "sha256": "55d23973d986c3a1d355935bb4df823bb835faf33c2058a0e42380cc205980dd"
+  },
+  {
+    "key": "artur-candy-moskvichka",
+    "source": "owner: photo sent by the owner 11.12 («Москвичка» caramel, supplier Артур Фарманян)",
+    "license": "owner-provided product photo",
+    "file": "public/media/artur-candy-moskvichka.jpg",
+    "sha256": "80a0dd3a59155d8baea2a0b4e1f0f52531aed97c8bee880a43e89db83002a855"
   }
 ]

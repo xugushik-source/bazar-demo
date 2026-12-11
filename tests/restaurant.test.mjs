@@ -234,3 +234,8 @@ test('owner 11.12: dried persimmon — cost 12, price 15 per kg, from 1 kg, step
  assert.ok(fs.readFileSync(new URL('../migrations/0168_persimmon_dried.sql',import.meta.url),'utf8').endsWith(persimmonSql().join('\n')+'\n'));
  const e=await env();e.DB.exec(`INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('${persimmonVendor}','akhalkalaki','{"ru":"Каро"}')`);for(const s of persimmonSql())e.DB.exec(s);const c=await call(e,'catalog?city=akhalkalaki'),p=c.products.find(x=>x.id===persimmonId);
  assert.equal(p.price,1500);assert.deepEqual([p.profile.minimum_g,p.profile.order_step_g],[1000,500]);assert.equal(p.category,'dried');assert.ok(!('cost' in p))});
+
+test('owner 11.12: «Москвичка» caramel by weight from Artur — cost 18, price 23 per kg, from 500 g, step 200 g; migration equals the generator',async()=>{const fs=await import('node:fs'),{moskvichkaSql,moskvichkaId}=await import('../src/moskvichka-1211.mjs');
+ assert.ok(fs.readFileSync(new URL('../migrations/0169_moskvichka.sql',import.meta.url),'utf8').endsWith(moskvichkaSql().join('\n')+'\n'));
+ const e=await env();e.DB.exec("INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-artur','akhalkalaki','{\"ru\":\"Артур\"}')");for(const s of moskvichkaSql())e.DB.exec(s);const c=await call(e,'catalog?city=akhalkalaki'),p=c.products.find(x=>x.id===moskvichkaId);
+ assert.equal(p.price,2300);assert.deepEqual([p.profile.minimum_g,p.profile.order_step_g],[500,200]);assert.equal(p.category,'sweets');assert.ok(!('cost' in p))});
