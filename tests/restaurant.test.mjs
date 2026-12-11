@@ -209,3 +209,18 @@ test('owner 04.12: Mado is switched off until the owner switches it on — no go
  if(mado){const q=await call(e,'quote',{city_id:cid,items:[{product_id:mado,selection:{count:1}}],fulfillment:'delivery'});assert.notEqual(q.http,200,'no order on its goods')}
  assert.ok((await e.DB.prepare("SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-mado'").first()).n>0,'its goods stay in the database');
  assert.match(fs.readFileSync(new URL('../src/supplier-check.mjs',import.meta.url),'utf8'),/JOIN vendors v ON v\.id=l\.ref_id WHERE l\.kind='SUPPLIER' AND l\.active=1 AND v\.active=1/,'no morning list for a switched-off supplier')}finally{e.DB.close()}});
+
+test('owner 11.12: six cheeses of «Джавахетские луга» in retail (by the kilo) and ОПТ at the owner\'s prices; a new cost in the bot keeps the owner\'s ratios for both; migration equals the generator',async()=>{const e=await env();try{
+ const {cheeseSql,cheeseRows,cheeseId,cheeseWsId,cheeseRetail,cheeseWsSyncSql,cheeseWsIds}=await import('../src/cheese-1211.mjs');
+ assert.ok(fs.readFileSync(new URL('../migrations/0165_cheese_javakheti.sql',import.meta.url),'utf8').endsWith(cheeseSql().join('\n')+'\n'));
+ for(const s of cheeseSql())e.DB.exec(s);const c=await call(e,'catalog?city='+cid),P=id=>c.products.find(p=>p.id===id);
+ const want={lori:[2600,2400],chechil:[2600,2400],suluguni:[2600,2400],zavod_fresh:[2200,11550],zavod_brine:[2000,10450],tenili:[3000,2800]};
+ for(const [k,[r,w]] of Object.entries(want)){assert.equal(P(cheeseId(k)).price,r,k);assert.equal(P(cheeseWsId(k)).price,w,k+' опт');assert.ok(!('cost' in P(cheeseId(k))))}
+ assert.deepEqual([P(cheeseId('lori')).profile.minimum_g,P(cheeseId('lori')).profile.order_step_g],[2000,500]);assert.deepEqual([P(cheeseId('zavod_brine')).profile.minimum_g,P(cheeseId('zavod_brine')).profile.order_step_g],[3000,2500]);
+ assert.deepEqual([P(cheeseWsId('suluguni')).profile.ws.min,P(cheeseWsId('suluguni')).profile.ws.step,P(cheeseWsId('suluguni')).profile.ws.unit],[3,3,'kg']);assert.match(P(cheeseWsId('zavod_fresh')).names.ru,/головка ≈5,5 кг/);
+ // Karen raises suluguni to 24 ₾: retail 26/22 → 28,40; ОПТ 24/22 → 26,20
+ assert.equal(cheeseRetail(cheeseId('suluguni'),2400),2840);for(const s of cheeseWsSyncSql(cheeseId('suluguni'),2400))e.DB.exec(s);
+ const ws=await e.DB.prepare('SELECT cost,price FROM products WHERE id=?').bind(cheeseWsId('suluguni')).first();assert.deepEqual([ws.cost,ws.price],[2400,2620]);
+ for(const s of cheeseWsSyncSql(cheeseId('zavod_fresh'),2200))e.DB.exec(s);const h=await e.DB.prepare('SELECT cost,price FROM products WHERE id=?').bind(cheeseWsId('zavod_fresh')).first();assert.deepEqual([h.cost,h.price],[12100,12710],'a head = 5,5 kg');
+ assert.ok(cheeseWsIds.has(cheeseWsId('lori')));const {retailOnCost}=await import('../src/price-rules.mjs');assert.equal(retailOnCost({id:cheeseId('lori'),vendor_id:'akhalkalaki-javakheti-luga',cost:2200,price:2600},2000).price,2370,'down too: 20 × 26/22 = 23,64 → 23,70');
+ assert.match(fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),/\['dairy',\['dairy'\]\]/)}finally{e.DB.close()}});

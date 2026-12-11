@@ -395,7 +395,7 @@ test('Owner 19.11: greens at Karo — five weighed products, cost 10.00, price 1
   assert.equal((await quote(200)).estimate_minor??(await quote(200)).total-(await quote(200)).delivery_fee,250,'200 g of dill = 2.50');
   assert.equal(ru.length,new Set(ru).size)}finally{DB.close()}});
 
-test('Owner 19.11: a weighed product may start below 1 kg (profile.default_g) — greens start at 200 g, everything else as before',async()=>{const fs=await import('node:fs'),app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.ok(app.includes("Math.max(p.profile.minimum_g,p.profile.default_g||(['dried','nuts'].includes(p.category)?250:p.category==='grains'?500:1000))"))});
+test('Owner 11.12: a weighed product starts at its minimum (apple from 500 g shows 500 g, not 1 kg); steps go from the minimum',async()=>{const fs=await import('node:fs'),app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.ok(app.includes("p.profile.mode==='WEIGHED'?{grams:p.profile.minimum_g}"))});
 
 test('Owner 19.11: each green has its own photo (not the one shared «herbs» picture); migration equals the generator; every photo file exists, is registered and has a recorded source',async()=>{const fs=await import('node:fs'),{greensPhotoSql,greensPhotos}=await import('../src/greens-photos-1119.mjs'),{greensSql}=await import('../src/greens-1119.mjs'),{mediaVersions}=await import('../public/media-versions.js');
  assert.equal(fs.readFileSync(new URL('../migrations/0117_greens_photos.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n'),greensPhotoSql().join('\n'));
