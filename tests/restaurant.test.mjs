@@ -216,8 +216,8 @@ test('owner 11.12: six cheeses of «Джавахетские луга» in retai
  for(const s of cheeseSql())e.DB.exec(s);const c=await call(e,'catalog?city='+cid),P=id=>c.products.find(p=>p.id===id);
  const want={lori:[2600,2400],chechil:[2600,2400],suluguni:[2600,2400],zavod_fresh:[2200,11550],zavod_brine:[2000,10450],tenili:[3000,2800]};
  for(const [k,[r,w]] of Object.entries(want)){assert.equal(P(cheeseId(k)).price,r,k);assert.equal(P(cheeseWsId(k)).price,w,k+' опт');assert.ok(!('cost' in P(cheeseId(k))))}
- assert.deepEqual([P(cheeseId('lori')).profile.minimum_g,P(cheeseId('lori')).profile.order_step_g],[1000,200]);assert.deepEqual([P(cheeseId('zavod_brine')).profile.minimum_g,P(cheeseId('zavod_brine')).profile.order_step_g],[3000,2500]);
- assert.deepEqual([P(cheeseWsId('suluguni')).profile.ws.min,P(cheeseWsId('suluguni')).profile.ws.step,P(cheeseWsId('suluguni')).profile.ws.unit],[3,1,'kg']);assert.match(P(cheeseWsId('zavod_fresh')).names.ru,/головка ≈5,5 кг/);
+ assert.deepEqual([P(cheeseId('lori')).profile.minimum_g,P(cheeseId('lori')).profile.order_step_g],[2000,500]);assert.deepEqual([P(cheeseId('zavod_brine')).profile.minimum_g,P(cheeseId('zavod_brine')).profile.order_step_g],[3000,2500]);
+ assert.deepEqual([P(cheeseWsId('suluguni')).profile.ws.min,P(cheeseWsId('suluguni')).profile.ws.step,P(cheeseWsId('suluguni')).profile.ws.unit],[3,3,'kg']);assert.match(P(cheeseWsId('zavod_fresh')).names.ru,/головка ≈5,5 кг/);
  // Karen raises suluguni to 24 ₾: retail 26/22 → 28,40; ОПТ 24/22 → 26,20
  assert.equal(cheeseRetail(cheeseId('suluguni'),2400),2840);for(const s of cheeseWsSyncSql(cheeseId('suluguni'),2400))e.DB.exec(s);
  const ws=await e.DB.prepare('SELECT cost,price FROM products WHERE id=?').bind(cheeseWsId('suluguni')).first();assert.deepEqual([ws.cost,ws.price],[2400,2620]);
