@@ -9690,5 +9690,12 @@
     "license": "owner-provided product photo",
     "file": "public/media/artur-butter-anchor-bulk.jpg",
     "sha256": "195b753af41529987e3510a742f8f5782a983b803beef54946a73603d4df63ef"
+  },
+  {
+    "key": "persimmon-dried",
+    "source": "owner: photo sent by the owner 11.12 (dried persimmon)",
+    "license": "owner-provided product photo",
+    "file": "public/media/persimmon-dried.jpg",
+    "sha256": "55d23973d986c3a1d355935bb4df823bb835faf33c2058a0e42380cc205980dd"
   }
 ]
