@@ -1,0 +1,1 @@
+UPDATE products SET profile=json_set(profile,'$.order_step_g',100,'$.minimum_g',500),version=version+1 WHERE id='akhalkalaki--artur_candy_moskvichka' AND (json_extract(profile,'$.order_step_g') IS NOT 100 OR json_extract(profile,'$.minimum_g') IS NOT 500);
