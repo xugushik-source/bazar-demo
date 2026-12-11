@@ -3,7 +3,7 @@
 // changes by itself: the owner gets the request with the new retail price (src/price-rules.mjs) and accepts, rejects or types
 // his own retail price. Group membership is the trust boundary, as for orders (src/supplier-bot.mjs).
 import {q,parse,clock,own}from './commerce.mjs';import {fail,uuid,now,token,text}from './security.mjs';import {botWords}from './bot-words.mjs';
-import {retailFor,retailOnCost}from './price-rules.mjs';import {journalPrice}from './price-journal.mjs';import {closedToday,FOREVER}from './supplier-day.mjs';
+import {retailFor,retailOnCost}from './price-rules.mjs';import {cheeseWsIds,cheeseWsSyncSql}from './cheese-1211.mjs';import {journalPrice}from './price-journal.mjs';import {closedToday,FOREVER}from './supplier-day.mjs';
 const TZ='Asia/Tbilisi',PAGE=8,W=l=>botWords[l]||botWords.ru,money=n=>n==null?'—':(n/100).toFixed(2)+' ₾';
 export const supplierActions=['ask_supplier','sc_all','sc_all_ok','sc_list','sc_close','sc_price','sc_done','sc_done_ok','pr_ok','pr_no','pr_own'];
 const weighted=p=>['WEIGHED','WHOLE_BY_WEIGHT','PREWEIGHED'].includes(parse(p.profile,{}).mode);
@@ -11,7 +11,8 @@ const label=(p,lang)=>{const n=parse(p.names,{});return n[lang]||n.ru||p.id};
 const unit=(p,lang)=>weighted(p)?W(lang).perKg:W(lang).perPiece;
 async function button(db,l,caption,payload){const id=token().slice(0,32);await q(db,'INSERT INTO tg_buttons(id,link_id,order_id,version,payload,expires) VALUES(?,?,NULL,NULL,?,?)',id,l.id,JSON.stringify(payload),Date.now()+3*86400000).run();return {text:caption,callback_data:'bz:'+id}}
 const vendorName=async(db,id,lang)=>{const v=await q(db,'SELECT names FROM vendors WHERE id=?',id).first(),n=parse(v?.names,{});return n[lang]||n.ru||id};
-const goods=async(db,vendor)=>(await q(db,'SELECT * FROM products WHERE vendor_id=? AND active=1 AND category<>? ORDER BY category,id',vendor,'household').all()).results;
+// owner 11.12: a cheese's ОПТ twin is not listed — it follows the retail cheese's cost
+const goods=async(db,vendor)=>(await q(db,'SELECT * FROM products WHERE vendor_id=? AND active=1 AND category<>? ORDER BY category,id',vendor,'household').all()).results.filter(p=>!cheeseWsIds.has(p.id));
 // The morning question, once a day per group. Owner 07.11: asked at 08:00 and answered by 09:00, before orders open — silence
 // means everything is there at the listed costs.
 export const ASK_FROM=480,ASK_UNTIL=540;
@@ -90,6 +91,6 @@ export async function supplierDialog(db,env,call,m,l,d,user){const w=W(l.lang),v
 // The owner's decision: cost and retail change together, only if nobody changed the product since the request.
 async function decide(db,env,call,r,price,user,quiet=false){const res=await q(db,'UPDATE products SET cost=?,price=?,version=version+1 WHERE id=? AND version=? AND active=1',r.new_cost,price,r.product_id,r.product_version).run();
  if(!res.meta.changes){await q(db,"UPDATE price_requests SET state='STALE',decided_by=?,decided_at=? WHERE id=?",user.id,now(),r.id).run();for(const o of(await db.prepare("SELECT * FROM tg_links WHERE kind='OWNER' AND active=1").all()).results)await call(env,'sendMessage',{chat_id:o.chat_id,text:W(o.lang).prStale}).catch(()=>{});return {ok:false}}
- await journalPrice(db,r,price,user.id==='auto'?'автоматически (до ±30 %)':'владелец');await db.batch([q(db,"UPDATE price_requests SET state='APPROVED',final_price=?,decided_by=?,decided_at=? WHERE id=?",price,user.id,now(),r.id),q(db,'INSERT INTO operations_audit(id,at,actor,event,data) VALUES(?,?,?,?,?)',uuid(),now(),user.id,'PRICE_CHANGE',JSON.stringify({product_id:r.product_id,cost:[r.old_cost,r.new_cost],price:[r.old_price,price],request:r.id}))]);
+ await journalPrice(db,r,price,user.id==='auto'?'автоматически (до ±30 %)':'владелец');await db.batch([...cheeseWsSyncSql(r.product_id,r.new_cost).map(sql=>db.prepare(sql)),q(db,"UPDATE price_requests SET state='APPROVED',final_price=?,decided_by=?,decided_at=? WHERE id=?",price,user.id,now(),r.id),q(db,'INSERT INTO operations_audit(id,at,actor,event,data) VALUES(?,?,?,?,?)',uuid(),now(),user.id,'PRICE_CHANGE',JSON.stringify({product_id:r.product_id,cost:[r.old_cost,r.new_cost],price:[r.old_price,price],request:r.id}))]);
  await tellSupplier(db,env,call,{...r,final_price:price},'prApproved');if(!quiet)for(const o of(await db.prepare("SELECT * FROM tg_links WHERE kind='OWNER' AND active=1").all()).results)await call(env,'sendMessage',{chat_id:o.chat_id,text:W(o.lang).prApprovedOwner.replace('{price}',money(price)).replace('{cost}',money(r.new_cost))}).catch(()=>{});return {ok:true}}
 async function tellSupplier(db,env,call,r,key){const p=await q(db,'SELECT * FROM products WHERE id=?',r.product_id).first();for(const l of(await q(db,"SELECT * FROM tg_links WHERE kind='SUPPLIER' AND active=1 AND ref_id=?",r.vendor_id).all()).results)await call(env,'sendMessage',{chat_id:l.chat_id,text:W(l.lang)[key].replace('{name}',label(p,l.lang)).replace('{cost}',money(r.new_cost)).replace('{price}',money(r.final_price))}).catch(()=>{})}
