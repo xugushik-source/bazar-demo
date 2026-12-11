@@ -237,3 +237,8 @@ test('owner 08.12: prep times — bakery pizza/lamajo 25 min, restaurant dishes 
  assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=30").first()).n,0,'no 30-minute restaurant dish is left');
  assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-vypechka' AND category='rf_pizza' AND json_extract(profile,'$.prep_minutes')<>25").first()).n,0,'all bakery dishes 25');
  assert.ok(before===0||(await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=40").first()).n>=before)}finally{DB.close()}});
+
+test('owner 11.12: Артур Бытхимия has a pickup address (Налбандяна, 13), set by migration 0171',async()=>{const fs=await import('node:fs'),{bythimSql,bythimPickupSql}=await import('../src/artur-bythim.mjs');
+ const file=fs.readFileSync(new URL('../migrations/0171_bythim_pickup.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,bythimPickupSql().join('\n'));
+ const DB=new LocalD1();migrate(DB);await seed(DB);try{for(const sql of bythimSql())DB.exec(sql);for(const sql of bythimPickupSql()){DB.exec(sql);DB.exec(sql)}
+ const v=await q(DB,"SELECT pickup FROM vendors WHERE id='akhalkalaki-bythim'").first();assert.match(JSON.parse(v.pickup).ru,/Налбандяна, 13/);assert.ok(JSON.parse(v.pickup).hy&&JSON.parse(v.pickup).ka)}finally{DB.close()}});
