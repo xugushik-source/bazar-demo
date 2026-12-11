@@ -224,3 +224,8 @@ test('owner 11.12: six cheeses of «Джавахетские луга» in retai
  for(const s of cheeseWsSyncSql(cheeseId('zavod_fresh'),2200))e.DB.exec(s);const h=await e.DB.prepare('SELECT cost,price FROM products WHERE id=?').bind(cheeseWsId('zavod_fresh')).first();assert.deepEqual([h.cost,h.price],[12100,12710],'a head = 5,5 kg');
  assert.ok(cheeseWsIds.has(cheeseWsId('lori')));const {retailOnCost}=await import('../src/price-rules.mjs');assert.equal(retailOnCost({id:cheeseId('lori'),vendor_id:'akhalkalaki-javakheti-luga',cost:2200,price:2600},2000).price,2370,'down too: 20 × 26/22 = 23,64 → 23,70');
  assert.match(fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),/\['dairy',\['dairy'\]\]/)}finally{e.DB.close()}});
+
+test('owner 11.12: Anchor butter by weight from Artur Farmanyan — cost 34, price 40 per kg, weighed; migration equals the generator',async()=>{const fs=await import('node:fs'),{anchorBulkSql,anchorBulkId}=await import('../src/anchor-1211.mjs');
+ assert.ok(fs.readFileSync(new URL('../migrations/0166_anchor_bulk.sql',import.meta.url),'utf8').endsWith(anchorBulkSql().join('\n')+'\n'));
+ const e=await env();e.DB.exec("INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-artur','akhalkalaki','{\"ru\":\"Артур\"}')");for(const s of anchorBulkSql())e.DB.exec(s);const c=await call(e,'catalog?city=akhalkalaki'),p=c.products.find(x=>x.id===anchorBulkId);
+ assert.equal(p.price,4000);assert.equal(p.profile.mode,'WEIGHED');assert.deepEqual([p.profile.minimum_g,p.profile.order_step_g],[1000,500]);assert.equal(p.category,'dairy');assert.ok(!('cost' in p),'закуп не уходит покупателю')});
