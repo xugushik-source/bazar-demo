@@ -8,3 +8,7 @@ export function bythimSql(){const s=x=>"'"+String(x).replaceAll("'","''")+"'",V=
  return [`INSERT INTO vendors(id,city_id,names) SELECT ${s(V.id)},${s(V.city_id)},${s(JSON.stringify(V.names))} WHERE EXISTS(SELECT 1 FROM cities WHERE id=${s(V.city_id)}) ON CONFLICT(id) DO NOTHING;`,
   `UPDATE vendors SET open_minute=${bythimHours.open_minute},close_minute=${bythimHours.close_minute} WHERE id=${s(V.id)} AND (open_minute IS NOT ${bythimHours.open_minute} OR close_minute IS NOT ${bythimHours.close_minute});`,
   `UPDATE products SET vendor_id=${s(V.id)},version=version+1 WHERE category='household' AND id LIKE ${s(V.city_id+'--artur_hh_%')} AND vendor_id=${s(arturVendor.id)} AND EXISTS(SELECT 1 FROM vendors WHERE id=${s(V.id)});`]}
+
+// Owner 11.12: where the courier picks up Bythim goods. The hy/ka street spellings are a transliteration — to be checked by a native speaker.
+export const bythimPickup={ru:'ул. Налбандяна, 13',hy:'Նալբանդյան փողոց, 13',ka:'ნალბანდიანის ქუჩა, 13'};
+export const bythimPickupSql=()=>[`UPDATE vendors SET pickup='${JSON.stringify(bythimPickup).replace(/'/g,"''")}' WHERE id='${bythimVendor.id}';`];
