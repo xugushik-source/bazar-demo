@@ -241,3 +241,8 @@ test('owner 11.12: «Москвичка» caramel by weight from Artur — cost 
  assert.equal(p.price,2300);assert.deepEqual([p.profile.minimum_g,p.profile.order_step_g],[500,200]);assert.equal(p.category,'sweets');assert.ok(!('cost' in p));
  const {moskvichkaStepSql}=await import('../src/moskvichka-step-1211.mjs');assert.ok(fs.readFileSync(new URL('../migrations/0170_moskvichka_step100.sql',import.meta.url),'utf8').endsWith(moskvichkaStepSql().join('\n')+'\n'));for(const s of moskvichkaStepSql())e.DB.exec(s);const p2=(await call(e,'catalog?city=akhalkalaki')).products.find(x=>x.id===moskvichkaId);assert.deepEqual([p2.profile.minimum_g,p2.profile.order_step_g],[500,100],'owner 11.12: step 100 g');
  const {priceBasket}=await import('../src/commerce.mjs');const b=await priceBasket(e.DB,{city_id:'akhalkalaki',items:[{product_id:moskvichkaId,selection:{grams:1000}}]});assert.equal(b.estimate_minor,2300,'1 kg can be ordered')});
+
+test('owner 11.12: a weighed step counts from the minimum — «от 500 г, шаг 200 г» takes 500, 700, 900 g (not only multiples of 200)',async()=>{const fn=(await import('../src/weight-policy.mjs')).quote;
+ const product={id:'x',mode:'WEIGHED',policy_version:1,currency:'GEL',minimum_g:500,order_step_g:200,tolerance_bps:1000,tolerance_cap_g:1000000,price_per_kg_minor:2300};
+ for(const g of [500,700,900,1100])assert.doesNotThrow(()=>fn(product,{grams:g},'l1'),String(g));for(const g of [400,600,800])assert.throws(()=>fn(product,{grams:g},'l1'),/INVALID_ORDER_STEP/,String(g));
+ const old={...product,minimum_g:1000,order_step_g:500};for(const g of [1000,1500,2000])assert.doesNotThrow(()=>fn(old,{grams:g},'l1'));assert.throws(()=>fn(old,{grams:1200},'l1'),/INVALID_ORDER_STEP/)});
