@@ -17,7 +17,7 @@ export function quote(product, selection, lineId) {
   const q={line_id:lineId,product_id:p.id,variant_id:p.variant_id||p.id,currency:p.currency,mode,policy_version:p.policy_version,product:p,selection:s};
   if(mode==='WEIGHED') {
     const target=int(s.grams,1),step=int(p.order_step_g,1),min=int(p.minimum_g,1);
-    if(target<min||target%step)throw Error('INVALID_ORDER_STEP');
+    if(target<min||(target-min)%step)throw Error('INVALID_ORDER_STEP');// owner 11.12: steps go from the minimum (500, 700, 900 g for «от 500 г, шаг 200 г»)
     const bps=int(p.tolerance_bps,0,2000),cap=int(p.tolerance_cap_g,0);// owner 06.11: fruit and vegetables up to ±20 %
     const tolerance=Math.min(Math.floor(target*bps/10000),cap);
     q.target_g=target;q.min_g=Math.max(1,target-tolerance);q.max_g=target+tolerance;

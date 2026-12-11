@@ -239,3 +239,8 @@ test('owner 11.12: «Москвичка» caramel by weight from Artur — cost 
  assert.ok(fs.readFileSync(new URL('../migrations/0169_moskvichka.sql',import.meta.url),'utf8').endsWith(moskvichkaSql().join('\n')+'\n'));
  const e=await env();e.DB.exec("INSERT OR IGNORE INTO vendors(id,city_id,names) VALUES('akhalkalaki-artur','akhalkalaki','{\"ru\":\"Артур\"}')");for(const s of moskvichkaSql())e.DB.exec(s);const c=await call(e,'catalog?city=akhalkalaki'),p=c.products.find(x=>x.id===moskvichkaId);
  assert.equal(p.price,2300);assert.deepEqual([p.profile.minimum_g,p.profile.order_step_g],[500,200]);assert.equal(p.category,'sweets');assert.ok(!('cost' in p))});
+
+test('owner 11.12: a weighed step counts from the minimum — «от 500 г, шаг 200 г» takes 500, 700, 900 g (not only multiples of 200)',async()=>{const fn=(await import('../src/weight-policy.mjs')).quote;
+ const product={id:'x',mode:'WEIGHED',policy_version:1,currency:'GEL',minimum_g:500,order_step_g:200,tolerance_bps:1000,tolerance_cap_g:1000000,price_per_kg_minor:2300};
+ for(const g of [500,700,900,1100])assert.doesNotThrow(()=>fn(product,{grams:g},'l1'),String(g));for(const g of [400,600,800])assert.throws(()=>fn(product,{grams:g},'l1'),/INVALID_ORDER_STEP/,String(g));
+ const old={...product,minimum_g:1000,order_step_g:500};for(const g of [1000,1500,2000])assert.doesNotThrow(()=>fn(old,{grams:g},'l1'));assert.throws(()=>fn(old,{grams:1200},'l1'),/INVALID_ORDER_STEP/)});
