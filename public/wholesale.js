@@ -45,7 +45,7 @@ function crumbs(){const t=ctx.t,w=wsData(),parts=[`<button type="button" data-ws
  return `<nav class="ws-crumbs" aria-label="${ctx.esc(t('group_wholesale'))}">${parts.join('<i aria-hidden="true">›</i>')}</nav>`}
 
 // Owner 12.12: every section tile carries a real photo (not a letter): the photos already on the site, one per section.
-const WS_PHOTO={chem:'artur-hh-001',household:'artur-hh-011',cognac:'noy10-050',strong:'ararat-akhtamar-050',vodka:'mado-gubernator-050',fish:'artur-salmon-steak',fresh:'../media-tiles/meat',cheese:'cheese',dairyws:'artur-kefir-1',sausage:'sausage',meatprod:'sausage',sliced:'sausage',frankfurters:'mado-sausages-vienna-500',snacks:'mado-jerky-beef-030',energy:'mado-adrenaline-025',canned:'artur-stew-beef-500',softdrinks:'kri-cola-050',grocery:'buckwheat'};
+const WS_PHOTO={chem:'artur-hh-001',household:'artur-hh-011',cognac:'noy10-050',strong:'ararat-akhtamar-050',vodka:'mado-gubernator-050',fish:'trout-rainbow',fresh:'../media-tiles/meat',cheese:'cheese',dairyws:'artur-kefir-1',sausage:'sausage',meatprod:'sausage',sliced:'sausage',frankfurters:'mado-sausages-vienna-500',snacks:'mado-jerky-beef-030',energy:'mado-adrenaline-025',canned:'artur-stew-beef-500',softdrinks:'kri-cola-050',grocery:'buckwheat'};
 const photo=o=>WS_PHOTO[o?.id]&&!o.logo?`<img class="ws-cat-photo" src="/media/${WS_PHOTO[o.id]}.jpg" alt="" width="132" height="96" loading="lazy">`:null;
 const navCard=(attrs,o,sub,count)=>`<button type="button" class="ws-nav-card" data-ws="go" ${attrs}>${photo(o)||logo(o,ctx.name(o))}<b>${ctx.esc(ctx.name(o))}</b>${sub?`<small>${ctx.esc(sub)}</small>`:''}<small>${ctx.esc(ctx.t('wsGoods').replace('{n}',count))}</small></button>`;
 
