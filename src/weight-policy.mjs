@@ -29,7 +29,10 @@ export function quote(product, selection, lineId) {
     const range=p.ranges?.find(r=>r.id===s.range_id);
     if(!range)throw Error('INVALID_SIZE_RANGE');
     q.each_min_g=int(range.min_g,1);q.each_max_g=int(range.max_g,q.each_min_g);
-    q.each_estimate_g=int(s.each_g===undefined?range.estimate_g:s.each_g,q.each_min_g,q.each_max_g);// owner 12.12: a wholesale head (cheese 5–7 kg) is ordered at the weight the buyer picks; the supplier's scale decides the bill
+    // owner 12.12: a wholesale head (cheese 5–7 kg) is ordered at the weight the buyer picks, up to pick_max_g (6.5); from the second head on, each is at least the usual weight (5.5). The supplier's scale decides the bill.
+    const pick=range.pick_max_g===undefined?q.each_max_g:int(range.pick_max_g,q.each_min_g,q.each_max_g),each=s.each_g===undefined?range.estimate_g:int(s.each_g,q.each_min_g,pick);
+    if(q.count>1&&s.each_g!==undefined&&each<range.estimate_g)throw Error('INVALID_SIZE_RANGE');
+    q.each_estimate_g=int(each,q.each_min_g,q.each_max_g);
     q.target_g=q.each_estimate_g*q.count;q.min_g=q.each_min_g*q.count;q.max_g=q.each_max_g*q.count;
     q.estimate_minor=weightPrice(p.price_per_kg_minor,q.target_g);
     q.maximum_minor=weightPrice(p.price_per_kg_minor,q.max_g);

@@ -2,7 +2,7 @@
 // profile.ws = {min, step, category_id, brand_id, manufacturer_id, volume}; nothing about cost, markup or stock reaches this file.
 // app.js gives a context (data, language, helpers, basket access) once through init(); the module draws the section and reacts to
 // its own [data-ws] controls, so the retail code stays as it was. The server checks the same minimum again on every quote and order.
-import {isHead,headRange,headStep,headFromTotal,headSelection,headEstimate,headTotal}from './heads.js';
+import {isHead,headRange,headStart,headStep,headFromTotal,headSelection,headEstimate,headTotal}from './heads.js';
 const MAX=5000;
 let ctx=null;
 const state={cat:'',brand:'',man:'',qty:{},head:{}};
@@ -15,7 +15,7 @@ const brandOf=p=>wsData().brands.find(b=>b.id===p.profile.ws.brand_id)||null;
 const manOf=p=>{const b=brandOf(p),id=p.profile.ws.manufacturer_id||b?.manufacturer_id||null;return wsData().manufacturers.find(m=>m.id===id)||null};
 const inCart=p=>ctx.basket().find(b=>b.product_id===p.id);
 const kgText=g=>(g/1000).toFixed(1).replace('.',',');
-const headState=p=>{const r=headRange(p),c=inCart(p)?.selection;return state.head[p.id]??(c?.each_g?{n:c.count,each:c.each_g}:{n:1,each:r.estimate_g})};
+const headState=p=>{const r=headRange(p),c=inCart(p)?.selection;return state.head[p.id]??(c?.each_g?{n:c.count,each:c.each_g}:headStart(r))};
 const headInfo=(p,h)=>h.n?ctx.t('wsHeadInfo').replace('{n}',h.n).replace('{kg}',kgText(h.each)):ctx.t('wsHeadZero');
 const headControl=(p,h,cart)=>`<div class="ws-qty${cart?' ws-qty-cart':''}"><button type="button" data-ws="${cart?'hcdec':'hdec'}" data-id="${ctx.esc(p.id)}" aria-label="−" ${!cart&&!h.n?'disabled':''}>−</button><input type="number" inputmode="decimal" min="0" max="140" step="0.1" value="${(headTotal(h)/1000).toFixed(1)}" data-ws-head${cart?'c':''}="${ctx.esc(p.id)}" aria-label="${ctx.esc(ctx.t('wsKg'))}"><button type="button" data-ws="${cart?'hcinc':'hinc'}" data-id="${ctx.esc(p.id)}" aria-label="+">+</button></div><p class="ws-head-info" data-ws-info>${ctx.esc(headInfo(p,h))}</p>`;
 
@@ -98,7 +98,7 @@ export function wsCartBlock(q){const t=ctx.t,rows=q.quotes.filter(l=>isWs(ctx.da
   `<div class="ws-row-ctl"><div class="ws-qty ws-qty-cart"><button type="button" data-ws="cdec" data-id="${ctx.esc(p.id)}" aria-label="−" ${n<=w.min?'disabled':''}>−</button><input type="number" inputmode="numeric" min="${w.min}" max="${MAX}" step="${w.step||1}" value="${n}" data-ws-cqty="${ctx.esc(p.id)}" aria-label="${ctx.esc(U(p,'wsPcs'))}"><button type="button" data-ws="cinc" data-id="${ctx.esc(p.id)}" aria-label="+">+</button></div><small>${ctx.esc(U(p,'wsMin').replace('{n}',w.min))}</small><button type="button" data-do="remove" data-id="${ctx.esc(p.id)}">${ctx.esc(t('remove'))}</button></div></div>`}).join('')}</div>`}
 
 // A saved basket from before the minimum (or edited by hand) is lifted to the minimum; the server refuses anything lower anyway.
-export function wsNormalize(basket){if(!ctx)return false;let changed=false;for(const b of basket){const p=ctx.data().products.find(x=>x.id===b.product_id);if(isHead(p)){const r=headRange(p),c=b.selection||{};if(!(Number.isInteger(c.count)&&c.count>=1&&c.count<=20&&Number.isInteger(c.each_g)&&c.each_g>=r.min_g&&c.each_g<=r.max_g&&c.range_id===r.id)){b.selection=headSelection(r,{n:1,each:r.estimate_g});changed=true}}else if(isWs(p)){const n=clamp(p,b.selection?.count);if(b.selection?.count!==n){b.selection={count:n};changed=true}}}return changed}
+export function wsNormalize(basket){if(!ctx)return false;let changed=false;for(const b of basket){const p=ctx.data().products.find(x=>x.id===b.product_id);if(isHead(p)){const r=headRange(p),c=b.selection||{};if(!(Number.isInteger(c.count)&&c.count>=1&&c.count<=20&&Number.isInteger(c.each_g)&&c.each_g>=r.min_g&&c.each_g<=(r.pick_max_g??r.max_g)&&(c.count===1||c.each_g>=r.estimate_g)&&c.range_id===r.id)){b.selection=headSelection(r,headStart(r));changed=true}}else if(isWs(p)){const n=clamp(p,b.selection?.count);if(b.selection?.count!==n){b.selection={count:n};changed=true}}}return changed}
 
 function setTotal(card,p,v){const warn=card.querySelector('.ws-warn'),n=clamp(p,v);card.querySelector('.ws-total b').textContent=ctx.money(p.price*n);if(warn)warn.hidden=!(Number(v)<p.profile.ws.min||!Number.isFinite(Number(v)));card.querySelector('[data-ws="dec"]').disabled=n<=p.profile.ws.min}
 const kg=p=>p?.profile?.ws?.unit==='kg'||isHead(p),U=(p,k)=>ctx.t(kg(p)?k+'Kg':k);
