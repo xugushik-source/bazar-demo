@@ -1,3 +1,4 @@
+import {mediaVersions} from './media-versions.js';
 // «ОПТ» (owner 05.12): the wholesale storefront and the wholesale lines of the cart. The goods are ordinary shop products that carry
 // profile.ws = {min, step, category_id, brand_id, manufacturer_id, volume}; nothing about cost, markup or stock reaches this file.
 // app.js gives a context (data, language, helpers, basket access) once through init(); the module draws the section and reacts to
@@ -44,7 +45,22 @@ function crumbs(){const t=ctx.t,w=wsData(),parts=[`<button type="button" data-ws
  if(b)parts.push(`<span>${ctx.esc(ctx.name(b))}</span>`);
  return `<nav class="ws-crumbs" aria-label="${ctx.esc(t('group_wholesale'))}">${parts.join('<i aria-hidden="true">›</i>')}</nav>`}
 
-const navCard=(attrs,o,sub,count)=>`<button type="button" class="ws-nav-card" data-ws="go" ${attrs}>${logo(o,ctx.name(o))}<b>${ctx.esc(ctx.name(o))}</b>${sub?`<small>${ctx.esc(sub)}</small>`:''}<small>${ctx.esc(ctx.t('wsGoods').replace('{n}',count))}</small></button>`;
+// Category tiles show photos of the goods, never a section placeholder or an unrelated brand image.
+const coverArt={sausage:'mado-leninakan-380',frankfurters:'mado-sausages-milk-500',energy:'mado-adrenaline-025',canned:'mado-vana-khash',cheese:'cheese/chechil',chem:'ws/domex_blue',cognac:'ws/cog_akhtamar',vodka:'mado-druzhba-050',snacks:'mado-jerky-pork-030',sliced:'mado-basturma-slice-060'};
+const knownPhoto=art=>typeof art==='string'&&!art.startsWith('ws/ph_')&&(!!mediaVersions[art]||art.startsWith('ws-img:'));
+function categoryPhoto(c,products){
+ const goods=products.filter(p=>inTree(p,c.id));
+ const preferred=goods.find(p=>p.art===coverArt[c.id]&&knownPhoto(p.art));
+ const fallback=goods.find(p=>knownPhoto(p.art));
+ if(preferred||fallback){const p=preferred||fallback;return ctx.photo(p.art,p.category)}
+ // The wholesale rainbow trout has a generic placeholder; use the existing photo of the same retail trout.
+ if(c.id==='fish'&&goods.some(p=>p.id.endsWith('--ws_trout_rainbow'))&&mediaVersions['trout-rainbow'])return ctx.photo('trout-rainbow','trout');
+ return '';
+}
+const navCard=(attrs,o,sub,count,productList)=>{const src=productList?categoryPhoto(o,productList):'';
+ const visual=productList?(src?`<img class="ws-category-photo" src="${ctx.esc(src)}" alt="" width="128" height="76" decoding="async">`:''):logo(o,ctx.name(o));
+ return `<button type="button" class="ws-nav-card${productList?' ws-category-card':''}" data-ws="go" ${attrs}>${visual}<b>${ctx.esc(ctx.name(o))}</b>${sub?`<small>${ctx.esc(sub)}</small>`:''}<small>${ctx.esc(ctx.t('wsGoods').replace('{n}',count))}</small></button>`};
+
 
 function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=manOf(p),line=inCart(p),out=p.available!=null&&p.available<w.min,noPrice=!(p.price>0),
  who=b?ctx.name(b):'';// the brand (EGLE, Domox …) may be written on the card (owner 06.12); the manufacturer and the supplier never are
@@ -67,14 +83,14 @@ export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.
  let out=`<section class="ws-section"><div class="ws-head"><h2>${ctx.esc(t('group_wholesale'))}</h2><p class="ws-lead">${ctx.esc(t('wsLead'))}</p><input type="search" class="ws-search" data-ws-search placeholder="${ctx.esc(t('search'))}" value="${ctx.esc(ctx.search())}" aria-label="${ctx.esc(t('search'))}"></div>${scopeBar()}`;
  if(!all.length)return out+`<p class="empty">${ctx.esc(t('wsEmpty'))}</p></section>`;
  if(top){
-  out+=w.categories.filter(c=>!c.parent_id).map(g=>{const ks=kids(g.id);return ks.length?`<section class="ws-group"><h3 class="ws-sub"><button type="button" data-ws="go" data-cat="${ctx.esc(g.id)}" data-brand="" data-man="">${ctx.esc(ctx.name(g))}</button></h3><div class="ws-nav">${ks.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',countOf(p=>inTree(p,c.id)))).join('')}</div></section>`:`<div class="ws-nav">${navCard(`data-cat="${ctx.esc(g.id)}"`,g,'',countOf(p=>inTree(p,g.id)))}</div>`}).join('');
+  out+=w.categories.filter(c=>!c.parent_id).map(g=>{const ks=kids(g.id);return ks.length?`<section class="ws-group"><h3 class="ws-sub"><button type="button" data-ws="go" data-cat="${ctx.esc(g.id)}" data-brand="" data-man="">${ctx.esc(ctx.name(g))}</button></h3><div class="ws-nav">${ks.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',all.filter(p=>inTree(p,c.id)).length,all)).join('')}</div></section>`:`<div class="ws-nav">${navCard(`data-cat="${ctx.esc(g.id)}"`,g,'',all.filter(p=>inTree(p,g.id)).length,all)}</div>`}).join('');
  }else{
   const inCat=all.filter(p=>!state.cat||inTree(p,state.cat)),sub=kids(state.cat),
    brands=w.brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id)),
    mans=w.manufacturers.filter(m=>inCat.some(p=>manOf(p)?.id===m.id)),
    man=w.manufacturers.find(m=>m.id===state.man);
   if(sub.length&&!q){// a group: only its categories, the goods come one level down
-   out+=`<h3 class="ws-sub">${ctx.esc(t('categories'))}</h3><div class="ws-nav">${sub.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',countOf(p=>inTree(p,c.id)))).join('')}</div>`;return out+`</section>`}
+   out+=`<h3 class="ws-sub">${ctx.esc(t('categories'))}</h3><div class="ws-nav">${sub.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',all.filter(p=>inTree(p,c.id)).length,all)).join('')}</div>`;return out+`</section>`}
   if(man)out+=`<div class="ws-man-head">${logo(man,ctx.name(man))}<div><h3>${ctx.esc(ctx.name(man))}</h3>${man.country?`<small>${ctx.esc(t('wsCountry'))}: ${ctx.esc(man.country)}</small>`:''}<small>${ctx.esc(t('wsGoods').replace('{n}',countOf(p=>manOf(p)?.id===man.id)))}</small></div></div>`;
   if(mans.length&&!state.man)out+=`<h3 class="ws-sub">${ctx.esc(t('wsMans'))}</h3><div class="ws-nav">${mans.map(m=>navCard(`data-cat="${ctx.esc(state.cat)}" data-man="${ctx.esc(m.id)}" data-brand=""`,m,m.country||'',inCat.filter(p=>manOf(p)?.id===m.id).length)).join('')}</div>`;
   const shownBrands=state.man?brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id&&manOf(p)?.id===state.man)):brands;

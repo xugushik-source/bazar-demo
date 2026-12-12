@@ -256,3 +256,7 @@ body.sheet-open #products>.sheet-head,body.sheet-open #products>.ws-section,body
 .install-banner.install-compact{display:flex;align-items:center;flex-wrap:wrap;background:#e3ede1;border:1px solid #cfdbce;color:#1c412d;padding:6px 9px;gap:6px}.install-compact span{flex:1 1 116px;font-size:14px;font-weight:700}.install-compact button.primary,.install-compact .install-later{padding:6px 8px;border-radius:8px;font-size:13px;min-height:44px}.install-compact button.primary{background:#254637;color:white}.install-compact .install-later{background:none;border:0;color:#254637}#install-copy-url{width:100%;margin-top:8px}
 body.searching .home-launch{display:none}
 @media(max-width:700px){.home-launch{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.home-launch .launch-tile{font-size:14px}.launch-tile img{width:40px;height:40px}main>.install-banner.install-compact{order:2}main>#closed-banner{order:3}.category-row{margin-top:12px}.call-fab{bottom:12px}body.has-cart .call-fab,body:has(.sticky-cart:not(.hidden)) .call-fab{bottom:82px}}
+
+/* Real product photos in the wholesale category navigation; brand logos retain their own treatment. */
+.ws-nav-card.ws-category-card{padding:8px 8px 10px;justify-content:center}
+.ws-nav-card .ws-category-photo{width:100%;max-width:128px;height:76px;margin-bottom:3px;border-radius:8px;background:#fff;object-fit:contain}
