@@ -200,6 +200,8 @@ test('owner 17.11 (audit): the language switch keeps a readable width on phones 
 test('owner 18.11: an order made in the evening for the morning is repeated once at the start of the working day, as a new message with a note, to the team only',async()=>{const e=await env();try{
  const {backfill}=await import('../src/telegram.mjs'),{morningTick}=await import('../src/morning-repeat.mjs'),{mock}=await import('node:test');
  const o=await order(e);await act(e,o,'confirm');const day=(await q(e.DB,'SELECT day FROM orders WHERE id=?',o.id).first()).day;
+ const previousEvening=new Date(Date.parse(day+'T00:00:00+04:00')-2*3600000).toISOString();
+ await q(e.DB,'UPDATE orders SET created_at=? WHERE id=?',previousEvening,o.id).run();
  e.DB.exec("INSERT INTO app_config(key,value) VALUES('order_hours','540-1080') ON CONFLICT(key) DO UPDATE SET value=excluded.value");
  e.DB.exec(`INSERT INTO tg_links(id,kind,ref_id,chat_id,title,created_at,active) VALUES('own','OWNER','${e.owner.id}','100','Owner','x',1)`);e.DB.exec(`INSERT INTO tg_links(id,kind,ref_id,chat_id,title,created_at,active) VALUES('sup','SUPPLIER','${vendor}','200','Garden','x',1)`);
  e.DB.exec(`INSERT INTO tg_links(id,kind,ref_id,chat_id,title,created_at,active) VALUES('buy','CUSTOMER','${o.id}','300','Buyer','x',1)`);

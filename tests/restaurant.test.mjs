@@ -91,10 +91,14 @@ test('owner 24.11: Karo (fruit and vegetables) delivers in the evening by its ow
   if(other){const m=await call(e,`slots?city=${cid}&day=${day}&products=${karo},${other}`);assert.ok(Math.max(...m.slots.map(s=>s.minute))<=1060,'with Artur: the usual 18:00 cap')}
   const c=await call(e,'catalog?city='+cid);assert.deepEqual(c.city.evening_vendors,['akhalkalaki-karo'])}finally{if(prev!==undefined)process.env.BAZAR_IGNORE_ORDER_HOURS=prev}}finally{e.DB.close()}});
 
-test('owner 24.11: home page — tiles right after the search, popular goods instead of all of them, no banners, «Забота» in the header',()=>{
- const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
- assert.match(app,/filter='home'/);assert.match(app,/class=\"home-more\"/);/* owner 26.11: «Забота» moved from the header into the top cards, next to the restaurant *//* owner 05.12: ОПТ took that place; «Забота» is the long banner under the tiles */assert.match(app,/class="care-banner" href="\.\/zabota\.html"/);assert.ok(!/class="zabota-link"/.test(app));assert.ok(!html.includes('>Забота о близких</a></div>'),'the big «Забота» strip is gone from the top');
- assert.ok(!app.includes('${ownHoursHTML()}'),'no big hours block; the hours are on the tiles');assert.ok(!app.includes('soon-line'))});
+test('home puts search first, then the four named Bazar entrances and the full department list',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(app,/id="search".*?\$\{topCards\(\)\}/s);
+ for(const name of ['products','restaurant','wholesale'])assert.ok(app.includes('data-filter="'+name+'" class="launch-tile"'));
+ assert.match(app,/class="launch-tile" href="\.\/zabota\.html"/);
+ assert.match(app,/class="category-row"/);assert.doesNotMatch(app,/aria-hidden="true">12\+/);
+ assert.match(app,/class="sheet-close".*?t\('backUi'\)/);
+});
 
 test('owner 24.11: the grill «Седло» is «Корейка свиная» in three languages; the beef saddle stays; migration equals the generator',async()=>{const e=await env();try{
  const {forelRenameSql}=await import('../src/restaurants.mjs');assert.ok(fs.readFileSync(new URL('../migrations/0128_forel_koreika.sql',import.meta.url),'utf8').endsWith(forelRenameSql().join('\n')+'\n'));
