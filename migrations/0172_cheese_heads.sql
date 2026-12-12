@@ -1,0 +1,3 @@
+-- Owner 12.12: factory cheese heads are sold by weight, 5–7 kg a head. Generated from src/cheese-heads.mjs (headsSql).
+UPDATE products SET profile=json_set(profile,'$.mode','WHOLE_BY_WEIGHT','$.ranges',json('[{"id":"head","min_g":5000,"max_g":7000,"estimate_g":5500}]'),'$.ws.head',1),price=1900,cost=1800,version=version+1 WHERE id='akhalkalaki--ws_jl_zavod_brine' AND json_extract(profile,'$.mode')='EACH';
+UPDATE products SET profile=json_set(profile,'$.mode','WHOLE_BY_WEIGHT','$.ranges',json('[{"id":"head","min_g":5000,"max_g":7000,"estimate_g":5500}]'),'$.ws.head',1),price=2100,cost=2000,version=version+1 WHERE id='akhalkalaki--ws_jl_zavod_fresh' AND json_extract(profile,'$.mode')='EACH';

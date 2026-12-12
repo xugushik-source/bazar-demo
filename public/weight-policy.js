@@ -29,7 +29,7 @@ export function quote(product, selection, lineId) {
     const range=p.ranges?.find(r=>r.id===s.range_id);
     if(!range)throw Error('INVALID_SIZE_RANGE');
     q.each_min_g=int(range.min_g,1);q.each_max_g=int(range.max_g,q.each_min_g);
-    q.each_estimate_g=int(range.estimate_g,q.each_min_g,q.each_max_g);
+    q.each_estimate_g=int(s.each_g===undefined?range.estimate_g:s.each_g,q.each_min_g,q.each_max_g);// owner 12.12: a wholesale head (cheese 5–7 kg) is ordered at the weight the buyer picks; the supplier's scale decides the bill
     q.target_g=q.each_estimate_g*q.count;q.min_g=q.each_min_g*q.count;q.max_g=q.each_max_g*q.count;
     q.estimate_minor=weightPrice(p.price_per_kg_minor,q.target_g);
     q.maximum_minor=weightPrice(p.price_per_kg_minor,q.max_g);
