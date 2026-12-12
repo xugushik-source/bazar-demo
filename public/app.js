@@ -6,7 +6,7 @@ import {occasions,kitLines,mergeKit,recommend}from './merchandising.js';
 import {autoCategoryIds,isAutoCat}from './auto-parts.js';
 import {restaurantCategoryIds,isRestaurantCat,setInfo,restaurantWords}from './restaurants.js';
 import {salesWords}from './sales-i18n.js';
-import {photoPath,artLabels,remotePhotos,photoCredits}from './photos.js';import {wholesaleAdmin}from './wholesale-admin.js';import {init as wsInit,wsHTML,wsCartBlock,wsNormalize,isWs,wsRoute}from './wholesale.js';import {mediaVersions}from './media-versions.js';import {transferLinks}from './payments.js';import {ledger}from './ledger.js';import {sound,soundButton,watchOrders}from './sounds.js';
+import {photoPath,artLabels,remotePhotos,photoCredits}from './photos.js';import {wholesaleAdmin}from './wholesale-admin.js';import {init as wsInit,wsHTML,wsCartBlock,wsNormalize,isWs,wsRoute}from './wholesale.js?v=ws-real-photos-1';import {mediaVersions}from './media-versions.js';import {transferLinks}from './payments.js';import {ledger}from './ledger.js';import {sound,soundButton,watchOrders}from './sounds.js';
 import {words,statuses} from './i18n.js?v=shop-nav-1';import {progressHTML,linesHTML,stageHTML,customerReviewHTML,routingHTML,historyHTML,collectionEvents,proposalHTML}from './collection.js';
 import {quote as makeQuote,assess} from './weight-policy.js';
 // A category chip shows its first product's photo unless the owner chose one for it (owner 22.10: «Мясо и птица»).
