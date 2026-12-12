@@ -237,3 +237,11 @@ test('owner 08.12: prep times — bakery pizza/lamajo 25 min, restaurant dishes 
  assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=30").first()).n,0,'no 30-minute restaurant dish is left');
  assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-vypechka' AND category='rf_pizza' AND json_extract(profile,'$.prep_minutes')<>25").first()).n,0,'all bakery dishes 25');
  assert.ok(before===0||(await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=40").first()).n>=before)}finally{DB.close()}});
+
+test('owner 12.12: Кчучи панир costs 30 ₾/kg wholesale (cost 25 + 20 %) and 35 ₾/kg retail; migration 0173 equals its generator and is safe to run twice',async()=>{const fs=await import('node:fs'),{teniliSql,tenili}=await import('../src/tenili-price.mjs'),{wsSalePrice}=await import('../src/wholesale-data.mjs');
+ const file=fs.readFileSync(new URL('../migrations/0173_tenili_prices.sql',import.meta.url),'utf8').split('\n').slice(1).filter(Boolean).join('\n');assert.equal(file,teniliSql().join('\n'));
+ const DB=new LocalD1();migrate(DB);await seed(DB);try{for(const f of fs.readdirSync(new URL('../migrations/',import.meta.url)).sort()){if(f>='0173')break;for(const st of fs.readFileSync(new URL('../migrations/'+f,import.meta.url),'utf8').split(/;\s*\n/)){if(!st.trim())continue;try{DB.exec(st)}catch{}}}
+  for(const sql of teniliSql()){DB.exec(sql);DB.exec(sql)}
+  const r=await q(DB,'SELECT price,cost,version FROM products WHERE id=?',tenili.retail).first(),w=await q(DB,'SELECT price,cost FROM products WHERE id=?',tenili.ws).first();
+  assert.equal(r.price,3500);assert.equal(w.price,3000);assert.equal(wsSalePrice(w.cost,tenili.wsMarkupBps,null),3000,'the wholesale price agrees with cost × markup, so a re-save in the admin keeps it');
+  assert.equal((await q(DB,'SELECT markup_bps m FROM ws_products WHERE product_id=?',tenili.ws).first()).m,2000)}finally{DB.close()}});
