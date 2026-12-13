@@ -421,3 +421,19 @@ test('owner 11.12: «Готово» works when an item is «нет в налич
  assert.notEqual(r.status,'WEIGHING','the order moved on: '+r.status);assert.deepEqual(JSON.parse(r.quotes).map(x=>x.product_id),['akhalkalaki--apple_loose'],'grapes left the order');assert.deepEqual(JSON.parse(r.actuals).map(a=>[a.line_id,a.net_g]),[['akhalkalaki--apple_loose',2000]],'the apple weight is kept');
  assert.equal((await q(f.DB,"SELECT count(*) n FROM order_lines WHERE order_id=?",o.id).first()).n,1);assert.ok((await q(f.DB,"SELECT reserved FROM products WHERE id='akhalkalaki--grapes_loose'").first()).reserved<grapesBefore,'the grapes reservation is released');assert.equal(r.items_total,JSON.parse(r.quotes)[0].estimate_minor)
 }finally{f.DB.close()}});
+
+test('a newer update wins: a stale Telegram text reply or product choice cannot change the order',async()=>{const f=await fixture();try{
+ const ol=await bind(f,f.owner,1,'OWNER');const o=await order(f);await act(f,o,'confirm');
+ const state=()=>q(f.DB,'SELECT version,quotes,weighing,proposal,paid FROM orders WHERE id=?',o.id).first();
+ const say=async text=>assert.equal((await webhook(f,{update_id:++f.update,message:{message_id:f.update,text,chat:{id:Number(ol.chat_id),type:'private'},from:{id:1}}})).status,200);
+ const open=async()=>{await drain(f);await click(f,ol,o,'edit_order',1)};
+ const weigh=()=>act(f,o,'weigh',f.owner,{actuals:[{line_id:'akhalkalaki--apple_loose',net_g:1000}]});
+ await open();await weigh();const afterWeigh=await state();await say('- 2');assert.deepEqual(await state(),afterWeigh);
+ assert.match(f.sent.at(-1).text,/Заказ уже изменился/);
+ await open();await say('1 целиком');const button=(await q(f.DB,'SELECT * FROM tg_buttons WHERE link_id=? AND order_id=? ORDER BY rowid DESC',ol.id,o.id).all()).results.find(b=>JSON.parse(b.payload).action==='edit_pick');
+ assert.ok(button);assert.equal(button.version,(await state()).version);
+ await act(f,o,'available',f.owner,{vendor_id:'akhalkalaki-garden'});
+ const afterAvailable=await state();
+ assert.equal((await webhook(f,{update_id:++f.update,callback_query:{id:'cb'+f.update,data:'bz:'+button.id,from:{id:1},message:{message_id:100,chat:{id:Number(ol.chat_id)}}}})).status,200);
+ assert.deepEqual(await state(),afterAvailable);assert.ok(f.sent.some(x=>x.method==='sendMessage'&&/Откройте свежую карточку/.test(x.text||'')));
+}finally{f.DB.close()}});
