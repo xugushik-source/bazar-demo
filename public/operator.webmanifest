@@ -1,0 +1,14 @@
+{
+  "id": "/operator",
+  "name": "Базар · Заказы по телефону",
+  "short_name": "Базар Звонки",
+  "start_url": "/operator",
+  "scope": "/operator",
+  "display": "standalone",
+  "theme_color": "#214535",
+  "background_color": "#f4f5ef",
+  "icons": [
+    {"src": "/icons/bazar-operator-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "/icons/bazar-operator-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
