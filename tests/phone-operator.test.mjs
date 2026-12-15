@@ -14,3 +14,11 @@ test('drafts require owner, are versioned, audited and never reserve inventory o
 test('owner 14.11: the operator can come back to a placed phone order (recent list), only the owner, only phone orders',async()=>{const {db,user}=await fixture();try{const b=await payload(db),web=await createOrder(db,b),phone=await phoneAPI(db,'create',{...b,idem:crypto.randomUUID()},user);
  const r=await phoneAPI(db,'recent',{city_id:'akhalkalaki'},user);assert.deepEqual(r.orders.map(o=>o.id),[phone.id]);assert.equal(r.orders[0].confirmed,false);assert.ok(Number.isInteger(r.orders[0].version));assert.ok(!r.orders.some(o=>o.id===web.id),'website orders are not listed');
  await assert.rejects(phoneAPI(db,'recent',{city_id:'akhalkalaki'},{id:'x',owner:false}),/FORBIDDEN/)}finally{db.close()}});
+
+test('owner 15.12: a stuck draft can be deleted by its author only; deleting is audited and idempotent',async()=>{const {db,user}=await fixture();try{const d=await phoneAPI(db,'draft',{city_id:'akhalkalaki',payload:{items:[]}},user);
+ await assert.rejects(phoneAPI(db,'draft_delete',{id:d.id},{id:'staff',owner:false}),/FORBIDDEN/);
+ await assert.rejects(phoneAPI(db,'draft_delete',{id:d.id},{...user,id:'someone-else'}),/FORBIDDEN/);
+ assert.equal((await phoneAPI(db,'drafts',{city_id:'akhalkalaki'},user)).drafts.length,1);
+ await phoneAPI(db,'draft_delete',{id:d.id},user);assert.equal((await phoneAPI(db,'drafts',{city_id:'akhalkalaki'},user)).drafts.length,0);
+ assert.ok(await db.prepare("SELECT 1 FROM operations_audit WHERE event='PHONE_DRAFT_DELETED'").first());
+ await phoneAPI(db,'draft_delete',{id:d.id},user)}finally{db.close()}});

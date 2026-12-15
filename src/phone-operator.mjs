@@ -24,5 +24,6 @@ export async function phoneAPI(db,op,b,user){
   await db.batch([old?q(db,'UPDATE phone_drafts SET payload=?,version=version+1,updated_at=? WHERE id=? AND version=?',payload,now(),id,old.version):q(db,'INSERT INTO phone_drafts(id,actor,city_id,payload,updated_at) VALUES(?,?,?,?,?)',id,user.id,city,payload,now()),...(old?[db.prepare('INSERT INTO guards(value) VALUES(changes())')]:[]),audit(db,user,'PHONE_DRAFT_SAVED',{id}),db.prepare('DELETE FROM guards')]);
   return {id,version:(old?.version||0)+1};
  }
+ if(op==='draft_delete'){const id=text(b.id,80,true),old=await q(db,'SELECT actor FROM phone_drafts WHERE id=?',id).first();if(!old)return {ok:true};if(old.actor!==user.id)fail('FORBIDDEN',403);await db.batch([q(db,'DELETE FROM phone_drafts WHERE id=?',id),audit(db,user,'PHONE_DRAFT_DELETED',{id})]);return {ok:true}}
  fail('NOT_FOUND',404);
 }
