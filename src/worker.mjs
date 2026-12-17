@@ -1,3 +1,4 @@
+import { ownerRecovery } from './owner-recovery.mjs';
 import {receivingCardCities,receivingCardsConfigured,manageReceivingCards,cardsForTransferOrder} from './receiving-cards.mjs';
 import {newDollRequest,dollRequests,dollPhoto,dollStatus,notifyDollRequest} from './doll-requests.mjs';
 import {salesReport}from './sales-report.mjs';
@@ -39,6 +40,7 @@ export async function handle(req,env,ctx){try{
  if(p==='/api/doll-requests/status'&&req.method==='GET'){const installed=await q(db,"SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('doll_requests','doll_request_photos')").first();const ready=installed?.n===2;return reply({ready},ready?200:503);}
  if(p==='/api/doll-requests'&&b){const r=await newDollRequest(db,req,b);if(r.created&&ctx?.waitUntil)ctx.waitUntil(notifyDollRequest(db,env,r.id).catch(()=>{}));return reply({ok:true,id:r.id,status:'NEW'},r.created?201:200);}
  const user=env.PRIVATE_SITES_SESSION?await env.PRIVATE_SITES_SESSION(req,db):await userSession(req,db);
+ if(b&&(p==='/api/manage/owner-recovery/send'||p==='/api/manage/owner-recovery/finish'))return reply(await ownerRecovery(req,env,user,b,p.endsWith('/send')?'send':'finish'));
  if(p==='/api/manage/doll-requests'&&req.method==='GET')return reply(await dollRequests(db,user,url.searchParams.get('cursor')));
  if(p==='/api/manage/doll-request-photo'&&req.method==='GET')return await dollPhoto(db,user,url.searchParams.get('id'));
  if(p==='/api/manage/doll-requests/status'&&b)return reply(await dollStatus(db,user,b));

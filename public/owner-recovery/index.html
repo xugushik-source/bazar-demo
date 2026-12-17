@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Базар · Смена пароля владельца</title>
+<style>
+*{box-sizing:border-box}body{font:17px/1.5 system-ui,sans-serif;margin:0;background:#f7f4ea;color:#183528}main{max-width:540px;margin:4vh auto;padding:1.3rem}h1{font-size:1.8rem;line-height:1.2}button,input{font:inherit;width:100%;border-radius:10px;padding:.75rem}button{cursor:pointer;background:#224936;color:white;border:0;font-weight:650;margin:.6rem 0}button:disabled{opacity:.6}input{margin:.25rem 0 .8rem;border:1px solid #6e8577;background:white}a{color:inherit}#status{min-height:2rem;font-weight:650}
+</style>
+<main>
+<a id="back" href="/#cabinet">← В кабинет</a>
+<h1 id="title">Смена пароля владельца</h1>
+<p id="intro">Открой эту страницу в том же браузере, где уже открыт кабинет. Код придёт в личный Telegram, который ранее был привязан к Базару.</p>
+<button type="button" id="send">Получить код в Telegram</button>
+<form id="change" method="post" hidden>
+<label for="code" id="codeLabel">Код из Telegram</label>
+<input id="code" autocomplete="one-time-code" maxlength="10" spellcheck="false" required>
+<label for="password" id="passLabel">Новый пароль, от 16 символов</label>
+<input id="password" type="password" autocomplete="new-password" minlength="16" maxlength="200" required>
+<label for="repeat" id="repeatLabel">Повтори новый пароль</label>
+<input id="repeat" type="password" autocomplete="new-password" minlength="16" maxlength="200" required>
+<button type="submit" id="save">Сохранить пароль</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+</main>
+<script src="recovery.js" defer></script>
+</html>
