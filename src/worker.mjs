@@ -1,4 +1,3 @@
-import {newDollRequest,dollRequests,dollPhoto,dollStatus,notifyDollRequest} from './doll-requests.mjs';
 import {salesReport}from './sales-report.mjs';
 import {phoneAPI} from './phone-operator.mjs';
 import {advertising,saveAdvertising}from './advertising.mjs';import {sourceReport}from './sources.mjs';import {recordHit}from './traffic.mjs';import {customerBase,marketingOptOut,customersCsv}from './customers.mjs';import {priceSheet,sheetKey}from './price-sheet.mjs';import {setFirstOrderFree}from './first-order.mjs';
@@ -20,27 +19,12 @@ import {dispatchBoard,assignMany} from './dispatch-board.mjs';import {cachedCata
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
 const STAFF_DOMAIN='@staff.bazar.local';
 const reply=(value,status=200,extra={})=>new Response(JSON.stringify(value),{status,headers:{...headers,...extra}});
-async function readDollBody(req,max){
- const reader=req.body?.getReader();if(!reader)return '';
- const decoder=new TextDecoder(),chunks=[];let size=0;
- try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;
-  if(size>max){await reader.cancel().catch(()=>{});fail('PAYLOAD_TOO_LARGE',413);}
-  chunks.push(decoder.decode(value,{stream:true}));}
-  chunks.push(decoder.decode());return chunks.join('');
- }finally{reader.releaseLock();}
-}
-async function body(req){if(req.method!=='POST')return null;const origin=req.headers.get('origin');if(origin&&origin!==new URL(req.url).origin||req.headers.get('sec-fetch-site')==='cross-site'||req.headers.get('X-Bazar-CSRF')!=='1')fail('FORBIDDEN',403);if(!req.headers.get('content-type')?.includes('application/json'))fail('INVALID_INPUT');const path=new URL(req.url).pathname, max=path==='/api/doll-requests'?600000:['/api/manage/photo','/api/order/receipt'].includes(path)?1600000:65536;if(Number(req.headers.get('content-length'))>max)fail('PAYLOAD_TOO_LARGE',413);const raw=path==='/api/doll-requests'?await readDollBody(req,max):await req.text();if(new TextEncoder().encode(raw).length>max)fail('PAYLOAD_TOO_LARGE',413);let b;try{b=JSON.parse(raw)}catch{fail('INVALID_INPUT')}if(!b||typeof b!=='object'||Array.isArray(b))fail('INVALID_INPUT');return b;}
+async function body(req){if(req.method!=='POST')return null;const origin=req.headers.get('origin');if(origin&&origin!==new URL(req.url).origin||req.headers.get('sec-fetch-site')==='cross-site'||req.headers.get('X-Bazar-CSRF')!=='1')fail('FORBIDDEN',403);if(!req.headers.get('content-type')?.includes('application/json'))fail('INVALID_INPUT');const raw=await req.text();if(new TextEncoder().encode(raw).length>(['/api/manage/photo','/api/order/receipt'].includes(new URL(req.url).pathname)?1600000:65536))fail('PAYLOAD_TOO_LARGE',413);let b;try{b=JSON.parse(raw)}catch{fail('INVALID_INPUT')}if(!b||typeof b!=='object'||Array.isArray(b))fail('INVALID_INPUT');return b;}
 function staffPassword(v){const p=text(v,200,true);if(p.length<6)fail('PASSWORD_TOO_SHORT');return p}
 async function login(req,db,b){let email=text(b.email,200,true).toLowerCase();if(!email.includes('@'))email+=STAFF_DOMAIN;const password=text(b.password,200,true),limit=await sha((req.headers.get('CF-Connecting-IP')||'local')+email),account=await sha('account:'+email),at=Date.now();for(const [key,max] of [[limit,10],[account,30]]){const rate=await q(db,'SELECT * FROM auth_limits WHERE key=?',key).first();if(rate&&rate.expires>at&&rate.attempts>=max)fail('RATE_LIMITED',429)}for(const [key,ttl] of [[limit,15*60000],[account,3600000]])await q(db,'INSERT INTO auth_limits(key,attempts,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN expires>? THEN attempts+1 ELSE 1 END,expires=CASE WHEN expires>? THEN expires ELSE excluded.expires END',key,at+ttl,at,at).run();const u=await q(db,'SELECT * FROM users WHERE email=? AND active=1',email).first();const salt=u?.salt||'dummy-salt-for-constant-login-work';if(!constant(await passwordHash(password,salt),u?.hash||'none'))fail('INVALID_LOGIN',401);const value=token();await q(db,'INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)',await sha(value),u.id,at+8*3600000).run();await q(db,'DELETE FROM auth_limits WHERE key IN(?,?)',limit,account).run();return reply({ok:true},200,{'Set-Cookie':`bazar_session=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${new URL(req.url).protocol==='https:'?'; Secure':''}`});}
-export async function handle(req,env,ctx){try{
+export async function handle(req,env){try{
  const url=new URL(req.url),p=url.pathname,db=env.DB;if(p==='/api/telegram/webhook')return await telegramWebhook(req,env);if(p==='/api/health'){let collection=false;try{collection=!!db&&!!await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='team_roles'").first()}catch{}return reply({ok:true,brand:'BAZAR',operationsVersion:2,demo:config.demo,database:!!db,collection,telegram:configured(env),googleSheets:false});}if(!db)fail('DATABASE_UNAVAILABLE',503);
- const b=await body(req);
- if(p==='/api/doll-requests/status'&&req.method==='GET'){const installed=await q(db,"SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('doll_requests','doll_request_photos')").first();const ready=installed?.n===2;return reply({ready},ready?200:503);}
- if(p==='/api/doll-requests'&&b){const r=await newDollRequest(db,req,b);if(r.created&&ctx?.waitUntil)ctx.waitUntil(notifyDollRequest(db,env,r.id).catch(()=>{}));return reply({ok:true,id:r.id,status:'NEW'},r.created?201:200);}
- const user=env.PRIVATE_SITES_SESSION?await env.PRIVATE_SITES_SESSION(req,db):await userSession(req,db);
- if(p==='/api/manage/doll-requests'&&req.method==='GET')return reply(await dollRequests(db,user,url.searchParams.get('cursor')));
- if(p==='/api/manage/doll-request-photo'&&req.method==='GET')return await dollPhoto(db,user,url.searchParams.get('id'));
- if(p==='/api/manage/doll-requests/status'&&b)return reply(await dollStatus(db,user,b));
+ const b=await body(req),user=env.PRIVATE_SITES_SESSION?await env.PRIVATE_SITES_SESSION(req,db):await userSession(req,db);
  if(p==='/api/bootstrap'&&req.method==='GET')return reply({brand:config.brand,contact:{phone:config.phone,address:config.address},demo:config.demo,advertising:await advertising(db),cities:(await db.prepare('SELECT * FROM cities WHERE active=1 ORDER BY id').all()).results.map(c=>({...c,names:parse(c.names)})),user,integrations:{telegram:configured(env)?'CONFIGURED':'DISABLED',googleSheets:'DISABLED',acquiring:false}});
  if(p==='/api/catalog'&&req.method==='GET')return reply(await cachedCatalog(db,'c:'+url.searchParams.get('city')+':'+clock('Asia/Tbilisi').day,()=>catalog(db,url.searchParams.get('city'))));
  if(p==='/api/slots'&&req.method==='GET')return reply(await slots(db,url.searchParams.get('city'),url.searchParams.get('day'),url.searchParams.get('products')||'',url.searchParams.get('lead')||0));
@@ -120,4 +104,4 @@ export async function handle(req,env,ctx){try{
  }
  fail('NOT_FOUND',404);
  }catch(e){if(e instanceof Problem)return reply({error:e.code},e.status);if(/CHECK|UNIQUE|constraint/i.test(e.message||''))return reply({error:'CONFLICT'},409);return reply({error:'SERVER_ERROR'},500);}}
-export default {async fetch(req,env,ctx){if(new URL(req.url).pathname.startsWith('/api/')){const r=await publicAPI(req,env,(r,e)=>handle(r,e,ctx));if(configured(env)&&ctx?.waitUntil){ctx.waitUntil(drainTelegram(env,new URL(req.url).origin).catch(()=>{}));if(req.method==='POST'&&new URL(req.url).pathname.startsWith('/api/subscriptions'))ctx.waitUntil(careNow(env).catch(()=>{}))}return r;}return env.ASSETS.fetch(req)}};
+export default {async fetch(req,env,ctx){if(new URL(req.url).pathname.startsWith('/api/')){const r=await publicAPI(req,env,handle);if(configured(env)&&ctx?.waitUntil){ctx.waitUntil(drainTelegram(env,new URL(req.url).origin).catch(()=>{}));if(req.method==='POST'&&new URL(req.url).pathname.startsWith('/api/subscriptions'))ctx.waitUntil(careNow(env).catch(()=>{}))}return r;}return env.ASSETS.fetch(req)}};
