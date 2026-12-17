@@ -272,3 +272,6 @@ body.searching .home-launch{display:none}
 .yard-entry-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;padding:8px 13px;background:#f4dbab;color:#173a2b;font-size:.86rem;font-weight:750;line-height:1.15}
 .yard-entry-action>span{font-size:1.22em;line-height:1}
 @media(max-width:580px){.yard-entry{grid-template-columns:68px minmax(0,1fr);gap:6px 12px;padding:10px 12px}.yard-entry-art{grid-row:span 2;align-self:center}.yard-entry-action{justify-self:start;padding:5px 9px}}
+/* The custom toys are requests, not cart items; this entry leads to the dedicated form. */
+.dolls-entry{margin:0 0 16px;background:linear-gradient(110deg,#684636,#865a45);border-color:#98715c}.dolls-entry-art{display:block;width:96px;height:78px;object-fit:cover;object-position:center 42%;border-radius:11px}.dolls-entry .yard-entry-action{color:#543526}.dolls-entry:hover{border-color:#bd925a}
+@media(max-width:580px){.dolls-entry-art{grid-row:span 2;width:68px;height:68px}}
