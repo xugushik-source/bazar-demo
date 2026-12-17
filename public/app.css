@@ -273,5 +273,8 @@ body.searching .home-launch{display:none}
 .yard-entry-action>span{font-size:1.22em;line-height:1}
 @media(max-width:580px){.yard-entry{grid-template-columns:68px minmax(0,1fr);gap:6px 12px;padding:10px 12px}.yard-entry-art{grid-row:span 2;align-self:center}.yard-entry-action{justify-self:start;padding:5px 9px}}
 /* The custom toys are requests, not cart items; this entry leads to the dedicated form. */
-.dolls-entry{margin:0 0 16px;background:linear-gradient(110deg,#684636,#865a45);border-color:#98715c}.dolls-entry-art{display:block;width:96px;height:78px;object-fit:contain;object-position:center;border-radius:11px;background:#5b3b2b}.dolls-entry .yard-entry-action{color:#543526}.dolls-entry:hover{border-color:#bd925a}
-@media(max-width:580px){.dolls-entry-art{grid-row:span 2;width:68px;height:68px}}
+.category-row .category-link{display:flex;flex-direction:column;text-align:center;text-decoration:none;min-width:0;overflow:hidden;border:1.5px solid transparent;border-radius:14px;background:var(--card);line-height:1.2}
+.category-row .category-link:hover,.category-row .category-link:focus-visible{border-color:var(--green)}
+.category-row .category-link img{aspect-ratio:16/10;object-fit:contain;padding:3px;background:#f4e8db url("./dolls/dollhouse.svg") center/cover no-repeat}
+.category-row .category-link span{display:flex;align-items:center;justify-content:center;min-height:2.5em;padding:5px 4px 7px;font-size:13.5px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+:lang(hy) .category-row .category-link span,:lang(ka) .category-row .category-link span{font-size:11.5px}
