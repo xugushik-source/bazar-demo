@@ -188,5 +188,8 @@ test('Russia checkout keeps a manual transfer unpaid and never discloses receivi
   await call(ownerPath,add(),{role:'owner'});
   const response=await call(cardPath,{id:accepted.body.id,key:accepted.body.key});
   assert.equal(response.status,403);
+  const attached=await call('/api/order/receipt',{id:accepted.body.id,key:accepted.body.key,image:'data:image/png;base64,YQ==',command:crypto.randomUUID()});
+  assert.equal(attached.status,200);
+  assert.equal(attached.body.ok,true);
  }finally{e.DB.close();}
 });

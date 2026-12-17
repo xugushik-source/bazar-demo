@@ -126,9 +126,9 @@ export async function manageReceivingCards(db,env,city,b){
   }
   fail('CONFLICT',409);
 }
-export function finalCardTransferBalance(o){
+export function finalManualTransferBalance(o){
   const customer=parse(o.customer,{});
-  if(customer.method!=='transfer'||customer.payment_channel!=='card')fail('FORBIDDEN',403);
+  if(customer.method!=='transfer'||!['card','russia'].includes(customer.payment_channel))fail('FORBIDDEN',403);
   const remaining=o.total-o.paid;
   if(o.status==='CANCELLED'||o.payment==='PAID'||o.payment==='REFUND_REVIEW')fail('CARD_TRANSFER_CLOSED',409);
   if(o.status==='AWAITING_APPROVAL'||o.proposal||!Number.isSafeInteger(remaining))fail('CARD_AMOUNT_PENDING',409);
@@ -142,7 +142,8 @@ export function finalCardTransferBalance(o){
   return remaining;
 }
 export async function cardsForTransferOrder(db,env,o){
-  const remaining=finalCardTransferBalance(o);
+  if(parse(o.customer,{})?.payment_channel!=='card')fail('FORBIDDEN',403);
+  const remaining=finalManualTransferBalance(o);
   const k=await configuredKey(env),state=k&&await cardState(db,k,o.city_id);
   if(!state?.cards.length)fail('CARD_TRANSFER_UNAVAILABLE',409);
   return {cards:state.cards.map(c=>({...masked(c),number:c.number})),remaining_minor:remaining,currency:o.currency};
