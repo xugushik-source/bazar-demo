@@ -102,12 +102,14 @@ const yardCard=()=>`<a class="yard-entry" href="${yardURL}">
  <span class="yard-entry-copy"><strong>${esc(yardLabel(0))}</strong><span>${esc(yardLabel(1))}</span></span>
  <span class="yard-entry-action">${esc(yardLabel(2))}<span aria-hidden="true">›</span></span>
  </a>`;
+const dollLabels={ru:['Персональные куклы','Ахалкалашки: ручная работа по образцу или фотографии','Собери свою'],hy:['Անհատական տիկնիկներ','Ախալքալաշկաներ՝ ձեռագործ ըստ օրինակի կամ լուսանկարի','Ստեղծիր քոնը'],ka:['პერსონალური თოჯინები','ახალქალაქური თოჯინები, ხელნაკეთი ნიმუშით ან ფოტოთი','შექმენი შენი']};
+const dollsCard=()=>{const [title,sub,action]=dollLabels[lang]||dollLabels.ru;return `<a class="yard-entry dolls-entry" href="./dolls/?lang=${esc(lang)}"><img class="dolls-entry-art" src="./media/dolls/rose-thumb.webp" width="96" height="78" alt=""><span class="yard-entry-copy"><strong>${esc(title)}</strong><span>${esc(sub)}</span></span><span class="yard-entry-action">${esc(action)}<span aria-hidden="true">›</span></span></a>`};
 const topCards=()=>`<div class="home-launch" aria-label="${esc(t('catalog'))}">
  <button type="button" data-filter="products" class="launch-tile"><span>${esc(t('homeProducts'))}</span><img src="./media-tiles/tomato.jpg" alt="" width="72" height="72"></button>
  <button type="button" data-filter="restaurant" class="launch-tile"><span>${esc(t('homeRestaurant'))}</span><img src="./media-tiles/restaurants/forel/grill/pork-shashlik.jpg" alt="" width="72" height="72"></button>
  <button type="button" data-filter="wholesale" class="launch-tile"><span>${esc(t('homeWholesale'))}</span><img src="./media-tiles/cheese/chechil.jpg" alt="" width="72" height="72"></button>
  <a class="launch-tile" href="./zabota.html"><span>${esc(t('zabota'))}</span><span class="launch-heart" aria-hidden="true">♡</span></a>
- </div>${yardCard()}`;
+ </div>${yardCard()}${dollsCard()}`;
 const dayPlus=n=>new Date(Date.now()+n*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Tbilisi'}),firstDay=()=>{const m=Math.max(0,...basket.map(b=>Number(data.products.find(x=>x.id===b.product_id)?.profile?.lead_minutes)||0));return m>=1440?dayPlus(Math.floor(m/1440)):todayDay()};
 const leadText=m=>m>=2880?t('leadDays').replace('{n}',String(Math.round(m/1440))):m>=1440?t('leadDay'):t('leadHours').replace('{h}',String(Math.round(m/60))),askLink=p=>isRestaurantLike(p?.category)&&!isRequest(p)&&!isSoon(p)?`<a class="ask-link" href="${esc(waLink(p))}" target="_blank" rel="noopener">💬 ${esc(t('askStock'))}</a>`:'',
 leadHint=p=>p?.profile?.lead_minutes?`<p class="bulk-hint">${esc(leadText(p.profile.lead_minutes))}</p>`:'';
