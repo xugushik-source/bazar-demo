@@ -16,13 +16,13 @@
 <form id="change" method="post" hidden>
 <label for="code" id="codeLabel">Код из Telegram</label>
 <input id="code" autocomplete="one-time-code" maxlength="10" spellcheck="false" required>
-<label for="password" id="passLabel">Новый пароль, от 16 символов</label>
-<input id="password" type="password" autocomplete="new-password" minlength="16" maxlength="200" required>
+<label for="password" id="passLabel">Новый пароль, от 8 символов</label>
+<input id="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" required>
 <label for="repeat" id="repeatLabel">Повтори новый пароль</label>
-<input id="repeat" type="password" autocomplete="new-password" minlength="16" maxlength="200" required>
+<input id="repeat" type="password" autocomplete="new-password" minlength="8" maxlength="200" required>
 <button type="submit" id="save">Сохранить пароль</button>
 </form>
 <p id="status" role="status" aria-live="polite"></p>
 </main>
-<script src="recovery.js" defer></script>
+<script src="recovery.js?v=min8" defer></script>
 </html>

@@ -44,7 +44,8 @@ export async function ownerRecovery(req, env, user, payload, action) {
     return { ok: true };
   }
   const pass = payload.password;
-  if (typeof pass !== 'string' || Array.from(pass).length < 16 || pass.length > 200 || pass.trim() !== pass) fail('RECOVERY_PASSWORD_LENGTH');
+  if (typeof pass !== 'string' || Array.from(pass).length < 8 || pass.length > 200 || pass.trim() !== pass) fail('RECOVERY_PASSWORD_LENGTH');
+  if (/^(.)\1+$/su.test(pass) || /^(?:12345678|87654321|123456789|1234567890|password|qwertyui|qwerty123|iloveyou|admin123|bazar123|[0-9]{8})$/i.test(pass)) fail('RECOVERY_WEAK_PASSWORD');
   const code = typeof payload.code === 'string' ? payload.code.trim().toUpperCase() : '';
   if (!/^[0-9A-F]{10}$/.test(code)) fail('RECOVERY_CODE');
   if (!prev || state.session !== session || state.expires <= at || state.remaining < 1) fail('RECOVERY_EXPIRED', 409);

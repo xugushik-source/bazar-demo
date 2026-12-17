@@ -8,7 +8,7 @@ import {passwordHash,sha,token} from '../src/security.mjs';
 test('owner password recovery requires a trusted private Telegram and the initiating session; keeps it and revokes others', async () => {
   const DB=new LocalD1(); migrate(DB);
   try{
-   const owner='local-owner', employee='local-staff', old='A sample old password 123', fresh='A sample new password 223', salt=token();
+   const owner='local-owner', employee='local-staff', old='A sample old password 123', fresh='Qu2&Wa9!', salt=token();
    const a=token(), b=token(), c=token(), hashA=await sha(a), hashB=await sha(b), hashC=await sha(c);
    const q=(sql,...args)=>DB.prepare(sql).bind(...args);
    const oldDate=new Date(Date.now()-48*3600000).toISOString();
@@ -32,7 +32,8 @@ test('owner password recovery requires a trusted private Telegram and the initia
    const code=sent.text.match(/[A-F0-9]{10}/)[0];
    assert.equal((await call(send)).status,429);
    assert.equal((await call(finish,b,{code,password:fresh})).status,409);
-   assert.equal((await call(finish,a,{code,password:'1234'})).status,400);
+   assert.equal((await call(finish,a,{code,password:'1234aB!'})).status,400);
+   assert.equal((await call(finish,a,{code,password:'12345678'})).status,400);
    assert.equal((await call(finish,a,{code:code[0]==='F'?'A'+code.slice(1):'F'+code.slice(1),password:fresh})).status,400);
    assert.equal((await call(finish,a,{code,password:fresh})).status,200);
    assert.equal((await call(finish,a,{code,password:fresh})).status,409);
