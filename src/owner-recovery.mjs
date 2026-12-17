@@ -1,14 +1,14 @@
 import { constant, fail, passwordHash, sha, token } from './security.mjs';
 import { telegramCall } from './telegram.mjs';
 
-const origin = 'https://bazarka.ge';
+const allowedOrigins = new Set(['https://bazarka.ge', 'https://bazar.xugushik.workers.dev', 'https://bazar-demo.xugushik.workers.dev']);
 const ttl = 10 * 60_000;
 const q = (db, sql, ...args) => db.prepare(sql).bind(...args);
 const saved = (db, key) => q(db, 'SELECT value FROM app_config WHERE key=?', key).first();
 const telegramText={
-  ru: (c)=>'Базар: код смены пароля владельца: '+c+'\nВведи его только на bazarka.ge. Код действует 10 минут. Никому его не пересылай.',
-  hy: (c)=>'Բազար․ գաղտնաբառը փոխելու կոդը՝ '+c+'\nՄուտքագրիր միայն bazarka.ge կայքում։ Այն վավեր է 10 րոպե։ Մի փոխանցիր ուրիշին։',
-  ka: (c)=>'ბაზარი: პაროლის შეცვლის კოდი: '+c+'\nშეიყვანე მხოლოდ bazarka.ge-ზე. კოდი მოქმედებს 10 წუთი. არ გაუზიარო სხვას.',
+  ru: (c,host)=>'Базар: код смены пароля владельца: '+c+'\nВведи его только на '+host+'. Код действует 10 минут. Никому его не пересылай.',
+  hy: (c,host)=>'Բազար․ գաղտնաբառը փոխելու կոդը՝ '+c+'\nՄուտքագրիր միայն '+host+' կայքում։ Այն վավեր է 10 րոպե։ Մի փոխանցիր ուրիշին։',
+  ka: (c,host)=>'ბაზარი: პაროლის შეცვლის კოდი: '+c+'\nშეიყვანე მხოლოდ '+host+'-ზე. კოდი მოქმედებს 10 წუთი. არ გაუზიარო სხვას.',
 };
 const sessionSql = 'EXISTS(SELECT 1 FROM sessions WHERE hash=? AND user_id=? AND expires>?)';
 const linkSql = "SELECT l.id,l.chat_id,l.lang FROM tg_links l JOIN tg_identities i ON i.user_id=l.ref_id AND i.telegram_user=l.telegram_user AND i.chat_id=l.chat_id WHERE l.kind='OWNER' AND l.active=1 AND l.ref_id=? AND l.chat_id=l.telegram_user AND i.linked_at<=?";
@@ -20,7 +20,8 @@ const decode = (row) => { try { return JSON.parse(row?.value ?? '{}'); } catch {
 export async function ownerRecovery(req, env, user, payload, action) {
   if (!user) fail('LOGIN_REQUIRED', 401);
   if (!user.owner) fail('FORBIDDEN', 403);
-  if (req.headers.get('Origin') !== origin || new URL(req.url).origin !== origin) fail('FORBIDDEN', 403);
+  const origin = new URL(req.url).origin;
+  if (!allowedOrigins.has(origin) || req.headers.get('Origin') !== origin) fail('FORBIDDEN', 403);
   const raw = (req.headers.get('Cookie') || '').split(';').map(v => v.trim())
     .find(v => v.startsWith('bazar_session='))?.slice('bazar_session='.length);
   if (!raw || !/^[0-9a-f]{64}$/.test(raw)) fail('LOGIN_REQUIRED', 401);
@@ -39,7 +40,7 @@ export async function ownerRecovery(req, env, user, payload, action) {
     if (write.meta?.changes !== 1) fail('RECOVERY_WAIT', 429);
     await telegramCall(env, 'sendMessage', {
       chat_id: link.chat_id, protect_content: true,
-      text: (Object.hasOwn(telegramText,link.lang)?telegramText[link.lang]:telegramText.ru)(code),
+      text: (Object.hasOwn(telegramText,link.lang)?telegramText[link.lang]:telegramText.ru)(code,new URL(origin).hostname),
     }).catch(() => fail('RECOVERY_TELEGRAM_SEND_FAILED', 503));
     return { ok: true };
   }
