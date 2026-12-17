@@ -30,7 +30,7 @@ function productForm(p){const d=data,m=d.settings.markup_bps;
  <p class="hint">${x(W().supplierHint)}</p>
  <div class="form-row">${inp(W().cost,'cost_gel',p&&p.cost!==null?String(p.cost/100).replace('.',','):'','inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?"')}${p?.flat_markup_minor==null?inp(W().indiv,'markup',p?pct(p.markup_bps):'','inputmode="decimal"'):`<label>${x(W().indiv)}<input name="markup" value="+${x(c.money(p.flat_markup_minor))}" readonly></label>`}</div>
  <p class="hint" data-wsa-preview></p>
- <div class="form-row">${inp(W().min,'min',p?.min??12,'type="number" min="1" max="1000"')}${inp(W().step,'step',p?.step??1,'type="number" min="1" max="1000"')}${inp(W().stock,'stock',p&&p.stock_known?p.available:'','inputmode="numeric"')}</div>
+ <div class="form-row">${inp(W().min,'min',p?.min??12,'type="number" min="1" max="'+(p?.mode==='WHOLE_BY_WEIGHT'?20:1000)+'"')}${inp(W().step,'step',p?.step??1,'type="number" min="1" max="'+(p?.mode==='WHOLE_BY_WEIGHT'?20:1000)+'"')}${inp(W().stock+(p?.stock_unit==='kg'?' · '+c.t('wsPcsKg'):''),'stock',p&&p.stock_known?p.available:'',p?.stock_unit==='kg'?'inputmode="decimal"':'inputmode="numeric"')}</div>
  ${fileRow(W().photo,'image',p&&p.art?.startsWith('ws-img:'))}${act(p)}${btns('product')}</form>`}
 
 const filterRows=()=>{const d=data,q=filter.q.toLocaleLowerCase();return d.products.filter(p=>(!filter.brand||p.brand_id===filter.brand)&&(!filter.vendor||p.vendor_id===filter.vendor)&&(!filter.man||(p.manufacturer_id||d.brands.find(b=>b.id===p.brand_id)?.manufacturer_id)===filter.man)&&(!q||Object.values(p.names).join(' ').toLocaleLowerCase().includes(q)));}

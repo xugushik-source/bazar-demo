@@ -1,3 +1,4 @@
+import {WHOLE_MAX_COUNT,weightPrice} from './weight-policy.js?v=ws-whole-v1';
 import {mediaVersions} from './media-versions.js';
 // «ОПТ» (owner 05.12): the wholesale storefront and the wholesale lines of the cart. The goods are ordinary shop products that carry
 // profile.ws = {min, step, category_id, brand_id, manufacturer_id, volume}; nothing about cost, markup or stock reaches this file.
@@ -9,11 +10,20 @@ const state={cat:'',brand:'',man:'',qty:{}};
 export const isWs=p=>!!p?.profile?.ws;
 const lc=s=>String(s??'').toLocaleLowerCase();
 const weighed=p=>p?.profile?.mode==='WEIGHED';
+const whole=p=>p?.profile?.mode==='WHOLE_BY_WEIGHT';
+const wholeRange=(p,s)=>p.profile.ranges?.find(r=>r.id===s?.range_id)||p.profile.ranges?.[0];
+const currentRange=p=>wholeRange(p,inCart(p)?.selection);
+const stockUnit=(p,s)=>weighed(p)?1000:whole(p)?Math.max(1,wholeRange(p,s)?.max_g||1):1;
+const productMax=p=>whole(p)?WHOLE_MAX_COUNT:MAX;
 const selected=(p,s)=>weighed(p)?(s?.grams==null?undefined:s.grams/1000):s?.count;
-const selection=(p,n)=>weighed(p)?{grams:n*1000}:{count:n};
-const setBasket=(p,n)=>weighed(p)?ctx.setGrams(p.id,n*1000):ctx.setCount(p.id,n);
-const available=p=>p.available==null?null:Math.floor(p.available/(weighed(p)?1000:1));
-const clamp=(p,v)=>{const w=p.profile.ws,mn=w.min||12,hi=Math.max(mn,Math.min(MAX,available(p)??MAX));v=Math.floor(Number(v));return Number.isFinite(v)?Math.min(hi,Math.max(mn,v)):mn};
+const selection=(p,n,s)=>weighed(p)?{grams:n*1000}:whole(p)?{count:n,range_id:wholeRange(p,s)?.id}:{count:n};
+const setBasket=(p,n)=>{state.qty[p.id]=n;return weighed(p)?ctx.setGrams(p.id,n*1000):whole(p)?ctx.setCount(p.id,n,currentRange(p)?.id):ctx.setCount(p.id,n)};
+const available=(p,s=inCart(p)?.selection)=>p.available==null?null:Math.floor(p.available/stockUnit(p,s));
+const ceiling=(p,s)=>{const min=p.profile.ws.min,step=p.profile.ws.step||1,cap=Math.min(productMax(p),available(p,s)??productMax(p));return min+Math.max(0,Math.floor((cap-min)/step))*step};
+const clamp=(p,v,s)=>{const w=p.profile.ws,mn=w.min||12,step=w.step||1,hi=ceiling(p,s);v=Math.floor(Number(v));return Number.isFinite(v)?Math.min(hi,mn+Math.max(0,Math.floor((v-mn)/step))*step):mn};
+const wholeWeight=(p,n)=>n*(currentRange(p)?.estimate_g??0);
+const wholeText=(key,grams)=>ctx.t(key).replace('{w}',new Intl.NumberFormat(ctx.locale?.()||'ru',{maximumFractionDigits:3}).format(grams/1000));
+const cardTotal=(p,n)=>whole(p)?weightPrice(p.price,wholeWeight(p,n)):p.price*n;
 const wsData=()=>ctx.data().ws||{categories:[],manufacturers:[],brands:[]};
 const wsGoods=()=>{const bs=wsData().brands,rank=p=>{const i=bs.findIndex(b=>b.id===p.profile.ws.brand_id);return i<0?999:i};return ctx.data().products.filter(isWs).sort((a,b)=>rank(a)-rank(b)||(a.profile.ws.category_id==='cognac'&&b.profile.ws.category_id==='cognac'?a.price-b.price:0)||ctx.name(a).localeCompare(ctx.name(b),undefined,{numeric:true}))};
 const brandOf=p=>wsData().brands.find(b=>b.id===p.profile.ws.brand_id)||null;
@@ -53,6 +63,7 @@ function crumbs(){const t=ctx.t,w=wsData(),parts=[`<button type="button" data-ws
 // Category tiles show photos of the goods, never a section placeholder or an unrelated brand image.
 const coverArt={sausage:'mado-leninakan-380',frankfurters:'mado-sausages-milk-500',energy:'mado-adrenaline-025',canned:'mado-vana-khash',cheese:'cheese/chechil',chem:'ws/domex_blue',cognac:'ws/cog_akhtamar',vodka:'mado-druzhba-050',snacks:'mado-jerky-pork-030',sliced:'mado-basturma-slice-060'};
 const knownPhoto=art=>typeof art==='string'&&!art.startsWith('ws/ph_')&&(!!mediaVersions[art]||art.startsWith('ws-img:'));
+const productPhoto=p=>ctx.photo(String(p.profile.ws.category_id).startsWith('artur-')&&!knownPhoto(p.art)?'ws/placeholder':p.art,p.category);
 function categoryPhoto(c,products){
  const goods=products.filter(p=>inTree(p,c.id));
  const preferred=goods.find(p=>p.art===coverArt[c.id]&&knownPhoto(p.art));
@@ -74,14 +85,14 @@ const weightText=(p,n)=>new Intl.NumberFormat(ctx.locale?.()||'ru',{maximumFract
 const headLabel=(p,n,key)=>ctx.t(key).replace('{w}',weightText(p,n));
 const headUnitPrice=p=>ctx.money(Math.round(p.price*1000/headG(p)));
 const headHint=p=>ctx.esc(headLabel(p,1,'wsHeadOneWeight'))+' · '+ctx.money(p.price)+' '+ctx.esc(ctx.t('wsPerHead'));
-function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=manOf(p),line=inCart(p),out=available(p)!=null&&available(p)<w.min,noPrice=!(p.price>0),
+function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=manOf(p),line=inCart(p),out=(available(p)!=null&&available(p)<w.min)||(whole(p)&&!currentRange(p)),noPrice=!(p.price>0),
  who=b?ctx.name(b):'',head=headG(p);// the brand (EGLE, Domox …) may be written on the card (owner 06.12); the manufacturer and the supplier never are
- return `<article class="product ws-card" data-ws-id="${ctx.esc(p.id)}"><div class="art"><img src="${ctx.esc(ctx.photo(p.art,p.category))}" alt="${ctx.esc(ctx.name(p))}" width="230" height="230" loading="lazy"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span>${wsAdultCategories.includes(w.category_id)?`<span class="adult-badge">${ctx.esc(t('adultOnly'))}</span>`:''}</div>`+
+ return `<article class="product ws-card" data-ws-id="${ctx.esc(p.id)}"><div class="art"><img src="${ctx.esc(productPhoto(p))}" alt="${ctx.esc(ctx.name(p))}" width="230" height="230" loading="lazy"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span>${wsAdultCategories.includes(w.category_id)?`<span class="adult-badge">${ctx.esc(t('adultOnly'))}</span>`:''}</div>`+
  `${who?`<p class="supplier ws-who">${ctx.esc(who)}</p>`:''}<h3>${ctx.esc(ctx.name(p))}</h3>${w.volume&&!ctx.name(p).includes(w.volume)?`<p class="ws-vol">${ctx.esc(w.volume)}</p>`:''}`+
- `<div class="product-foot"><span class="price">${noPrice?ctx.esc(t('wsNoPrice')):(head?'≈ '+headUnitPrice(p):ctx.money(p.price))+`<small>${ctx.esc(head?t('wsPerPieceKg'):U(p,'wsPerPiece'))}</small>`}</span></div>${head&&!noPrice?`<p class="ws-from">${headHint(p)}</p>`:''}<p class="ws-from">${ctx.esc(U(p,'wsFrom').replace('{n}',w.min))}</p>`+
+ `<div class="product-foot"><span class="price">${noPrice?ctx.esc(t('wsNoPrice')):(head?'≈ '+headUnitPrice(p):ctx.money(p.price))+`<small>${ctx.esc(head?t('wsPerPieceKg'):whole(p)?t('wsPerPieceKg'):U(p,'wsPerPiece'))}</small>`}</span></div>${head&&!noPrice?`<p class="ws-from">${headHint(p)}</p>`:''}<p class="ws-from">${ctx.esc(U(p,'wsFrom').replace('{n}',w.min))}</p>`+
  (noPrice?'':out?`<p class="ws-out">${ctx.esc(t('wsNoStock'))}</p>`:
- `<div class="ws-qty"><button type="button" data-ws="dec" data-id="${ctx.esc(p.id)}" aria-label="−" ${q<=w.min?'disabled':''}>−</button><input type="number" inputmode="numeric" min="${w.min}" max="${MAX}" step="${w.step||1}" value="${q}" data-ws-qty="${ctx.esc(p.id)}" aria-label="${ctx.esc(U(p,'wsPcs'))}"><button type="button" data-ws="inc" data-id="${ctx.esc(p.id)}" aria-label="+">+</button></div>`+
- `<p class="ws-warn" hidden>${ctx.esc(U(p,'wsMin').replace('{n}',w.min))}</p><p class="ws-total">${head?`<span class="ws-head-weight">${ctx.esc(headLabel(p,q,'wsHeadSelectedWeight'))}</span><br>`:''}${ctx.esc(t('wsTotalFor'))}: <b>${ctx.money(p.price*q)}</b></p>`+
+ `<div class="ws-qty"><button type="button" data-ws="dec" data-id="${ctx.esc(p.id)}" aria-label="−" ${q<=w.min?'disabled':''}>−</button><input type="number" inputmode="numeric" min="${w.min}" max="${ceiling(p)}" step="${w.step||1}" value="${q}" data-ws-qty="${ctx.esc(p.id)}" aria-label="${ctx.esc(U(p,'wsPcs'))}"><button type="button" data-ws="inc" data-id="${ctx.esc(p.id)}" aria-label="+" ${q>=ceiling(p)?'disabled':''}>+</button></div>`+
+ `<p class="ws-warn" hidden>${ctx.esc(U(p,'wsMin').replace('{n}',w.min))}</p><p class="ws-total">${head?`<span class="ws-head-weight">${ctx.esc(headLabel(p,q,'wsHeadSelectedWeight'))}</span><br>`:''}${whole(p)?`<span class="ws-whole-weight">${ctx.esc(wholeText('wsWholeWeight',wholeWeight(p,q)))}</span><br>`:''}${ctx.esc(t(whole(p)?'estimated':'wsTotalFor'))}: <b>${ctx.money(cardTotal(p,q))}</b></p>${whole(p)?`<p class="ws-from">${ctx.esc(t('wsWholeSettlement'))}</p>`:''}`+
  `<button type="button" class="primary ws-add" data-ws="add" data-id="${ctx.esc(p.id)}">${ctx.esc(t(line?'wsUpdate':'wsAdd'))}</button>${line?`<p class="inbasket ws-in">${ctx.esc((head?t('wsHeadInCart'):U(p,'wsInCart')).replace('{n}',selected(p,line.selection)))}</p>`:''}`)+`</article>`}
 
 // Owner 06.12: every section and subsection has its own link: /?cat=wholesale&opt=<category>&brand=<brand>&man=<manufacturer>. The address bar follows the clicks; an unknown id falls back to the whole section.
@@ -114,13 +125,13 @@ export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.
 export function wsCartBlock(q){const t=ctx.t,rows=q.quotes.filter(l=>isWs(ctx.data().products.find(p=>p.id===l.product_id)));
  if(!rows.length)return '';
  return `<div class="ws-cart"><h3 class="ws-cart-title"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span> ${ctx.esc(t('wsCartTitle'))}</h3>${rows.map(l=>{const p=ctx.data().products.find(p=>p.id===l.product_id),w=p.profile.ws,n=weighed(p)?l.target_g/1000:l.count;
-  return `<div class="row ws-row"><img src="${ctx.esc(ctx.photo(p.art,p.category))}" alt=""><div class="grow"><h3>${ctx.esc(ctx.name(p))}</h3><small><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span> ${headG(p)?`≈ ${headUnitPrice(p)} ${ctx.esc(t('wsPerPieceKg'))} · ${headHint(p)}<br>${n} ${ctx.esc(U(p,'wsPcs'))} · ${ctx.esc(headLabel(p,n,'wsHeadSelectedWeight'))}`:`${ctx.money(p.price)} × ${n} ${ctx.esc(U(p,'wsPcs'))}`}</small></div><strong>${ctx.money(l.estimate_minor)}</strong>`+
-  `<div class="ws-row-ctl"><div class="ws-qty ws-qty-cart"><button type="button" data-ws="cdec" data-id="${ctx.esc(p.id)}" aria-label="−" ${n<=w.min?'disabled':''}>−</button><input type="number" inputmode="numeric" min="${w.min}" max="${MAX}" step="${w.step||1}" value="${n}" data-ws-cqty="${ctx.esc(p.id)}" aria-label="${ctx.esc(U(p,'wsPcs'))}"><button type="button" data-ws="cinc" data-id="${ctx.esc(p.id)}" aria-label="+">+</button></div><small>${ctx.esc(U(p,'wsMin').replace('{n}',w.min))}</small><button type="button" data-do="remove" data-id="${ctx.esc(p.id)}">${ctx.esc(t('remove'))}</button></div></div>`}).join('')}</div>`}
+  return `<div class="row ws-row"><img src="${ctx.esc(productPhoto(p))}" alt=""><div class="grow"><h3>${ctx.esc(ctx.name(p))}</h3><small><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span> ${headG(p)?`≈ ${headUnitPrice(p)} ${ctx.esc(t('wsPerPieceKg'))} · ${headHint(p)}<br>${n} ${ctx.esc(U(p,'wsPcs'))} · ${ctx.esc(headLabel(p,n,'wsHeadSelectedWeight'))}`:whole(p)?`${ctx.money(p.price)} ${ctx.esc(t('wsPerPieceKg'))} · ${n} ${ctx.esc(U(p,'wsPcs'))} · ${ctx.esc(wholeText('wsWholeWeight',l.target_g))}<br>${ctx.esc(t('wsWholeSettlement'))}`:`${ctx.money(p.price)} × ${n} ${ctx.esc(U(p,'wsPcs'))}`}</small></div><strong>${ctx.money(l.estimate_minor)}</strong>`+
+  `<div class="ws-row-ctl"><div class="ws-qty ws-qty-cart"><button type="button" data-ws="cdec" data-id="${ctx.esc(p.id)}" aria-label="−" ${n<=w.min?'disabled':''}>−</button><input type="number" inputmode="numeric" min="${w.min}" max="${ceiling(p)}" step="${w.step||1}" value="${n}" data-ws-cqty="${ctx.esc(p.id)}" aria-label="${ctx.esc(U(p,'wsPcs'))}"><button type="button" data-ws="cinc" data-id="${ctx.esc(p.id)}" aria-label="+" ${n>=ceiling(p)?'disabled':''}>+</button></div><small>${ctx.esc(U(p,'wsMin').replace('{n}',w.min))}</small><button type="button" data-do="remove" data-id="${ctx.esc(p.id)}">${ctx.esc(t('remove'))}</button></div></div>`}).join('')}</div>`}
 
 // A saved basket from before the minimum (or edited by hand) is lifted to the minimum; the server refuses anything lower anyway.
-export function wsNormalize(basket){if(!ctx)return false;let changed=false;for(const b of basket){const p=ctx.data().products.find(x=>x.id===b.product_id);if(isWs(p)){const q=selected(p,b.selection),n=clamp(p,q);if(q!==n){b.selection=selection(p,n);changed=true}}}return changed}
+export function wsNormalize(basket){if(!ctx)return false;let changed=false;for(const b of basket){const p=ctx.data().products.find(x=>x.id===b.product_id);if(isWs(p)){const q=selected(p,b.selection),n=clamp(p,q,b.selection),next=selection(p,n,b.selection);if(q!==n||whole(p)&&b.selection?.range_id!==next.range_id){b.selection=next;if(whole(p))state.qty[p.id]=n;changed=true}}}return changed}
 
-function setTotal(card,p,v){const warn=card.querySelector('.ws-warn'),n=clamp(p,v);card.querySelector('.ws-total b').textContent=ctx.money(p.price*n);const weight=card.querySelector('.ws-head-weight');if(weight)weight.textContent=headLabel(p,n,'wsHeadSelectedWeight');if(warn)warn.hidden=!(Number(v)<p.profile.ws.min||!Number.isFinite(Number(v)));card.querySelector('[data-ws="dec"]').disabled=n<=p.profile.ws.min}
+function setTotal(card,p,v){const warn=card.querySelector('.ws-warn'),n=clamp(p,v);card.querySelector('.ws-total b').textContent=ctx.money(cardTotal(p,n));const totalWeight=card.querySelector('.ws-whole-weight');if(totalWeight)totalWeight.textContent=wholeText('wsWholeWeight',wholeWeight(p,n));const weight=card.querySelector('.ws-head-weight');if(weight)weight.textContent=headLabel(p,n,'wsHeadSelectedWeight');if(warn)warn.hidden=!(Number(v)<p.profile.ws.min||!Number.isFinite(Number(v)));card.querySelector('[data-ws="dec"]').disabled=n<=p.profile.ws.min;const up=card.querySelector('[data-ws="inc"]');if(up)up.disabled=n>=ceiling(p)}
 const kg=p=>p?.profile?.ws?.unit==='kg',headKeys={wsPerPiece:'wsPerHead',wsFrom:'wsHeadFrom',wsPcs:'wsHeadPcs',wsMin:'wsHeadMin'},U=(p,k)=>ctx.t(headG(p)?headKeys[k]||k:kg(p)?k+'Kg':k);
 const prod=id=>ctx.data().products.find(p=>p.id===id);
 async function click(el){const a=el.dataset.ws,p=el.dataset.id?prod(el.dataset.id):null;

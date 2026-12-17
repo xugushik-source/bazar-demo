@@ -1,8 +1,9 @@
 // «ОПТ» (owner 05.12): the owner's side of the wholesale section — categories, manufacturers, brands, goods, prices, stock, images, orders and profit.
 // Everything here is owner-only (the worker checks it before calling). The storefront gets its part from wholesale-public.mjs: no purchase price,
 // no markup, no stock flag. A manufacturer, a brand and a supplier (`vendors`) are separate: a brand may have no manufacturer until the owner says.
-import {weightPrice}from './weight-policy.mjs';import {q,parse}from './commerce.mjs';import {fail,text,integer,uuid,now}from './security.mjs';
+import {weightPrice,WHOLE_MAX_COUNT}from './weight-policy.mjs';import {q,parse}from './commerce.mjs';import {fail,text,integer,uuid,now}from './security.mjs';
 import {WS_MIN,WS_STEP,WS_MARKUP_BPS,WS_STOCK_UNKNOWN,wsSalePrice,wsProfile}from './wholesale-data.mjs';
+const gramStock=mode=>['WEIGHED','WHOLE_BY_WEIGHT','PREWEIGHED'].includes(mode);
 const FREE_ID=/^[a-z0-9_-]{2,40}$/;
 const names=n=>{const ru=text(n?.ru,120,true);return {ru,hy:text(n?.hy||'',120),ka:text(n?.ka||'',120)}};
 // Purchase prices come in lari with at most two decimals and are kept as integer tetri, exactly as received; a third decimal is refused, not rounded.
@@ -24,7 +25,7 @@ export async function overview(db){
   categories:cats.results.map(r=>({...r,names:parse(r.names,{})})),manufacturers:mans.results.map(r=>({...r,names:parse(r.names,{})})),brands:brands.results.map(r=>({...r,names:parse(r.names,{})})),
   vendors:vendors.results.map(r=>({...r,names:parse(r.names,{})})),
   products:prods.results.map(r=>{const pr=parse(r.profile,{}),ws=pr.ws||{};return {id:r.id,vendor_id:r.vendor_id,names:parse(r.names,{}),art:r.art,category_id:ws.category_id||null,brand_id:ws.brand_id||null,manufacturer_id:ws.manufacturer_id||null,volume:ws.volume||'',
-   min:ws.min,step:ws.step,cost:r.cost,markup_bps:r.markup_bps,flat_markup_minor:r.flat_markup_minor??null,round_tetri:r.round_tetri??null,effective_markup_bps:r.markup_bps??markup,price:r.price,stock_known:r.stock_known,available:r.stock_known?((r.stock-r.reserved)/(pr.mode==='WEIGHED'?1000:1)):null,active:r.active}})};
+   min:ws.min,step:ws.step,mode:pr.mode,stock_unit:gramStock(pr.mode)?'kg':'each',cost:r.cost,markup_bps:r.markup_bps,flat_markup_minor:r.flat_markup_minor??null,round_tetri:r.round_tetri??null,effective_markup_bps:r.markup_bps??markup,price:r.price,stock_known:r.stock_known,available:r.stock_known?((r.stock-r.reserved)/(gramStock(pr.mode)?1000:1)):null,active:r.active}})};
 }
 export async function saveCategory(db,b){
  const id=newId('c_',b.id),existing=await q(db,'SELECT * FROM ws_categories WHERE id=?',id).first(),n=names(b.names),sort=integer(b.sort??0,0,10000),act=active(b.active)??1,image=b.image===undefined&&existing?existing.image:await imageId(db,b.image);
@@ -53,7 +54,8 @@ export async function saveProduct(db,b){
  const brand=b.brand_id===undefined?(oldWs.brand_id||null):(b.brand_id?String(b.brand_id):null);if(brand)await mustExist(db,'ws_brands',brand);
  const man=b.manufacturer_id===undefined?(oldWs.manufacturer_id||null):(b.manufacturer_id?String(b.manufacturer_id):null);if(man)await mustExist(db,'ws_manufacturers',man);
  const vendorId=String(b.vendor_id??old?.vendor_id??'');const vendor=await q(db,'SELECT id,city_id FROM vendors WHERE id=?',vendorId).first();if(!vendor)fail('NOT_FOUND',404);
- const min=integer(b.min??oldWs.min??WS_MIN,1,1000),step=integer(b.step??oldWs.step??WS_STEP,1,1000),volume=text(b.volume??oldWs.volume??'',40);
+ const cap=oldProfile.mode==='WHOLE_BY_WEIGHT'?WHOLE_MAX_COUNT:1000;
+ const min=integer(b.min??oldWs.min??WS_MIN,1,cap),step=integer(b.step??oldWs.step??WS_STEP,1,cap),volume=text(b.volume??oldWs.volume??'',40);
  const cost=b.cost_gel!==undefined?(b.cost_gel===''||b.cost_gel===null?null:gelToTetri(b.cost_gel)):(old?old.cost:fail('INVALID_PRICE',409));   // empty = no price yet: the card is shown, the good cannot be ordered
  const markup=b.markup_bps===undefined?(old?old.markup_bps:null):(b.markup_bps===null||b.markup_bps===''?null:integer(b.markup_bps,0,10000));
  const price=cost===null?0:old?.flat_markup_minor!=null?cost+old.flat_markup_minor:wsSalePrice(cost,markup??await globalMarkup(db),old?.round_tetri??null),act=active(b.active)??old?.active??1;
@@ -69,7 +71,7 @@ export async function saveProduct(db,b){
 export async function setStock(db,b){
  const p=await q(db,'SELECT p.id,p.reserved,p.profile FROM products p JOIN ws_products w ON w.product_id=p.id WHERE p.id=?',String(b.product_id||'')).first();if(!p)fail('NOT_FOUND',404);
  if(b.stock===null||b.stock===''){await q(db,'UPDATE products SET stock=?,version=version+1 WHERE id=?',Math.max(WS_STOCK_UNKNOWN,p.reserved),p.id).run();await q(db,'UPDATE ws_products SET stock_known=0 WHERE product_id=?',p.id).run();return {ok:true,known:false}}
- const byWeight=parse(p.profile,{}).mode==='WEIGHED';const n=byWeight?integer(Number(b.stock)*1000,0,1000000):integer(b.stock,0,1000000);await q(db,'UPDATE products SET stock=?,version=version+1 WHERE id=?',p.reserved+n,p.id).run();await q(db,'UPDATE ws_products SET stock_known=1 WHERE product_id=?',p.id).run();return {ok:true,known:true,available:n/(byWeight?1000:1)}}
+ const byWeight=gramStock(parse(p.profile,{}).mode);const n=byWeight?integer(Number(String(b.stock).replace(',','.'))*1000,0,1000000):integer(b.stock,0,1000000);await q(db,'UPDATE products SET stock=?,version=version+1 WHERE id=?',p.reserved+n,p.id).run();await q(db,'UPDATE ws_products SET stock_known=1 WHERE product_id=?',p.id).run();return {ok:true,known:true,available:n/(byWeight?1000:1)}}
 // Mass recalculation: set a new general markup and/or recompute the prices of a scope (all / a category / a brand / a manufacturer) from the purchase prices.
 export async function reprice(db,b){
  let general=await globalMarkup(db);
@@ -85,12 +87,18 @@ export async function reprice(db,b){
 // Wholesale orders with what the owner needs: by manufacturer, brand, supplier and period; revenue, cost and gross profit from the cost saved on every order line.
 export async function wholesaleOrders(db,b){
  const brands=new Map((await db.prepare('SELECT id,manufacturer_id,names FROM ws_brands').all()).results.map(r=>[r.id,{manufacturer_id:r.manufacturer_id,names:parse(r.names,{})}]));
- const rows=(await db.prepare("SELECT l.order_id,l.product_id,l.vendor_id,l.quote,l.cost,o.created_at,o.status,o.day,o.customer,p.names AS pnames,p.profile FROM order_lines l JOIN orders o ON o.id=l.order_id JOIN ws_products w ON w.product_id=l.product_id JOIN products p ON p.id=l.product_id WHERE o.status<>'CANCELLED' ORDER BY o.created_at DESC,l.line_id LIMIT 3000").all()).results;
+ const rows=(await db.prepare("SELECT l.order_id,l.product_id,l.vendor_id,l.quote,l.cost,o.created_at,o.status,o.day,o.customer,o.actuals,p.names AS pnames,p.profile FROM order_lines l JOIN orders o ON o.id=l.order_id JOIN ws_products w ON w.product_id=l.product_id JOIN products p ON p.id=l.product_id WHERE o.status<>'CANCELLED' ORDER BY o.created_at DESC,l.line_id LIMIT 3000").all()).results;
  const from=b.from?String(b.from):'',to=b.to?String(b.to):'',orders=new Map();let revenue=0,cost=0,unknown=0;
  for(const r of rows){const day=String(r.created_at).slice(0,10);if(from&&day<from)continue;if(to&&day>to)continue;
   const ws=parse(r.profile,{}).ws||{},brand=ws.brand_id?brands.get(ws.brand_id):null,man=ws.manufacturer_id||brand?.manufacturer_id||null;
   if(b.vendor_id&&r.vendor_id!==b.vendor_id)continue;if(b.brand_id&&ws.brand_id!==b.brand_id)continue;if(b.manufacturer_id&&man!==b.manufacturer_id)continue;
-  const qt=parse(r.quote,{}),weighted=qt.mode==='WEIGHED',count=weighted?qt.target_g/1000:qt.count||0,rev=qt.estimate_minor||0,c=r.cost===null||r.cost===undefined?null:weighted?weightPrice(r.cost,qt.target_g):r.cost*count;
+  const qt=parse(r.quote,{}),byGram=gramStock(qt.mode),count=qt.mode==='WEIGHED'?qt.target_g/1000:qt.count||0;
+  const a=byGram?parse(r.actuals,[])?.find(x=>x.line_id===qt.line_id):null;
+  const actualG=qt.mode==='WHOLE_BY_WEIGHT'&&Array.isArray(a?.each_net_g)?a.each_net_g.reduce((sum,n)=>sum+n,0):a?.net_g;
+  const grams=Number.isSafeInteger(actualG)&&actualG>0?actualG:qt.target_g;
+  const rate=qt.price_per_kg_minor??qt.product?.price_per_kg_minor;
+  const rev=byGram&&a&&Number.isSafeInteger(rate)&&Number.isSafeInteger(grams)?weightPrice(rate,grams):qt.estimate_minor||0;
+  const c=r.cost===null||r.cost===undefined?null:byGram&&Number.isSafeInteger(grams)?weightPrice(r.cost,grams):r.cost*count;
   const o=orders.get(r.order_id)||{order_id:r.order_id,created_at:r.created_at,status:r.status,day:r.day,customer:(()=>{const x=parse(r.customer,{});return {name:x.name||'',phone:x.phone||''}})(),lines:[],revenue:0,cost:0,gross:0,cost_unknown:false};
   o.lines.push({product_id:r.product_id,names:parse(r.pnames,{}),brand_id:ws.brand_id||null,manufacturer_id:man,vendor_id:r.vendor_id,count,revenue:rev,cost:c,gross:c===null?null:rev-c});
   o.revenue+=rev;if(c===null)o.cost_unknown=true;else{o.cost+=c;o.gross+=rev-c}orders.set(r.order_id,o);

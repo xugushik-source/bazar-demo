@@ -1,4 +1,5 @@
 // Pure server-side decision module. No charging, persistence or browser-trusted inputs.
+export const WHOLE_MAX_COUNT = 20;
 const modes = new Set(['WEIGHED','WHOLE_BY_WEIGHT','EACH','BUNCH','FIXED_PACK','PREWEIGHED']);
 const int = (v,min=0,max=100_000_000) => {if(!Number.isSafeInteger(v)||v<min||v>max)throw Error('INVALID_NUMBER');return v;};
 const copy = v => JSON.parse(JSON.stringify(v));
@@ -28,7 +29,13 @@ export function quote(product, selection, lineId) {
     q.estimate_minor=weightPrice(rate,target);
     q.maximum_minor=weightPrice(rate,q.max_g);
   } else if(mode==='WHOLE_BY_WEIGHT') {
-    q.count=int(s.count,1,20);
+    if(p.ws){
+      if(!(p.price_per_kg_minor>0))throw Error('WS_NO_PRICE');
+      const mn=int(p.ws.min,1,WHOLE_MAX_COUNT),st=int(p.ws.step||1,1,WHOLE_MAX_COUNT);
+      if(!Number.isInteger(s.count)||s.count<mn)throw Error('WS_MIN_QTY');
+      if((s.count-mn)%st)throw Error('WS_STEP');
+    }
+    q.count=int(s.count,1,WHOLE_MAX_COUNT);
     const range=p.ranges?.find(r=>r.id===s.range_id);
     if(!range)throw Error('INVALID_SIZE_RANGE');
     q.each_min_g=int(range.min_g,1);q.each_max_g=int(range.max_g,q.each_min_g);
