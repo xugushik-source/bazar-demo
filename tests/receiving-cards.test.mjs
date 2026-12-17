@@ -1,0 +1,160 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {LocalD1} from '../tools/sqlite.mjs';
+import {migrate} from '../tools/migrate.mjs';
+import {seed,createUser} from '../tools/seed.mjs';
+import {handle} from '../src/worker.mjs';
+import {sha,token} from '../src/security.mjs';
+
+const city='akhalkalaki',storeKey='manual-receiving-cards:'+city;
+const ownerPath='/api/manage/receiving-cards?city='+city,cardPath='/api/order/receiving-cards';
+const secret='isolated-test-key-which-is-not-a-production-key';
+const one='4242424242424242',two='4000000000000002'; // public synthetic test values
+const add=(number=one)=>({city_id:city,op:'add',bank:'Учебный банк',holder:'TEST USER',number});
+
+async function fixture(){
+ const DB=new LocalD1();migrate(DB);await seed(DB,{once:true});
+ const owner=await createUser(DB,{email:'owner@test.invalid',name:'Owner',password:'test-owner-only-password',owner:true});
+ const other=await createUser(DB,{email:'worker@test.invalid',name:'Tester',password:'test-worker-only-password',vendor_id:'akhalkalaki-amo',role:'STAFF'});
+ const sessions={};
+ for(const [role,id] of [['owner',owner],['other',other]]){
+  const t=token();await DB.prepare('INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)').bind(await sha(t),id,Date.now()+3600000).run();
+  sessions[role]='bazar_session='+t;
+ }
+ async function call(path,b,{role,env={},csrf=true,origin}={}){
+  const r=await handle(new Request('https://bazar.test'+path,{method:b?'POST':'GET',
+   headers:{...(b?{'Content-Type':'application/json',...(csrf?{'X-Bazar-CSRF':'1'}:{})}:{}),...(role?{Cookie:sessions[role]}:{}),...(origin?{Origin:origin}:{})},
+   ...(b?{body:JSON.stringify(b)}:{})}),{DB,BAZAR_RECEIVING_CARD_KEY:secret,...env});
+  return {status:r.status,body:await r.json(),cache:r.headers.get('Cache-Control')};
+ }
+ const row=()=>DB.sqlite.prepare('SELECT value FROM app_config WHERE key=?').get(storeKey)?.value;
+ async function checkout(item,channel='card',method='transfer'){
+  const base={city_id:city,fulfillment:'pickup',items:[item]};
+  const {body:q}=await call('/api/quote',base);
+  const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  return {...base,method,idem:crypto.randomUUID(),day:tomorrow,minute:720,expected_total:q.total,maximum_total:q.maximum_total,
+    customer:{name:'Тест',phone:'+995555000000',...(channel===false?{}:{payment_channel:channel})},accepted_weight_rules:true,privacy_consent:true};
+ }
+ const fixed={product_id:'akhalkalaki--charcoal_4kg',selection:{count:1}};
+ return {DB,call,checkout,fixed,row};
+}
+
+test('Receiving cards: owner-only, CSRF, masked list, authenticated encryption with no plaintext, stable retry and safe concurrent admin changes',async()=>{
+ const e=await fixture();
+ try{
+  const {call,row}=e;
+  assert.equal((await call(ownerPath)).status,401);
+  assert.equal((await call(ownerPath,undefined,{role:'other'})).status,403);
+  assert.equal((await call(ownerPath,add(),{role:'other'})).status,403);
+  assert.equal((await call(ownerPath,add(),{role:'owner',csrf:false})).status,403);
+  assert.equal((await call(ownerPath,add(),{role:'owner',origin:'https://example.invalid'})).status,403);
+  assert.deepEqual((await call(ownerPath,undefined,{role:'owner'})).body,{cards:[],available:true});
+  assert.deepEqual((await call('/api/bootstrap')).body.manual_card_transfer_cities,[]);
+  assert.equal((await call(ownerPath,add('4242 4242 4242 4241'),{role:'owner'})).body.error,'INVALID_RECEIVING_CARD');
+  const [a,b]=await Promise.all([call(ownerPath,add('4242-4242-4242-4242'),{role:'owner'}),call(ownerPath,add(two),{role:'owner'})]);
+  assert.equal(a.status,200);assert.equal(b.status,200);
+  const view=await call(ownerPath,undefined,{role:'owner'}),cards=view.body.cards;
+  assert.equal(cards.length,2);assert.equal(view.cache,'no-store');
+  assert.ok(cards.every(c=>Object.keys(c).sort().join()==='bank,holder,id,last4'));
+  assert.deepEqual(cards.map(c=>c.last4).sort(),['0002','4242']);
+  const ciphertext=row();
+  for(const s of [one,two,'TEST USER','Учебный банк'])assert.ok(!ciphertext.includes(s));
+  const shape=JSON.parse(ciphertext);
+  assert.deepEqual(Object.keys(shape).sort(),['data','iv','v']);assert.equal(atob(shape.iv).length,12);
+  assert.equal((await call(ownerPath,add(),{role:'owner'})).status,200);
+  assert.equal(row(),ciphertext,'same add retry leaves storage unchanged');
+  assert.equal((await call(ownerPath,{...add(),holder:'OTHER'},{role:'owner'})).body.error,'RECEIVING_CARD_EXISTS');
+  const boot=await call('/api/bootstrap');assert.deepEqual(boot.body.manual_card_transfer_cities,[city]);
+  for(const s of [one,two,'TEST USER','Учебный банк'])assert.ok(!JSON.stringify(boot.body).includes(s));
+  for(const id of cards.map(c=>c.id))assert.equal((await call(ownerPath,{city_id:city,op:'remove',id},{role:'owner'})).status,200);
+  assert.equal((await call(ownerPath,{city_id:city,op:'remove',id:cards[0].id},{role:'owner'})).status,200);
+  assert.deepEqual((await call('/api/bootstrap')).body.manual_card_transfer_cities,[]);
+ }finally{e.DB.close()}
+});
+
+test('Receiving cards: no insufficient or incorrect key access; owner password fallback is isolated',async()=>{
+ const e=await fixture();
+ try{
+  const {call}=e;
+  const missing={BAZAR_RECEIVING_CARD_KEY:'x',BAZAR_OWNER_PASSWORD:'stable-local-owner-secret'};
+  assert.deepEqual((await call(ownerPath,undefined,{role:'owner',env:missing})).body,{available:false,cards:[]});
+  assert.equal((await call(ownerPath,add(),{role:'owner',env:missing})).body.error,'CARD_TRANSFER_UNAVAILABLE');
+  const env={BAZAR_RECEIVING_CARD_KEY:undefined,BAZAR_OWNER_PASSWORD:'stable-local-owner-secret'};
+  assert.equal((await call(ownerPath,add(),{role:'owner',env})).status,200);
+  assert.deepEqual((await call('/api/bootstrap',undefined,{env})).body.manual_card_transfer_cities,[city]);
+  assert.deepEqual((await call('/api/bootstrap')).body.manual_card_transfer_cities,[],'different secret fails closed');
+  assert.deepEqual((await call(ownerPath,undefined,{role:'owner'})).body,{available:false,cards:[]});
+ }finally{e.DB.close()}
+});
+
+test('Receiving cards: exact order capability, configured checkout, remaining amount only, no generic views, duplicate order retry, no cancelled/paid disclosures',async()=>{
+ const e=await fixture();
+ try{
+  const {DB,call,checkout,fixed}=e,cart=await checkout(fixed);
+  assert.equal((await call('/api/orders',cart)).body.error,'CARD_TRANSFER_UNAVAILABLE');
+  const wrong={...cart,customer:{...cart.customer,payment_channel:'arbitrary'}};
+  assert.equal((await call('/api/orders',wrong)).body.error,'INVALID_PAYMENT_CHANNEL');
+  assert.equal((await call('/api/orders',{...cart,method:'cash'})).body.error,'INVALID_PAYMENT_CHANNEL');
+  await call(ownerPath,add(),{role:'owner'});
+  const created=await call('/api/orders',cart);
+  assert.equal(created.status,201,JSON.stringify(created.body));
+  const {id,key,total}=created.body,b={id,key};
+  assert.equal(created.body.customer.payment_channel,'card');
+  const persisted=DB.sqlite.prepare('SELECT customer FROM orders WHERE id=?').get(id).customer;
+  for(const value of [one,'TEST USER','Учебный банк'])assert.ok(!persisted.includes(value));
+  assert.equal((await call(cardPath,{id})).status,404);
+  assert.equal((await call(cardPath,{id,key:'0'.repeat(64)},{role:'owner'})).status,404);
+  assert.equal((await call(cardPath,undefined)).status,405);
+  const result=await call(cardPath,b);
+  assert.equal(result.status,200);assert.equal(result.cache,'no-store');
+  assert.deepEqual(result.body.cards.map(({bank,holder,number,last4})=>({bank,holder,number,last4})),[{bank:'Учебный банк',holder:'TEST USER',number:one,last4:'4242'}]);
+  assert.equal(result.body.remaining_minor,total);
+  const pub=await call('/api/order/view',b);
+  assert.ok(!JSON.stringify(pub.body).includes(one));
+  for(const method of ['transfer','cash']){
+   const standard=await call('/api/orders',await checkout(fixed,false,method));
+   assert.equal(standard.status,201,JSON.stringify(standard.body));
+   assert.equal(standard.body.customer.payment_channel,undefined);
+   assert.equal((await call(cardPath,{id:standard.body.id,key:standard.body.key})).status,403);
+  }
+  DB.sqlite.prepare("UPDATE orders SET paid=100,payment='PARTIAL' WHERE id=?").run(id);
+  assert.equal((await call(cardPath,b)).body.remaining_minor,total-100);
+  DB.sqlite.prepare("UPDATE orders SET paid=total,payment='PAID' WHERE id=?").run(id);
+  assert.equal((await call(cardPath,b)).body.error,'CARD_TRANSFER_CLOSED');
+  DB.sqlite.prepare("UPDATE orders SET status='CANCELLED',paid=0,payment='UNPAID' WHERE id=?").run(id);
+  assert.equal((await call(cardPath,b)).body.error,'CARD_TRANSFER_CLOSED');
+  const list=await call(ownerPath,undefined,{role:'owner'});
+  await call(ownerPath,{city_id:city,op:'remove',id:list.body.cards[0].id},{role:'owner'});
+  const repeat=await call('/api/orders',cart);
+  assert.equal(repeat.body.id,id,'same order remains retrievable if card config was later removed');
+  assert.equal(repeat.body.key,key);
+ }finally{e.DB.close()}
+});
+
+test('Receiving cards: weighed, whole-by-weight and preweighed orders remain hidden until final actuals and no proposal',async()=>{
+ const e=await fixture();
+ try{
+  const {DB,call,checkout}=e;
+  const modes=[
+    [{mode:'WEIGHED',policy_version:1,minimum_g:1000,order_step_g:1000,tolerance_bps:1000,tolerance_cap_g:200},{grams:1000},{net_g:1050}],
+    [{mode:'WHOLE_BY_WEIGHT',policy_version:1,ranges:[{id:'only',min_g:1000,max_g:1200,estimate_g:1100}]},{count:1,range_id:'only'},{each_net_g:[1050]}],
+    [{mode:'PREWEIGHED',policy_version:1,exact_net_g:1050},{count:1},{count:1,net_g:1050}]
+  ];
+  await call(ownerPath,add(),{role:'owner'});
+  for(const [p,selection,actual] of modes){
+   const id='akhalkalaki--cardtest_'+p.mode;
+   DB.sqlite.prepare("INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) VALUES(?,'akhalkalaki-amo',?,'meat','test',?,3000,2200,20000)").run(id,JSON.stringify({ru:'Тестовый товар'}),JSON.stringify(p));
+   const result=await call('/api/orders',await checkout({product_id:id,selection}));
+   assert.equal(result.status,201,JSON.stringify(result.body));
+   const b={id:result.body.id,key:result.body.key};
+   assert.equal((await call(cardPath,b)).body.error,'CARD_AMOUNT_PENDING',p.mode);
+   const line_id=result.body.quotes[0].line_id;
+   const actuals=JSON.stringify([{line_id,...actual}]);
+   DB.sqlite.prepare("UPDATE orders SET actuals=?,status='AWAITING_APPROVAL',proposal='{}' WHERE id=?").run(actuals,b.id);
+   assert.equal((await call(cardPath,b)).body.error,'CARD_AMOUNT_PENDING');
+   DB.sqlite.prepare("UPDATE orders SET total=3150,status='ASSEMBLING',proposal=NULL WHERE id=?").run(b.id);
+   const ready=await call(cardPath,b);
+   assert.equal(ready.status,200,JSON.stringify(ready.body));assert.equal(ready.body.remaining_minor,3150);
+  }
+ }finally{e.DB.close()}
+});

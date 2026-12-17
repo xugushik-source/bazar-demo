@@ -1,3 +1,4 @@
+import {receivingCardCities,receivingCardsConfigured,manageReceivingCards,cardsForTransferOrder} from './receiving-cards.mjs';
 import {newDollRequest,dollRequests,dollPhoto,dollStatus,notifyDollRequest} from './doll-requests.mjs';
 import {salesReport}from './sales-report.mjs';
 import {phoneAPI} from './phone-operator.mjs';
@@ -9,7 +10,7 @@ import {ledgerView,fixDay,answerDay,payVendor,reversePayment,resendPayment,resen
 import {publicAPI}from './public-api.mjs';
 import {catalogAdmin}from './catalog-admin.mjs';
 import {weightPrice} from './weight-policy.mjs';
-import {q,parse,own,catalog,slots,priceBasket,customerQuotes,createOrder,orderView,action,approve,settle,inventoryAction,clock,confirmCollection,deliveryFee,hasWholesale} from './commerce.mjs';
+import {access,q,parse,own,catalog,slots,priceBasket,customerQuotes,createOrder,orderView,action,approve,settle,inventoryAction,clock,confirmCollection,deliveryFee,hasWholesale} from './commerce.mjs';
 import {Problem,fail,text,integer,uuid,token,sha,passwordHash,constant,userSession,now,teamOf} from './security.mjs';
 import config from './config.mjs';
 import {subscriptionApi} from './subscriptions.mjs';import {wsImage} from './wholesale-public.mjs';import {wholesaleManage} from './wholesale.mjs';
@@ -41,7 +42,7 @@ export async function handle(req,env,ctx){try{
  if(p==='/api/manage/doll-requests'&&req.method==='GET')return reply(await dollRequests(db,user,url.searchParams.get('cursor')));
  if(p==='/api/manage/doll-request-photo'&&req.method==='GET')return await dollPhoto(db,user,url.searchParams.get('id'));
  if(p==='/api/manage/doll-requests/status'&&b)return reply(await dollStatus(db,user,b));
- if(p==='/api/bootstrap'&&req.method==='GET')return reply({brand:config.brand,contact:{phone:config.phone,address:config.address},demo:config.demo,advertising:await advertising(db),cities:(await db.prepare('SELECT * FROM cities WHERE active=1 ORDER BY id').all()).results.map(c=>({...c,names:parse(c.names)})),user,integrations:{telegram:configured(env)?'CONFIGURED':'DISABLED',googleSheets:'DISABLED',acquiring:false}});
+ if(p==='/api/bootstrap'&&req.method==='GET')return reply({brand:config.brand,contact:{phone:config.phone,address:config.address},demo:config.demo,advertising:await advertising(db),cities:(await db.prepare('SELECT * FROM cities WHERE active=1 ORDER BY id').all()).results.map(c=>({...c,names:parse(c.names)})),user,manual_card_transfer_cities:await receivingCardCities(db,env),integrations:{telegram:configured(env)?'CONFIGURED':'DISABLED',googleSheets:'DISABLED',acquiring:false}});
  if(p==='/api/catalog'&&req.method==='GET')return reply(await cachedCatalog(db,'c:'+url.searchParams.get('city')+':'+clock('Asia/Tbilisi').day,()=>catalog(db,url.searchParams.get('city'))));
  if(p==='/api/slots'&&req.method==='GET')return reply(await slots(db,url.searchParams.get('city'),url.searchParams.get('day'),url.searchParams.get('products')||'',url.searchParams.get('lead')||0));
  if(p==='/api/promotions'&&req.method==='GET')return reply(await listPromotions(db,url.searchParams.get('city')));
@@ -49,7 +50,20 @@ export async function handle(req,env,ctx){try{
  if(p==='/api/sheet/history.tsv'&&req.method==='GET')return new Response(await (await import('./price-journal.mjs')).historySheet(db,url.searchParams.get('key'),url.searchParams.get('days')),{headers:{'Content-Type':'text/tab-separated-values; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'}});if(p==='/api/sheet/prices.tsv'&&req.method==='GET')return new Response(await priceSheet(db,url.searchParams.get('key')),{headers:{'Content-Type':'text/tab-separated-values; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
  if(p==='/api/quote'&&b){const quote=await priceBasket(db,b),fee=deliveryFee(quote.city,b.fulfillment,quote.estimate_minor,b.zone,hasWholesale(quote.lines));if(!['pickup','delivery'].includes(b.fulfillment))fail('INVALID_INPUT');return reply({quotes:customerQuotes(quote.lines),items_total:quote.estimate_minor,total:quote.estimate_minor+fee,maximum_total:quote.maximum_minor+fee,delivery_fee:fee,currency:quote.city.currency});}
  if(p==='/api/order/telegram'&&b)return reply(await botInvite(db,b,null,env,true));
- if(p==='/api/orders'&&b)return reply(await createOrder(db,b),201);
+ if(p==='/api/orders'&&b)return reply(await createOrder(db,b,null,city=>receivingCardsConfigured(db,env,city)),201);
+ if(p==='/api/order/receiving-cards'){
+  if(!b)fail('METHOD_NOT_ALLOWED',405);
+  if(typeof b.key!=='string'||!/^([0-9a-f]{64})$/.test(b.key))fail('NOT_FOUND',404);
+  const {o}=await access(db,b.id,null,b.key);
+  return reply(await cardsForTransferOrder(db,env,o));
+ }
+ if(p==='/api/manage/receiving-cards'){
+  if(!user)fail('LOGIN_REQUIRED',401);if(!user.owner)fail('FORBIDDEN',403);
+  if(req.method!=='GET'&&!b)fail('METHOD_NOT_ALLOWED',405);
+  const city=url.searchParams.get('city');
+  if(b&&city&&b.city_id&&city!==b.city_id)fail('INVALID_INPUT');
+  return reply(await manageReceivingCards(db,env,b?.city_id??city,b));
+ }
  if(p==='/api/hit'&&b)return reply(await recordHit(db,b));
  if(p==='/api/order/view'&&b){const fp=await orderFingerprint(db,b.id,user,b.key);if(b.fp&&b.fp===fp)return reply({unchanged:true,fp});const v=await orderView(db,b.id,user,b.key);v.fp=fp;return reply(v)}if(p==='/api/order/receipt'&&b)return reply(await savePhoto(db,env,{...b,kind:'RECEIPT'},null,text(b.key,100,true)));if(p==='/api/manage/photo'&&b)return reply(await savePhoto(db,env,{...b,kind:'COLLECTED'},user));if(p==='/api/manage/photos'&&req.method==='GET')return reply(await listPhotos(db,url.searchParams.get('order'),user));if(p==='/api/manage/photo-file'&&req.method==='GET')return await photoFile(db,env,url.searchParams.get('id'),user);
  if(p==='/api/order/approve'&&b)return reply(await approve(db,b));

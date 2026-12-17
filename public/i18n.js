@@ -223,3 +223,10 @@ for(const [locale,labels] of Object.entries({
 Object.assign(words.ru,{wsWholeWeight:'Примерный вес: {w} кг',wsWholeSettlement:'Оплата по фактическому весу.'});
 Object.assign(words.hy,{wsWholeWeight:'Մոտավոր քաշը՝ {w} կգ',wsWholeSettlement:'Վճարումը՝ ըստ փաստացի քաշի։'});
 Object.assign(words.ka,{wsWholeWeight:'სავარაუდო წონა: {w} კგ',wsWholeSettlement:'გადახდა ფაქტობრივი წონის მიხედვით.'});
+
+Object.assign(words.ru,{receivingCards:'Карты для переводов',cardTransferKey:'Настройка карт пока недоступна.',cardTransferDisabled:'Нет доступной карты для перевода. Выберите другой способ оплаты.'});
+Object.assign(words.hy,{receivingCards:'Փոխանցումների քարտեր',cardTransferKey:'Քարտերի կարգավորումն անհասանելի է։',cardTransferDisabled:'Փոխանցման քարտ չկա։ Ընտրեք վճարման այլ ձև։'});
+Object.assign(words.ka,{receivingCards:'გადარიცხვის ბარათები',cardTransferKey:'ბარათების დაყენება მიუწვდომელია.',cardTransferDisabled:'გადარიცხვის ბარათი ხელმისაწვდომი არ არის. აირჩიეთ სხვა გადახდის მეთოდი.'});
+Object.assign(words.ru,{receivingCardInvalid:'Проверьте номер карты, банк и имя получателя.',receivingCardExists:'Эта карта уже добавлена с другим именем или банком.',receivingCardLimit:'Можно добавить не больше четырёх карт.'});
+Object.assign(words.hy,{receivingCardInvalid:'Ստուգեք քարտի համարը, բանկը և ստացողի անունը։',receivingCardExists:'Այս քարտն արդեն ավելացված է այլ անունով կամ բանկով։',receivingCardLimit:'Կարող եք ավելացնել առավելագույնը չորս քարտ։'});
+Object.assign(words.ka,{receivingCardInvalid:'შეამოწმეთ ბარათის ნომერი, ბანკი და მიმღების სახელი.',receivingCardExists:'ეს ბარათი უკვე დამატებულია სხვა სახელით ან ბანკით.',receivingCardLimit:'შეგიძლიათ დაამატოთ მაქსიმუმ ოთხი ბარათი.'});
