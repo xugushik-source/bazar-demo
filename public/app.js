@@ -86,14 +86,28 @@ const adultHTML=()=>basket.some(b=>data.products.find(x=>x.id===b.product_id)?.c
 // Owner 26.11: «Ресторан Базара» and «Забота о близких» are the first thing under the header, side by side. The restaurant card is a normal [data-filter] button
 // (same filter as its tile in the row, which CSS hides), the care card is a plain link to the care page.
 const yardURL='https://dvor.bazarka.ge/';
-const yardLabels={ru:['Двор Базара','События, вопросы района и взаимопомощь'],hy:['Բազարի բակ','Միջոցառումներ, համայնքի հարցեր և փոխօգնություն'],ka:['ბაზრის ეზო','ღონისძიებები, ადგილობრივი საკითხები და ურთიერთდახმარება']};
+const yardLabels={ru:['Двор Базара','Общайтесь с соседями, делитесь событиями и помогайте друг другу.','Зайти во Двор'],hy:['Բազարի բակ','Շփվեք հարևանների հետ, պատմեք միջոցառումների մասին ու օգնեք միմյանց։','Մտնել բակ'],ka:['ბაზრის ეზო','ესაუბრეთ მეზობლებს, გააზიარეთ ამბები და დაეხმარეთ ერთმანეთს.','ეზოში შესვლა']};
 const yardLabel=i=>(yardLabels[lang]||yardLabels.ru)[i];
+const yardCard=()=>`<a class="yard-entry" href="${yardURL}">
+ <svg class="yard-entry-art" viewBox="0 0 96 78" width="96" height="78" aria-hidden="true" focusable="false">
+  <rect x="1" y="1" width="94" height="76" rx="17" fill="#234b3b"/>
+  <path d="M11 53V35l15-13 15 13v18zm47 0V38l12-10 12 10v15z" fill="#335b47" stroke="#7e9c7c" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M22 40h8v8h-8zm45 0h7v7h-7z" fill="#d9ad61"/>
+  <path d="M44 14h16a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-8l-7 5v-5h-1a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5z" fill="#f3d8a3"/>
+  <path d="M46 22h12" stroke="#386048" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="35" cy="51" r="5" fill="#f3d8a3"/><circle cx="55" cy="50" r="5" fill="#d7ad66"/>
+  <path d="M25 66c1-6 4-9 10-9s9 3 10 9m0 0c1-7 5-10 10-10s9 3 10 10" fill="none" stroke="#f3d8a3" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M13 67h70" stroke="#7e9c7c" stroke-width="1.6" stroke-linecap="round"/>
+ </svg>
+ <span class="yard-entry-copy"><strong>${esc(yardLabel(0))}</strong><span>${esc(yardLabel(1))}</span></span>
+ <span class="yard-entry-action">${esc(yardLabel(2))}<span aria-hidden="true">›</span></span>
+ </a>`;
 const topCards=()=>`<div class="home-launch" aria-label="${esc(t('catalog'))}">
  <button type="button" data-filter="products" class="launch-tile"><span>${esc(t('homeProducts'))}</span><img src="./media-tiles/tomato.jpg" alt="" width="72" height="72"></button>
  <button type="button" data-filter="restaurant" class="launch-tile"><span>${esc(t('homeRestaurant'))}</span><img src="./media-tiles/restaurants/forel/grill/pork-shashlik.jpg" alt="" width="72" height="72"></button>
  <button type="button" data-filter="wholesale" class="launch-tile"><span>${esc(t('homeWholesale'))}</span><img src="./media-tiles/cheese/chechil.jpg" alt="" width="72" height="72"></button>
  <a class="launch-tile" href="./zabota.html"><span>${esc(t('zabota'))}</span><span class="launch-heart" aria-hidden="true">♡</span></a>
- </div><div class="home-more"><a class="button primary" href="${yardURL}">${esc(yardLabel(0))}</a><p class="hint">${esc(yardLabel(1))}</p></div>`;
+ </div>${yardCard()}`;
 const dayPlus=n=>new Date(Date.now()+n*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Tbilisi'}),firstDay=()=>{const m=Math.max(0,...basket.map(b=>Number(data.products.find(x=>x.id===b.product_id)?.profile?.lead_minutes)||0));return m>=1440?dayPlus(Math.floor(m/1440)):todayDay()};
 const leadText=m=>m>=2880?t('leadDays').replace('{n}',String(Math.round(m/1440))):m>=1440?t('leadDay'):t('leadHours').replace('{h}',String(Math.round(m/60))),askLink=p=>isRestaurantLike(p?.category)&&!isRequest(p)&&!isSoon(p)?`<a class="ask-link" href="${esc(waLink(p))}" target="_blank" rel="noopener">💬 ${esc(t('askStock'))}</a>`:'',
 leadHint=p=>p?.profile?.lead_minutes?`<p class="bulk-hint">${esc(leadText(p.profile.lead_minutes))}</p>`:'';
