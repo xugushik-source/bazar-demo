@@ -58,3 +58,10 @@ test('basket: live order renderer inserts receipt and the change handler stays i
  assert.match(app,/if\(view==='cart'\)\{renderCartLive\(\);void refreshLive/);
  assert.match(app,/function receiptHTML\(o\)/,'order page keeps its upload control');
 });
+
+test('Russia can upload proof only for its own existing payable order',()=>{
+ const order={...base,customer:{method:'transfer',payment_channel:'russia'}};
+ assert.equal(canAttachBasketReceipt(order,saved),true);
+ assert.equal(canAttachBasketReceipt({...order,payment:'PAID'},saved),false);
+ assert.equal(canAttachBasketReceipt(order,{...saved,id:'other'}),false);
+});

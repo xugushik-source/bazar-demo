@@ -175,3 +175,18 @@ test('Receiving cards label the network without exposing full numbers in the lis
  assert.equal(cardNetwork('2721'),null);
  assert.equal(cardNetwork('3782'),'American Express');
 });
+
+test('Russia checkout keeps a manual transfer unpaid and never discloses receiving cards',async()=>{
+ const e=await fixture();
+ try{
+  const {call,checkout,fixed}=e;
+  const accepted=await call('/api/orders',await checkout(fixed,'russia'));
+  assert.ok([200,201].includes(accepted.status));
+  assert.equal(accepted.body.customer.payment_channel,'russia');
+  assert.notEqual(accepted.body.payment,'PAID');
+  assert.equal((await call('/api/orders',await checkout(fixed,'russia','cash'))).body.error,'INVALID_PAYMENT_CHANNEL');
+  await call(ownerPath,add(),{role:'owner'});
+  const response=await call(cardPath,{id:accepted.body.id,key:accepted.body.key});
+  assert.equal(response.status,403);
+ }finally{e.DB.close();}
+});

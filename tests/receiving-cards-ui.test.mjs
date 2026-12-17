@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {cardOption,cardCheckoutPayment,usesCardTransfer,cardReceiptDetails,receivingCardsAdminHTML,mountCardReceipt} from '../public/receiving-cards.js';
+import {cardOption,cardCheckoutPayment,usesCardTransfer,usesRussiaTransfer,paymentRouteWord,cardReceiptDetails,receivingCardsAdminHTML,mountCardReceipt} from '../public/receiving-cards.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const sample={id:'example',bank:'Bank <script>',holder:'TEST EXAMPLE',number:'4111111111111111',last4:'1111',network:'Visa'};
 const second={id:'second',bank:'Another bank',network:'Mastercard',holder:'SECOND TEST',number:'5555555555554444',last4:'4444'};
@@ -40,4 +40,16 @@ test('Receipt and owner list are masked; buyer can copy number and holder separa
   for(const field of ['number','holder'])await root.onclick({target:{closest:()=>({dataset:{receiveCopy:field}})}});
   assert.deepEqual(copies,[sample.number,sample.holder,second.number,second.holder]);
  }finally{globalThis.document=doc;if(nav)Object.defineProperty(globalThis,'navigator',nav);else delete globalThis.navigator}
+});
+
+test('local bank links, foreign card details and Russia contact are different routes',()=>{
+ assert.deepEqual(cardCheckoutPayment('russia_transfer'),{method:'transfer',channel:'russia'});
+ assert.equal(usesCardTransfer({customer:{method:'transfer',payment_channel:'russia'}}),false);
+ assert.equal(usesRussiaTransfer({customer:{method:'transfer',payment_channel:'russia'}}),true);
+ assert.equal(usesRussiaTransfer({customer:{method:'transfer'}}),false);
+ for(const lang of ['ru','hy','ka'])assert.equal(new Set(['local','foreign','russia'].map(k=>paymentRouteWord(lang,k))).size,3);
+ const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(js, /<option value="russia_transfer"/);
+ assert.match(js, /links=!card&&!russia/);
+ assert.match(js, /russia\?russiaContact\(o\):''/);
 });
