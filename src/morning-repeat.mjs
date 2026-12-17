@@ -1,3 +1,4 @@
+import {prepayVisibleSql} from './order-prepay.mjs';
 // Owner 18.11: «если вечером делается заказ, то утром он должен повториться — к началу рабочего дня, с напоминанием».
 // At the start of the working day (the first minute of the delivery window, 09:00) every order that was made BEFORE that moment
 // and is to be delivered TODAY and has not reached «ready» yet is sent again, once, to the owner, the suppliers and the staff
@@ -12,7 +13,7 @@ export const morningWords={
 const startOf=(day,minute)=>Date.parse(day+'T'+hhmm(minute)+':00+04:00');// Tbilisi has no daylight saving
 // Orders to repeat now, or [] (before the start of the day, after its end, or nothing waiting).
 export async function morningOrders(db,at=new Date()){const h=await orderHours(db);if(!h)return [];const c=clock('Asia/Tbilisi',at);if(c.minute<h.from||c.minute>=h.to)return [];
- const start=startOf(c.day,h.from),rows=(await q(db,"SELECT id,created_at,day,minute,status FROM orders WHERE day=? AND status IN('NEW','CLAIMED','WEIGHING','ASSEMBLING') AND id NOT IN(SELECT order_id FROM morning_repeats)",c.day).all()).results;
+ const start=startOf(c.day,h.from),rows=(await q(db,`SELECT o.id,o.created_at,o.day,o.minute,o.status FROM orders o WHERE o.day=? AND o.status IN('NEW','CLAIMED','WEIGHING','ASSEMBLING') AND ${prepayVisibleSql} AND o.id NOT IN(SELECT order_id FROM morning_repeats)`,c.day).all()).results;
  return rows.filter(o=>Date.parse(o.created_at)<start)}
 export async function morningTick(db,at=new Date()){const list=await morningOrders(db,at);if(!list.length)return 0;const c=clock('Asia/Tbilisi',at);
  for(const o of list)await db.batch([q(db,'INSERT INTO morning_repeats(order_id,day,at) VALUES(?,?,?) ON CONFLICT(order_id) DO NOTHING',o.id,c.day,at.toISOString()),

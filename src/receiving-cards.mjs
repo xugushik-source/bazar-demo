@@ -1,3 +1,4 @@
+import {firstPrepayDue} from './order-prepay.mjs';
 // Manual recipient details, not a payment processor. No CVV, expiry, account PIN,
 // payment initiation or PANs in order records, Telegram, errors, logs or public catalogues.
 import {fail,uuid} from './security.mjs';
@@ -133,6 +134,7 @@ export function finalManualTransferBalance(o){
   if(o.status==='CANCELLED'||o.payment==='PAID'||o.payment==='REFUND_REVIEW')fail('CARD_TRANSFER_CLOSED',409);
   if(o.status==='AWAITING_APPROVAL'||o.proposal||!Number.isSafeInteger(remaining))fail('CARD_AMOUNT_PENDING',409);
   if(remaining<=0)fail('CARD_TRANSFER_CLOSED',409);
+  if(firstPrepayDue(o))return remaining;
   const quotes=parse(o.quotes,[]);
   if(!Array.isArray(quotes)||!quotes.length)fail('CARD_AMOUNT_PENDING',409);
   if(quotes.some(q=>['WEIGHED','WHOLE_BY_WEIGHT','PREWEIGHED'].includes(q.mode))){
@@ -146,5 +148,5 @@ export async function cardsForTransferOrder(db,env,o){
   const remaining=finalManualTransferBalance(o);
   const k=await configuredKey(env),state=k&&await cardState(db,k,o.city_id);
   if(!state?.cards.length)fail('CARD_TRANSFER_UNAVAILABLE',409);
-  return {cards:state.cards.map(c=>({...masked(c),number:c.number})),remaining_minor:remaining,currency:o.currency};
+  return {cards:state.cards.map(c=>({...masked(c),number:c.number})),remaining_minor:remaining,currency:o.currency,...(firstPrepayDue(o)?{prepayment:true}:{})};
 }

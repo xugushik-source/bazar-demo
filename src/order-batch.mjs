@@ -22,6 +22,7 @@ export async function orderViews(db,ids,user){
    if(n==='SELECT * FROM orders WHERE id=?'&&orders.has(id))return one(orders.get(id)[0]);
    if(n==='SELECT * FROM order_lines WHERE order_id=? ORDER BY line_id'&&p.length===1)return one(lines.get(id)||[]);
    if(n==='SELECT * FROM order_groups WHERE order_id=?'&&p.length===1)return one(groups.get(id)||[]);
+   if(n==="SELECT 1 FROM order_photos WHERE order_id=? AND kind='RECEIPT' LIMIT 1"&&orders.has(id))return one((events.get(id)||[]).some(e=>e.event==='RECEIPT_ADDED')?{1:1}:null);
    if(n==='SELECT at,event,data,actor FROM events WHERE order_id=? ORDER BY at,id'&&p.length===1)return one(strip(events.get(id),'order_id'));
    if(n.startsWith('SELECT l.title,l.kind,l.active,l.ref_id,j.revision')&&p.length===1)return one(strip(jobs.get(id),'order_id'));
    if(n==='SELECT id,name FROM users WHERE id IN('+Array(p.length).fill('?').join(',')+')'&&p.every(x=>want.has(x)))return one(p.filter(x=>users.has(x)).map(x=>({id:x,name:users.get(x)})));

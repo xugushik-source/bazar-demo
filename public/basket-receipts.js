@@ -3,10 +3,11 @@
 const weightModes=new Set(['WEIGHED','WHOLE_BY_WEIGHT','PREWEIGHED']);
 export function canAttachBasketReceipt(order,saved){
   if(!order?.id||saved?.id!==order.id||typeof saved.key!=='string'||!saved.key||
-      order.customer?.method!=='transfer'||!['card','russia'].includes(order.customer.payment_channel))return false;
+      order.customer?.method!=='transfer'||(!order.customer.prepay_first&&!['card','russia'].includes(order.customer.payment_channel)))return false;
   if(['CANCELLED','AWAITING_APPROVAL'].includes(order.status)||order.proposal||
       ['PAID','REFUND_REVIEW'].includes(order.payment))return false;
   if(!Number.isSafeInteger(order.total)||!Number.isSafeInteger(order.paid)||order.total<=order.paid)return false;
+  if(order.customer.prepay_first&&order.status==='NEW'&&!order.confirmed&&!order.actuals&&order.total>order.paid)return true;
   const quotes=order.quotes;
   if(!Array.isArray(quotes)||!quotes.length)return false;
   return !quotes.some(q=>weightModes.has(q.mode))||

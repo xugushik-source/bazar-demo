@@ -193,3 +193,58 @@ test('Russia checkout keeps a manual transfer unpaid and never discloses receivi
   assert.equal(attached.body.ok,true);
  }finally{e.DB.close();}
 });
+
+test('advance: draft stays out of staff feed until proof, check alone is not money, final weight reconciles difference',async()=>{
+ const e=await fixture();
+ try{
+  const {DB,call,checkout}=e;
+  await call(ownerPath,add(),{role:'owner'});
+  const product_id='akhalkalaki--test-advance-weight';
+  DB.sqlite.prepare("INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock) VALUES(?,'akhalkalaki-amo',?,'meat','test',?,3000,2200,20000)").run(product_id,JSON.stringify({ru:'Тестовый товар'}),JSON.stringify({mode:'WEIGHED',policy_version:1,minimum_g:1000,order_step_g:1000,tolerance_bps:1000,tolerance_cap_g:200}));
+  for(const net_g of [950,1050]){
+   const x=await call('/api/orders',{...await checkout({product_id,selection:{grams:1000}}),prepay_first:true});
+   assert.equal(x.status,201,JSON.stringify(x.body));
+   const {id,key,version,total}=x.body;
+   const act=(action,version,data={})=>call('/api/manage/action',{id,version,command:crypto.randomUUID(),action,...data},{role:'owner'});
+   const listed=async()=>JSON.stringify((await call('/api/manage/orders?city=akhalkalaki',undefined,{role:'owner'})).body).includes(id);
+   assert.equal(await listed(),false);
+   assert.equal((await act('confirm',version)).body.error,'PREPAY_REQUIRED');
+   assert.equal((await act('payment',version,{amount:total,reason:'test'})).status,403);
+   assert.equal((await call(cardPath,{id,key})).body.remaining_minor,total);
+   const receipt=await call('/api/order/receipt',{id,key,image:'data:image/png;base64,YQ==',command:crypto.randomUUID()});
+   assert.equal(receipt.status,200,JSON.stringify(receipt.body));
+   assert.equal(await listed(),true);
+   assert.equal((await call('/api/order/view',{id,key})).body.paid,0);
+   const paid=await act('payment',version,{amount:total,reason:'test received in bank'});
+   assert.equal(paid.status,200,JSON.stringify(paid.body));
+   const confirmed=await act('confirm',paid.body.version);
+   assert.equal(confirmed.status,200,JSON.stringify(confirmed.body));
+   const line_id=x.body.quotes[0].line_id;
+   const weigh=await act('weigh',confirmed.body.version,{actuals:[{line_id,net_g}]});
+   assert.equal(weigh.status,200,JSON.stringify(weigh.body));
+   const o=(await call('/api/order/view',{id,key})).body;
+   if(net_g<1000){assert.equal(o.payment,'REFUND_REVIEW');assert.equal(o.paid-o.total,150);}
+   else{assert.equal(o.payment,'PARTIAL');assert.equal((await call(cardPath,{id,key})).body.remaining_minor,150);}
+  }
+ }finally{e.DB.close();}
+});
+
+test('advance: unpaid hold expires quietly, a receipt prevents expiry and releases the order to staff',async()=>{
+ const e=await fixture();
+ try{
+  const {DB,call,checkout,fixed}=e;
+  const enroll=async()=>call('/api/orders',{...await checkout(fixed,false),prepay_first:true});
+  const a=await enroll(),b=await enroll();
+  assert.equal(a.status,201); assert.equal(b.status,201);
+  const receipt=await call('/api/order/receipt',{id:b.body.id,key:b.body.key,image:'data:image/png;base64,YQ==',command:crypto.randomUUID()});
+  assert.equal(receipt.status,200,JSON.stringify(receipt.body));
+  const past=new Date(Date.now()-7200000).toISOString();
+  DB.sqlite.prepare('UPDATE orders SET created_at=? WHERE id IN (?,?)').run(past,a.body.id,b.body.id);
+  const {expirePrepayHolds}=await import('../src/order-prepay.mjs');
+  await expirePrepayHolds(DB);
+  assert.equal(DB.sqlite.prepare('SELECT status FROM orders WHERE id=?').get(a.body.id).status,'CANCELLED');
+  assert.equal(DB.sqlite.prepare('SELECT status FROM orders WHERE id=?').get(b.body.id).status,'NEW');
+  const late=await call('/api/order/receipt',{id:a.body.id,key:a.body.key,image:'data:image/png;base64,YQ==',command:crypto.randomUUID()});
+  assert.equal(late.status,409);
+ }finally{e.DB.close();}
+});

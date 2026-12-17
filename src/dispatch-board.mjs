@@ -1,3 +1,4 @@
+import {prepayVisibleSql} from './order-prepay.mjs';
 // Доска заказов дня и назначение одного курьера на несколько заказов (владелец).
 // Назначение идёт через существующую action('assign'): те же проверки курьера, города и доставки, тот же журнал событий.
 // (src/dispatch.mjs — отдельная логика диспетчера в Telegram; здесь её не меняем.)
@@ -14,7 +15,7 @@ export async function dispatchBoard(db,{day,area='',from=null,to=null}={}){
   const d=text(day,10,true);
   const rows=(await db.prepare(`SELECT o.id,o.minute,o.status,o.customer,o.driver_id,o.courier_name,o.version,u.name AS driver_name
     FROM orders o LEFT JOIN users u ON u.id=o.driver_id
-    WHERE o.day=? AND o.fulfillment='delivery' AND o.status NOT IN ('CANCELLED','COMPLETED') ORDER BY o.minute`).bind(d).all()).results;
+    WHERE o.day=? AND o.fulfillment='delivery' AND o.status NOT IN ('CANCELLED','COMPLETED') AND ${prepayVisibleSql} ORDER BY o.minute`).bind(d).all()).results;
   const list=rows.map(o=>{const c=parse(o.customer,{});return {order_id:o.id,time:hhmm(o.minute),minute:o.minute,area:areaOf(c.address),
     address:String(c.address||'').replace(/^[^:]*:\s*/,''),status:o.status,version:o.version,driver_id:o.driver_id||null,driver_name:o.driver_name||o.courier_name||null}});
   const orders=list.filter(o=>(!area||o.area===area)&&(from===null||o.minute>=from)&&(to===null||o.minute<=to));

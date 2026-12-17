@@ -1,3 +1,4 @@
+import {isPrepayOrder} from './order-prepay.mjs';
 // Owner 30.10: a stuck order must not go unnoticed. When an order has not moved for 5 minutes and its delivery is less than two hours
 // away (or already late), the owner's bot says who is holding it and what has to be pressed; once per stop, again if it stalls later.
 import {q,parse,clock}from './commerce.mjs';import {orderHours}from './order-hours.mjs';import {ctlWords,ownerRows}from './owner-control.mjs';
@@ -15,6 +16,7 @@ const slotAt=o=>Date.parse(o.day+'T'+hhmm(o.minute)+':00+04:00');
 export const NUDGE_MINUTES=3,OWNER_MINUTES=6;
 export async function stuckOrders(db,at=new Date()){const since=new Date(at.getTime()-NUDGE_MINUTES*60000).toISOString(),out=[],h=await orderHours(db),c=clock('Asia/Tbilisi',at);
  for(const o of(await q(db,"SELECT * FROM orders WHERE status NOT IN('COMPLETED','CANCELLED') AND day>=? AND updated_at<=?",c.day,since).all()).results){
+  if(isPrepayOrder(o)&&o.status==='NEW'&&o.paid<o.total)continue;
   const today=!!h&&o.day===c.day&&c.minute>=h.from&&c.minute<h.to;
   if(o.day<c.day)continue;// owner 10.11: a test order of 08.11 must not remind on the 10th — only today's (or upcoming) orders
   if(!waitFor[o.status]||!today&&slotAt(o)-at.getTime()>AHEAD_MINUTES*60000)continue;
