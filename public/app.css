@@ -260,3 +260,15 @@ body.searching .home-launch{display:none}
 /* Real product photos in the wholesale category navigation; brand logos retain their own treatment. */
 .ws-nav-card.ws-category-card{padding:8px 8px 10px;justify-content:center}
 .ws-nav-card .ws-category-photo{width:100%;max-width:128px;height:76px;margin-bottom:3px;border-radius:8px;background:#fff;object-fit:contain}
+
+/* Full-width community entrance, directly beneath the four main categories. */
+.yard-entry{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:16px;min-height:104px;margin:-7px 0 16px;padding:12px 16px;border:1px solid #55735b;border-radius:16px;background:linear-gradient(110deg,#16372b,#214c39);color:#fff8eb;text-decoration:none;text-align:left}
+.yard-entry:hover{border-color:#e1c184;color:#fff8eb}
+.yard-entry:focus-visible{outline:3px solid #966319;outline-offset:3px}
+.yard-entry-art{display:block;max-width:100%;height:auto}
+.yard-entry-copy{display:grid;gap:4px;min-width:0}
+.yard-entry-copy strong{font-size:clamp(1.2rem,4.8vw,1.62rem);line-height:1.13}
+.yard-entry-copy>span{color:#f0ebdc;font-size:.91rem;line-height:1.32}
+.yard-entry-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;padding:8px 13px;background:#f4dbab;color:#173a2b;font-size:.86rem;font-weight:750;line-height:1.15}
+.yard-entry-action>span{font-size:1.22em;line-height:1}
+@media(max-width:580px){.yard-entry{grid-template-columns:68px minmax(0,1fr);gap:6px 12px;padding:10px 12px}.yard-entry-art{grid-row:span 2;align-self:center}.yard-entry-action{justify-self:start;padding:5px 9px}}
