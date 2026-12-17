@@ -1,7 +1,7 @@
 // «ОПТ» (owner 05.12): the owner's side of the wholesale section — categories, manufacturers, brands, goods, prices, stock, images, orders and profit.
 // Everything here is owner-only (the worker checks it before calling). The storefront gets its part from wholesale-public.mjs: no purchase price,
 // no markup, no stock flag. A manufacturer, a brand and a supplier (`vendors`) are separate: a brand may have no manufacturer until the owner says.
-import {q,parse}from './commerce.mjs';import {fail,text,integer,uuid,now}from './security.mjs';
+import {weightPrice}from './weight-policy.mjs';import {q,parse}from './commerce.mjs';import {fail,text,integer,uuid,now}from './security.mjs';
 import {WS_MIN,WS_STEP,WS_MARKUP_BPS,WS_STOCK_UNKNOWN,wsSalePrice,wsProfile}from './wholesale-data.mjs';
 const FREE_ID=/^[a-z0-9_-]{2,40}$/;
 const names=n=>{const ru=text(n?.ru,120,true);return {ru,hy:text(n?.hy||'',120),ka:text(n?.ka||'',120)}};
@@ -24,7 +24,7 @@ export async function overview(db){
   categories:cats.results.map(r=>({...r,names:parse(r.names,{})})),manufacturers:mans.results.map(r=>({...r,names:parse(r.names,{})})),brands:brands.results.map(r=>({...r,names:parse(r.names,{})})),
   vendors:vendors.results.map(r=>({...r,names:parse(r.names,{})})),
   products:prods.results.map(r=>{const pr=parse(r.profile,{}),ws=pr.ws||{};return {id:r.id,vendor_id:r.vendor_id,names:parse(r.names,{}),art:r.art,category_id:ws.category_id||null,brand_id:ws.brand_id||null,manufacturer_id:ws.manufacturer_id||null,volume:ws.volume||'',
-   min:ws.min,step:ws.step,cost:r.cost,markup_bps:r.markup_bps,round_tetri:r.round_tetri??null,effective_markup_bps:r.markup_bps??markup,price:r.price,stock_known:r.stock_known,available:r.stock_known?r.stock-r.reserved:null,active:r.active}})};
+   min:ws.min,step:ws.step,cost:r.cost,markup_bps:r.markup_bps,round_tetri:r.round_tetri??null,effective_markup_bps:r.markup_bps??markup,price:r.price,stock_known:r.stock_known,available:r.stock_known?((r.stock-r.reserved)/(pr.mode==='WEIGHED'?1000:1)):null,active:r.active}})};
 }
 export async function saveCategory(db,b){
  const id=newId('c_',b.id),existing=await q(db,'SELECT * FROM ws_categories WHERE id=?',id).first(),n=names(b.names),sort=integer(b.sort??0,0,10000),act=active(b.active)??1,image=b.image===undefined&&existing?existing.image:await imageId(db,b.image);
@@ -49,7 +49,7 @@ export async function saveImage(db,b){
 // A wholesale product. The sale price is always computed from the purchase price and the markup (the product's own or the general one) — it is never typed in.
 export async function saveProduct(db,b){
  const id=b.id?String(b.id):null,old=id?await q(db,'SELECT p.*,w.markup_bps,w.stock_known,w.round_tetri FROM products p JOIN ws_products w ON w.product_id=p.id WHERE p.id=?',id).first():null;if(id&&!old)fail('NOT_FOUND',404);
- const oldWs=old?parse(old.profile,{}).ws||{}:{},n=names(b.names===undefined&&old?parse(old.names,{}):b.names),cat=String(b.category_id??oldWs.category_id??'');await mustExist(db,'ws_categories',cat);
+ const oldProfile=old?parse(old.profile,{}):{},oldWs=oldProfile.ws||{},n=names(b.names===undefined&&old?parse(old.names,{}):b.names),cat=String(b.category_id??oldWs.category_id??'');await mustExist(db,'ws_categories',cat);
  const brand=b.brand_id===undefined?(oldWs.brand_id||null):(b.brand_id?String(b.brand_id):null);if(brand)await mustExist(db,'ws_brands',brand);
  const man=b.manufacturer_id===undefined?(oldWs.manufacturer_id||null):(b.manufacturer_id?String(b.manufacturer_id):null);if(man)await mustExist(db,'ws_manufacturers',man);
  const vendorId=String(b.vendor_id??old?.vendor_id??'');const vendor=await q(db,'SELECT id,city_id FROM vendors WHERE id=?',vendorId).first();if(!vendor)fail('NOT_FOUND',404);
@@ -58,7 +58,8 @@ export async function saveProduct(db,b){
  const markup=b.markup_bps===undefined?(old?old.markup_bps:null):(b.markup_bps===null||b.markup_bps===''?null:integer(b.markup_bps,0,10000));
  const price=cost===null?0:wsSalePrice(cost,markup??await globalMarkup(db),old?.round_tetri??null),act=active(b.active)??old?.active??1;
  let art=old?.art||'ws/placeholder';if(b.image!==undefined&&b.image!==null&&b.image!==''){art='ws-img:'+await imageId(db,b.image)}
- const profile=JSON.stringify(wsProfile({category_id:cat,brand_id:brand,manufacturer_id:man,volume,min,step}));
+ const standard=wsProfile({category_id:cat,brand_id:brand,manufacturer_id:man,volume,min,step,unit:oldWs.unit});
+ const profile=JSON.stringify({...standard,...oldProfile,...(oldProfile.mode==='WEIGHED'?{minimum_g:min*1000,order_step_g:step*1000}:{}),ws:standard.ws});
  let pid=id;
  if(!old){pid=vendor.city_id+'--ws_'+uuid().slice(0,8);await q(db,"INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock,active) VALUES(?,?,?,'opt',?,?,?,?,?,?)",pid,vendor.id,JSON.stringify(n),art,profile,price,cost,WS_STOCK_UNKNOWN,act).run();await q(db,'INSERT INTO ws_products(product_id,markup_bps) VALUES(?,?)',pid,markup).run()}
  else{await q(db,'UPDATE products SET vendor_id=?,names=?,art=?,profile=?,price=?,cost=?,active=?,version=version+1 WHERE id=?',vendor.id,JSON.stringify(n),art,profile,price,cost,act,pid).run();await q(db,'UPDATE ws_products SET markup_bps=? WHERE product_id=?',markup,pid).run()}
@@ -66,9 +67,9 @@ export async function saveProduct(db,b){
  return {ok:true,id:pid,price}}
 // Stock: a number = what is really available now; empty = not known (it does not limit an order). The technical value is never shown.
 export async function setStock(db,b){
- const p=await q(db,'SELECT p.id,p.reserved FROM products p JOIN ws_products w ON w.product_id=p.id WHERE p.id=?',String(b.product_id||'')).first();if(!p)fail('NOT_FOUND',404);
+ const p=await q(db,'SELECT p.id,p.reserved,p.profile FROM products p JOIN ws_products w ON w.product_id=p.id WHERE p.id=?',String(b.product_id||'')).first();if(!p)fail('NOT_FOUND',404);
  if(b.stock===null||b.stock===''){await q(db,'UPDATE products SET stock=?,version=version+1 WHERE id=?',Math.max(WS_STOCK_UNKNOWN,p.reserved),p.id).run();await q(db,'UPDATE ws_products SET stock_known=0 WHERE product_id=?',p.id).run();return {ok:true,known:false}}
- const n=integer(b.stock,0,1000000);await q(db,'UPDATE products SET stock=?,version=version+1 WHERE id=?',p.reserved+n,p.id).run();await q(db,'UPDATE ws_products SET stock_known=1 WHERE product_id=?',p.id).run();return {ok:true,known:true,available:n}}
+ const byWeight=parse(p.profile,{}).mode==='WEIGHED';const n=byWeight?integer(Number(b.stock)*1000,0,1000000):integer(b.stock,0,1000000);await q(db,'UPDATE products SET stock=?,version=version+1 WHERE id=?',p.reserved+n,p.id).run();await q(db,'UPDATE ws_products SET stock_known=1 WHERE product_id=?',p.id).run();return {ok:true,known:true,available:n/(byWeight?1000:1)}}
 // Mass recalculation: set a new general markup and/or recompute the prices of a scope (all / a category / a brand / a manufacturer) from the purchase prices.
 export async function reprice(db,b){
  let general=await globalMarkup(db);
@@ -89,7 +90,7 @@ export async function wholesaleOrders(db,b){
  for(const r of rows){const day=String(r.created_at).slice(0,10);if(from&&day<from)continue;if(to&&day>to)continue;
   const ws=parse(r.profile,{}).ws||{},brand=ws.brand_id?brands.get(ws.brand_id):null,man=ws.manufacturer_id||brand?.manufacturer_id||null;
   if(b.vendor_id&&r.vendor_id!==b.vendor_id)continue;if(b.brand_id&&ws.brand_id!==b.brand_id)continue;if(b.manufacturer_id&&man!==b.manufacturer_id)continue;
-  const qt=parse(r.quote,{}),count=qt.count||0,rev=qt.estimate_minor||0,c=r.cost===null||r.cost===undefined?null:r.cost*count;
+  const qt=parse(r.quote,{}),weighted=qt.mode==='WEIGHED',count=weighted?qt.target_g/1000:qt.count||0,rev=qt.estimate_minor||0,c=r.cost===null||r.cost===undefined?null:weighted?weightPrice(r.cost,qt.target_g):r.cost*count;
   const o=orders.get(r.order_id)||{order_id:r.order_id,created_at:r.created_at,status:r.status,day:r.day,customer:(()=>{const x=parse(r.customer,{});return {name:x.name||'',phone:x.phone||''}})(),lines:[],revenue:0,cost:0,gross:0,cost_unknown:false};
   o.lines.push({product_id:r.product_id,names:parse(r.pnames,{}),brand_id:ws.brand_id||null,manufacturer_id:man,vendor_id:r.vendor_id,count,revenue:rev,cost:c,gross:c===null?null:rev-c});
   o.revenue+=rev;if(c===null)o.cost_unknown=true;else{o.cost+=c;o.gross+=rev-c}orders.set(r.order_id,o);

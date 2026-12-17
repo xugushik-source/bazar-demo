@@ -12,7 +12,7 @@ const wsSeedPrice=(costTetri,markupBps=WS_MARKUP_BPS)=>Math.round(Math.round(cos
 // the markup, so no more rounding to the nearest (it gave 5–6 % on small bottles).
 // Migration 0149 (already live) was priced to the NEAREST 50 tetri; its generator keeps that frozen rule so it stays byte-identical. Prices now: 0164.
 const wsNearest50Price=(costTetri,markupBps)=>Math.floor((Math.round(costTetri)*(10000+markupBps)+250000)/500000)*50;
-export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS,round=null)=>round===50?Math.ceil(Math.round(costTetri)*(10000+markupBps)/500000)*50:Math.ceil(Math.round(costTetri)*(10000+markupBps)/100000)*10;
+export const wsSalePrice=(costTetri,markupBps=WS_MARKUP_BPS,round=null)=>{const increment=round===1?1:round===50?50:10;return Math.ceil(Math.round(costTetri)*(10000+markupBps)/(10000*increment))*increment};
 export const wsCategories=[{id:'chem',names:{ru:'Бытовая химия',hy:'Կենցաղային քիմիա',ka:'საყოფაცხოვრებო ქიმია'},sort:1}];
 // Brands only; no manufacturer is confirmed for any of them (the field stays empty until the owner says), no logos, no countries.
 export const wsBrands=[

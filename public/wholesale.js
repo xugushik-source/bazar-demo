@@ -8,13 +8,18 @@ let ctx=null;
 const state={cat:'',brand:'',man:'',qty:{}};
 export const isWs=p=>!!p?.profile?.ws;
 const lc=s=>String(s??'').toLocaleLowerCase();
-const clamp=(p,v)=>{const w=p.profile.ws,mn=w.min||12,hi=Math.max(mn,Math.min(MAX,p.available==null?MAX:Math.floor(p.available)));v=Math.floor(Number(v));return Number.isFinite(v)?Math.min(hi,Math.max(mn,v)):mn};
+const weighed=p=>p?.profile?.mode==='WEIGHED';
+const selected=(p,s)=>weighed(p)?(s?.grams==null?undefined:s.grams/1000):s?.count;
+const selection=(p,n)=>weighed(p)?{grams:n*1000}:{count:n};
+const setBasket=(p,n)=>weighed(p)?ctx.setGrams(p.id,n*1000):ctx.setCount(p.id,n);
+const available=p=>p.available==null?null:Math.floor(p.available/(weighed(p)?1000:1));
+const clamp=(p,v)=>{const w=p.profile.ws,mn=w.min||12,hi=Math.max(mn,Math.min(MAX,available(p)??MAX));v=Math.floor(Number(v));return Number.isFinite(v)?Math.min(hi,Math.max(mn,v)):mn};
 const wsData=()=>ctx.data().ws||{categories:[],manufacturers:[],brands:[]};
 const wsGoods=()=>{const bs=wsData().brands,rank=p=>{const i=bs.findIndex(b=>b.id===p.profile.ws.brand_id);return i<0?999:i};return ctx.data().products.filter(isWs).sort((a,b)=>rank(a)-rank(b)||(a.profile.ws.category_id==='cognac'&&b.profile.ws.category_id==='cognac'?a.price-b.price:0)||ctx.name(a).localeCompare(ctx.name(b),undefined,{numeric:true}))};
 const brandOf=p=>wsData().brands.find(b=>b.id===p.profile.ws.brand_id)||null;
 const manOf=p=>{const b=brandOf(p),id=p.profile.ws.manufacturer_id||b?.manufacturer_id||null;return wsData().manufacturers.find(m=>m.id===id)||null};
 const inCart=p=>ctx.basket().find(b=>b.product_id===p.id);
-const qtyOf=p=>clamp(p,state.qty[p.id]??inCart(p)?.selection?.count??p.profile.ws.min);
+const qtyOf=p=>clamp(p,state.qty[p.id]??selected(p,inCart(p)?.selection)??p.profile.ws.min);
 const hay=p=>{const b=brandOf(p),m=manOf(p);return lc([...Object.values(p.names||{}),...Object.values(b?.names||{}),...Object.values(m?.names||{}),p.profile.ws.volume].join(' '))};
 const wsAdultCategories=['cognac','vodka'];// 18+ (owner 06.12)
 const cats=()=>wsData().categories,kids=id=>cats().filter(c=>c.parent_id===id),inTree=(p,id)=>p.profile.ws.category_id===id||cats().find(c=>c.id===p.profile.ws.category_id)?.parent_id===id;
@@ -29,7 +34,7 @@ const countOf=(pred)=>wsGoods().filter(pred).length;
 // Owner 06.12 (navigation): the way around is always in sight — the sections as one row of chips (the current one is highlighted, «Все разделы» leads back to the start) and, inside a section, its brands as a second row. Nothing has to be hunted for.
 const chip=(attrs,label,active,n)=>`<button type="button" class="ws-chip${active?' active':''}" data-ws="go" ${attrs}${active?' aria-current="true"':''}>${ctx.esc(label)}${n!=null?` <small>${n}</small>`:''}</button>`;
 function scopeBar(){const t=ctx.t,w=wsData();if(!state.cat&&!state.brand&&!state.man)return '';
- const leaves=w.categories.filter(g=>!g.parent_id).flatMap(g=>kids(g.id));
+ const leaves=w.categories.filter(g=>!g.parent_id).flatMap(g=>kids(g.id).length?kids(g.id):[g]);
  let out=`<div class="ws-scope" role="navigation" aria-label="${ctx.esc(t('categories'))}"><div class="ws-row1">${chip('data-cat="" data-brand="" data-man=""','← '+t('wsAllSections'),false).replace('class="ws-chip','class="ws-chip ws-back')}<div class="ws-chips">${leaves.map(c=>chip(`data-cat="${ctx.esc(c.id)}" data-brand="" data-man=""`,ctx.name(c),state.cat===c.id,countOf(p=>inTree(p,c.id)))).join('')}</div></div>`;
  const cur=w.categories.find(c=>c.id===state.cat);
  if(cur&&!kids(cur.id).length){const inCat=wsGoods().filter(p=>inTree(p,cur.id)),bs=w.brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id));
@@ -69,7 +74,7 @@ const weightText=(p,n)=>new Intl.NumberFormat(ctx.locale?.()||'ru',{maximumFract
 const headLabel=(p,n,key)=>ctx.t(key).replace('{w}',weightText(p,n));
 const headUnitPrice=p=>ctx.money(Math.round(p.price*1000/headG(p)));
 const headHint=p=>ctx.esc(headLabel(p,1,'wsHeadOneWeight'))+' · '+ctx.money(p.price)+' '+ctx.esc(ctx.t('wsPerHead'));
-function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=manOf(p),line=inCart(p),out=p.available!=null&&p.available<w.min,noPrice=!(p.price>0),
+function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=manOf(p),line=inCart(p),out=available(p)!=null&&available(p)<w.min,noPrice=!(p.price>0),
  who=b?ctx.name(b):'',head=headG(p);// the brand (EGLE, Domox …) may be written on the card (owner 06.12); the manufacturer and the supplier never are
  return `<article class="product ws-card" data-ws-id="${ctx.esc(p.id)}"><div class="art"><img src="${ctx.esc(ctx.photo(p.art,p.category))}" alt="${ctx.esc(ctx.name(p))}" width="230" height="230" loading="lazy"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span>${wsAdultCategories.includes(w.category_id)?`<span class="adult-badge">${ctx.esc(t('adultOnly'))}</span>`:''}</div>`+
  `${who?`<p class="supplier ws-who">${ctx.esc(who)}</p>`:''}<h3>${ctx.esc(ctx.name(p))}</h3>${w.volume&&!ctx.name(p).includes(w.volume)?`<p class="ws-vol">${ctx.esc(w.volume)}</p>`:''}`+
@@ -77,7 +82,7 @@ function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=m
  (noPrice?'':out?`<p class="ws-out">${ctx.esc(t('wsNoStock'))}</p>`:
  `<div class="ws-qty"><button type="button" data-ws="dec" data-id="${ctx.esc(p.id)}" aria-label="−" ${q<=w.min?'disabled':''}>−</button><input type="number" inputmode="numeric" min="${w.min}" max="${MAX}" step="${w.step||1}" value="${q}" data-ws-qty="${ctx.esc(p.id)}" aria-label="${ctx.esc(U(p,'wsPcs'))}"><button type="button" data-ws="inc" data-id="${ctx.esc(p.id)}" aria-label="+">+</button></div>`+
  `<p class="ws-warn" hidden>${ctx.esc(U(p,'wsMin').replace('{n}',w.min))}</p><p class="ws-total">${head?`<span class="ws-head-weight">${ctx.esc(headLabel(p,q,'wsHeadSelectedWeight'))}</span><br>`:''}${ctx.esc(t('wsTotalFor'))}: <b>${ctx.money(p.price*q)}</b></p>`+
- `<button type="button" class="primary ws-add" data-ws="add" data-id="${ctx.esc(p.id)}">${ctx.esc(t(line?'wsUpdate':'wsAdd'))}</button>${line?`<p class="inbasket ws-in">${ctx.esc((head?t('wsHeadInCart'):t('wsInCart')).replace('{n}',line.selection.count))}</p>`:''}`)+`</article>`}
+ `<button type="button" class="primary ws-add" data-ws="add" data-id="${ctx.esc(p.id)}">${ctx.esc(t(line?'wsUpdate':'wsAdd'))}</button>${line?`<p class="inbasket ws-in">${ctx.esc((head?t('wsHeadInCart'):U(p,'wsInCart')).replace('{n}',selected(p,line.selection)))}</p>`:''}`)+`</article>`}
 
 // Owner 06.12: every section and subsection has its own link: /?cat=wholesale&opt=<category>&brand=<brand>&man=<manufacturer>. The address bar follows the clicks; an unknown id falls back to the whole section.
 const ID=/^[a-z0-9_-]{1,40}$/;
@@ -108,12 +113,12 @@ export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.
 // The cart: wholesale lines are one block with its own header, a badge and their own quantity control (never below the minimum).
 export function wsCartBlock(q){const t=ctx.t,rows=q.quotes.filter(l=>isWs(ctx.data().products.find(p=>p.id===l.product_id)));
  if(!rows.length)return '';
- return `<div class="ws-cart"><h3 class="ws-cart-title"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span> ${ctx.esc(t('wsCartTitle'))}</h3>${rows.map(l=>{const p=ctx.data().products.find(p=>p.id===l.product_id),w=p.profile.ws,n=l.count;
+ return `<div class="ws-cart"><h3 class="ws-cart-title"><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span> ${ctx.esc(t('wsCartTitle'))}</h3>${rows.map(l=>{const p=ctx.data().products.find(p=>p.id===l.product_id),w=p.profile.ws,n=weighed(p)?l.target_g/1000:l.count;
   return `<div class="row ws-row"><img src="${ctx.esc(ctx.photo(p.art,p.category))}" alt=""><div class="grow"><h3>${ctx.esc(ctx.name(p))}</h3><small><span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span> ${headG(p)?`≈ ${headUnitPrice(p)} ${ctx.esc(t('wsPerPieceKg'))} · ${headHint(p)}<br>${n} ${ctx.esc(U(p,'wsPcs'))} · ${ctx.esc(headLabel(p,n,'wsHeadSelectedWeight'))}`:`${ctx.money(p.price)} × ${n} ${ctx.esc(U(p,'wsPcs'))}`}</small></div><strong>${ctx.money(l.estimate_minor)}</strong>`+
   `<div class="ws-row-ctl"><div class="ws-qty ws-qty-cart"><button type="button" data-ws="cdec" data-id="${ctx.esc(p.id)}" aria-label="−" ${n<=w.min?'disabled':''}>−</button><input type="number" inputmode="numeric" min="${w.min}" max="${MAX}" step="${w.step||1}" value="${n}" data-ws-cqty="${ctx.esc(p.id)}" aria-label="${ctx.esc(U(p,'wsPcs'))}"><button type="button" data-ws="cinc" data-id="${ctx.esc(p.id)}" aria-label="+">+</button></div><small>${ctx.esc(U(p,'wsMin').replace('{n}',w.min))}</small><button type="button" data-do="remove" data-id="${ctx.esc(p.id)}">${ctx.esc(t('remove'))}</button></div></div>`}).join('')}</div>`}
 
 // A saved basket from before the minimum (or edited by hand) is lifted to the minimum; the server refuses anything lower anyway.
-export function wsNormalize(basket){if(!ctx)return false;let changed=false;for(const b of basket){const p=ctx.data().products.find(x=>x.id===b.product_id);if(isWs(p)){const n=clamp(p,b.selection?.count);if(b.selection?.count!==n){b.selection={count:n};changed=true}}}return changed}
+export function wsNormalize(basket){if(!ctx)return false;let changed=false;for(const b of basket){const p=ctx.data().products.find(x=>x.id===b.product_id);if(isWs(p)){const q=selected(p,b.selection),n=clamp(p,q);if(q!==n){b.selection=selection(p,n);changed=true}}}return changed}
 
 function setTotal(card,p,v){const warn=card.querySelector('.ws-warn'),n=clamp(p,v);card.querySelector('.ws-total b').textContent=ctx.money(p.price*n);const weight=card.querySelector('.ws-head-weight');if(weight)weight.textContent=headLabel(p,n,'wsHeadSelectedWeight');if(warn)warn.hidden=!(Number(v)<p.profile.ws.min||!Number.isFinite(Number(v)));card.querySelector('[data-ws="dec"]').disabled=n<=p.profile.ws.min}
 const kg=p=>p?.profile?.ws?.unit==='kg',headKeys={wsPerPiece:'wsPerHead',wsFrom:'wsHeadFrom',wsPcs:'wsHeadPcs',wsMin:'wsHeadMin'},U=(p,k)=>ctx.t(headG(p)?headKeys[k]||k:kg(p)?k+'Kg':k);
@@ -121,12 +126,12 @@ const prod=id=>ctx.data().products.find(p=>p.id===id);
 async function click(el){const a=el.dataset.ws,p=el.dataset.id?prod(el.dataset.id):null;
  if(a==='go'){state.cat=el.dataset.cat??'';state.brand=el.dataset.brand??'';state.man=el.dataset.man??'';syncUrl();ctx.render();return}
  if(!p)return;
- if(a==='dec'||a==='inc'){const card=el.closest('.ws-card'),inp=card.querySelector('[data-ws-qty]'),v=clamp(p,(Number(inp.value)||p.profile.ws.min)+(a==='inc'?1:-1));state.qty[p.id]=v;inp.value=v;setTotal(card,p,v);return}
- if(a==='add'){const card=el.closest('.ws-card'),v=clamp(p,card.querySelector('[data-ws-qty]').value);state.qty[p.id]=v;ctx.setCount(p.id,v);ctx.sound('add');ctx.toast(ctx.t('wsAdded'));ctx.render();return}
- if(a==='cdec'||a==='cinc'){const cur=inCart(p)?.selection?.count||p.profile.ws.min,v=clamp(p,cur+(a==='cinc'?1:-1));if(v===cur&&a==='cdec'){ctx.toast(U(p,'wsMin').replace('{n}',p.profile.ws.min));return}ctx.setCount(p.id,v);await ctx.cart()}}
+ if(a==='dec'||a==='inc'){const card=el.closest('.ws-card'),inp=card.querySelector('[data-ws-qty]'),v=clamp(p,(Number(inp.value)||p.profile.ws.min)+(a==='inc'?1:-1)*(p.profile.ws.step||1));state.qty[p.id]=v;inp.value=v;setTotal(card,p,v);return}
+ if(a==='add'){const card=el.closest('.ws-card'),v=clamp(p,card.querySelector('[data-ws-qty]').value);state.qty[p.id]=v;setBasket(p,v);ctx.sound('add');ctx.toast(ctx.t('wsAdded'));ctx.render();return}
+ if(a==='cdec'||a==='cinc'){const cur=selected(p,inCart(p)?.selection)||p.profile.ws.min,v=clamp(p,cur+(a==='cinc'?1:-1)*(p.profile.ws.step||1));if(v===cur&&a==='cdec'){ctx.toast(U(p,'wsMin').replace('{n}',p.profile.ws.min));return}setBasket(p,v);await ctx.cart()}}
 export function init(c){ctx=c;
  document.addEventListener('click',e=>{const el=e.target.closest?.('[data-ws]');if(el)click(el).catch(err=>ctx.toast(ctx.errorText(err)))});
  document.addEventListener('input',e=>{if(e.target.dataset?.wsSearch!==undefined){const el=e.target,pos=el.selectionStart;ctx.setSearch(el.value);ctx.render();const n=document.querySelector('[data-ws-search]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch{}}return}const id=e.target.dataset?.wsQty;if(!id)return;const p=prod(id),card=e.target.closest('.ws-card');if(p&&card){state.qty[id]=clamp(p,e.target.value);setTotal(card,p,e.target.value)}});
  document.addEventListener('change',async e=>{const id=e.target.dataset?.wsQty,cid=e.target.dataset?.wsCqty;
   if(id){const p=prod(id),v=clamp(p,e.target.value);e.target.value=v;state.qty[id]=v;setTotal(e.target.closest('.ws-card'),p,v)}
-  if(cid){const p=prod(cid),v=clamp(p,e.target.value);ctx.setCount(cid,v);await ctx.cart()}})}
+  if(cid){const p=prod(cid),v=clamp(p,e.target.value);setBasket(p,v);await ctx.cart()}})}
