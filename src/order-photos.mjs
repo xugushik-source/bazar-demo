@@ -1,5 +1,6 @@
-import {q,access}from './commerce.mjs';
+import {q,access,parse}from './commerce.mjs';
 import {fail,uuid,now,text}from './security.mjs';
+import {finalCardTransferBalance}from './receiving-cards.mjs';
 import {configured,addButton}from './telegram.mjs';
 import {botWords}from './bot-words.mjs';
 // Photos uploaded on the site (owner 22.10): the collector's photo of the packed order and the buyer's transfer screenshot.
@@ -8,7 +9,7 @@ const words=l=>botWords[l]||botWords.ru;
 async function sendPhoto(env,chat_id,bytes,mime,caption,reply_markup){const form=new FormData();form.append('chat_id',String(chat_id));form.append('caption',caption);if(reply_markup)form.append('reply_markup',JSON.stringify(reply_markup));form.append('photo',new Blob([bytes],{type:mime}),'photo.'+mime.split('/')[1]);const r=await (env.TELEGRAM_FETCH||fetch)('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendPhoto',{method:'POST',body:form,signal:AbortSignal.timeout(15000)});return r.json()}
 export async function savePhoto(db,env,b,user,key){const kind=b.kind,{o,role}=await access(db,b.id,user,key);
  if(kind==='COLLECTED'){if(!['OWNER','COLLECTOR','CONTROLLER'].includes(role)||!['WEIGHING','ASSEMBLING','CHECKING'].includes(o.status))fail('FORBIDDEN',403)}
- else if(kind==='RECEIPT'){if(role!=='CUSTOMER'&&role!=='OWNER'||o.status==='CANCELLED'||o.payment==='PAID')fail('INVALID_TRANSITION',409)}else fail('INVALID_INPUT');
+ else if(kind==='RECEIPT'){if(role!=='CUSTOMER'&&role!=='OWNER'||o.status==='CANCELLED'||o.payment==='PAID')fail('INVALID_TRANSITION',409);if(parse(o.customer,{})?.payment_channel==='card')finalCardTransferBalance(o)}else fail('INVALID_INPUT');
  const m=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.image||''));if(!m||m[2].length>1500000)fail('INVALID_INPUT');
  const command=text(b.command,80,true),old=await q(db,'SELECT id,order_id FROM order_photos WHERE command=?',command).first();if(old){if(old.order_id!==o.id)fail('IDEMPOTENCY_CONFLICT',409);return {ok:true,id:old.id}}
  const id=uuid();await db.batch([q(db,'INSERT INTO order_photos(id,order_id,kind,data,mime,by_user,at,command) VALUES(?,?,?,?,?,?,?,?)',id,o.id,kind,m[2],m[1],user?.id||'CUSTOMER',now(),command),q(db,"INSERT INTO events(id,order_id,at,actor,event,data) VALUES(?,?,?,?,?,?)",uuid(),o.id,now(),user?.id||'CUSTOMER',kind==='RECEIPT'?'RECEIPT_ADDED':'COLLECTED_PHOTO',JSON.stringify({photo_id:id}))]);

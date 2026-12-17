@@ -55,7 +55,7 @@ test('Receiving cards: owner-only, CSRF, masked list, authenticated encryption w
   assert.equal(a.status,200);assert.equal(b.status,200);
   const view=await call(ownerPath,undefined,{role:'owner'}),cards=view.body.cards;
   assert.equal(cards.length,2);assert.equal(view.cache,'no-store');
-  assert.ok(cards.every(c=>Object.keys(c).sort().join()==='bank,holder,id,last4'));
+  assert.ok(cards.every(c=>Object.keys(c).sort().join()==='bank,holder,id,last4,network'));
   assert.deepEqual(cards.map(c=>c.last4).sort(),['0002','4242']);
   const ciphertext=row();
   for(const s of [one,two,'TEST USER','Учебный банк'])assert.ok(!ciphertext.includes(s));
@@ -148,6 +148,9 @@ test('Receiving cards: weighed, whole-by-weight and preweighed orders remain hid
    assert.equal(result.status,201,JSON.stringify(result.body));
    const b={id:result.body.id,key:result.body.key};
    assert.equal((await call(cardPath,b)).body.error,'CARD_AMOUNT_PENDING',p.mode);
+   const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1ioAAAAASUVORK5CYII=';
+   const receipt={...b,image,command:crypto.randomUUID()};
+   assert.equal((await call('/api/order/receipt',receipt)).body.error,'CARD_AMOUNT_PENDING');
    const line_id=result.body.quotes[0].line_id;
    const actuals=JSON.stringify([{line_id,...actual}]);
    DB.sqlite.prepare("UPDATE orders SET actuals=?,status='AWAITING_APPROVAL',proposal='{}' WHERE id=?").run(actuals,b.id);
@@ -155,6 +158,20 @@ test('Receiving cards: weighed, whole-by-weight and preweighed orders remain hid
    DB.sqlite.prepare("UPDATE orders SET total=3150,status='ASSEMBLING',proposal=NULL WHERE id=?").run(b.id);
    const ready=await call(cardPath,b);
    assert.equal(ready.status,200,JSON.stringify(ready.body));assert.equal(ready.body.remaining_minor,3150);
+   const uploaded=await call('/api/order/receipt',receipt);
+   assert.equal(uploaded.status,200,JSON.stringify(uploaded.body));
+   assert.equal(DB.sqlite.prepare('SELECT payment FROM orders WHERE id=?').get(b.id).payment,'UNPAID');
+   assert.equal(DB.sqlite.prepare("SELECT count(*) AS n FROM order_photos WHERE order_id=? AND kind='RECEIPT'").get(b.id).n,1);
   }
  }finally{e.DB.close()}
+});
+
+test('Receiving cards label the network without exposing full numbers in the list',async()=>{
+ const {cardNetwork}=await import('../src/receiving-cards.mjs');
+ assert.equal(cardNetwork('4242'),'Visa');
+ assert.equal(cardNetwork('5555'),'Mastercard');
+ assert.equal(cardNetwork('2221'),'Mastercard');
+ assert.equal(cardNetwork('2720'),'Mastercard');
+ assert.equal(cardNetwork('2721'),null);
+ assert.equal(cardNetwork('3782'),'American Express');
 });

@@ -2,7 +2,7 @@
 // payment initiation or PANs in order records, Telegram, errors, logs or public catalogues.
 import {fail,uuid} from './security.mjs';
 const PREFIX='manual-receiving-cards:';
-const MAX_CARDS=4;
+const MAX_CARDS=6;
 const TAG='bazar/receiving-cards/v1';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
@@ -42,7 +42,13 @@ async function unseal(k,city,value){
 }
 async function configuredKey(env){try{return await key(env)}catch{return null}}
 const query=(db,sql,...values)=>db.prepare(sql).bind(...values);
-const masked=({id,bank,holder,number})=>({id,bank,holder,last4:number.slice(-4)});
+export function cardNetwork(number){
+  if(/^4/.test(number))return 'Visa';
+  if(/^(?:34|37)/.test(number))return 'American Express';
+  const prefix=Number(number.slice(0,4));
+  return /^5[1-5]/.test(number)||(prefix>=2221&&prefix<=2720)?'Mastercard':null;
+}
+const masked=({id,bank,holder,number})=>({id,bank,holder,last4:number.slice(-4),network:cardNetwork(number)});
 async function cardState(db,k,city){
   const row=await query(db,'SELECT value FROM app_config WHERE key=?',slot(city)).first();
   try{return {value:row?.value,cards:await unseal(k,city,row?.value)}}catch{return null}
@@ -120,7 +126,7 @@ export async function manageReceivingCards(db,env,city,b){
   }
   fail('CONFLICT',409);
 }
-export async function cardsForTransferOrder(db,env,o){
+export function finalCardTransferBalance(o){
   const customer=parse(o.customer,{});
   if(customer.method!=='transfer'||customer.payment_channel!=='card')fail('FORBIDDEN',403);
   const remaining=o.total-o.paid;
@@ -133,6 +139,10 @@ export async function cardsForTransferOrder(db,env,o){
     const actuals=parse(o.actuals,null);
     if(!Array.isArray(actuals)||!quotes.every(q=>actuals.some(a=>a?.line_id===q.line_id)))fail('CARD_AMOUNT_PENDING',409);
   }
+  return remaining;
+}
+export async function cardsForTransferOrder(db,env,o){
+  const remaining=finalCardTransferBalance(o);
   const k=await configuredKey(env),state=k&&await cardState(db,k,o.city_id);
   if(!state?.cards.length)fail('CARD_TRANSFER_UNAVAILABLE',409);
   return {cards:state.cards.map(c=>({...masked(c),number:c.number})),remaining_minor:remaining,currency:o.currency};
