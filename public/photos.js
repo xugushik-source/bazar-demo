@@ -1,13 +1,13 @@
 import {restaurantCategoryIds,restaurantPlaceholder}from './restaurants.js';
 import {autoCategoryIds,autoPlaceholder}from './auto-parts.js';
-import {mediaVersions}from './media-versions.js?v=sweets-original-v1';
+import {mediaVersions}from './media-versions.js?v=bayazet-v1';
 // Most images are local; two source-hosted photographs retain their original license links.
 export const remotePhotos={
  prunes:'https://images.pexels.com/photos/11828235/pexels-photo-11828235.jpeg?auto=compress&cs=tinysrgb&w=600',
  churchkhela:'https://images.pexels.com/photos/37306054/pexels-photo-37306054/free-photo-of-close-up-of-traditional-churchkhela-sweets.jpeg?auto=compress&cs=tinysrgb&w=600'
 };
 // A product whose photo has not arrived yet shows its section's picture (owner 24.10: Mado items without photos).
-export const photoPath=(art,category)=>String(art).startsWith('ws-img:')?'/api/ws/image?id='+encodeURIComponent(String(art).slice(7)):remotePhotos[art]||(!mediaVersions[art]&&categoryArt[category]&&mediaVersions[categoryArt[category]]?photoPath(categoryArt[category]):'./media/'+art+'.jpg'+(mediaVersions[art]?'?v='+mediaVersions[art]:''));
+export const photoPath=(art,category)=>String(art).startsWith('bayazet-')&&!mediaVersions[art]?'./bayazet-no-photo.svg':String(art).startsWith('ws-img:')?'/api/ws/image?id='+encodeURIComponent(String(art).slice(7)):remotePhotos[art]||(!mediaVersions[art]&&categoryArt[category]&&mediaVersions[categoryArt[category]]?photoPath(categoryArt[category]):'./media/'+art+'.jpg'+(mediaVersions[art]?'?v='+mediaVersions[art]:''));
 // Department photos a supplier can pick before any product of that kind exists.
 export const artLabels={
  cheese:{ru:'Сыр',hy:'Պանիր',ka:'ყველი'},dairy:{ru:'Мацони, молоко',hy:'Մածուն, կաթ',ka:'მაწონი, რძე'},eggs:{ru:'Яйца',hy:'Ձու',ka:'კვერცხი'},bread:{ru:'Хлеб',hy:'Հաց',ka:'პური'},
