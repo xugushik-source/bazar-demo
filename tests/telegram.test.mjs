@@ -477,3 +477,27 @@ test('Telegram status distinguishes unverified payment, confirmed advance, top-u
  assert.match(customerStatusText({...after,payment:'REFUND_REVIEW',total:4850},'ru',true),/К возврату: 1,50 ₾/);
  assert.doesNotMatch(customerStatusText({...after,payment:'PAID'},'ru',true),/Доплатить|К возврату/);
 });
+
+test('historical completion is atomic, records only the balance, and leaves suppliers untouched',async()=>{
+ const f=await fixture();try{
+ const o=await order(f),id=o.id;await bind(f,f.owner,1,'OWNER');await bind(f,f.owner,1,'SUPPLIER','akhalkalaki-garden',-820);await act(f,o,'confirm');
+ const row=await q(f.DB,'SELECT * FROM orders WHERE id=?',id).first(),day=clock('Asia/Tbilisi',new Date(Date.now()-7*86400000)).day;
+ const {unsettled}=await import('../src/vendor-ledger.mjs');
+ await q(f.DB,'INSERT INTO slots(city_id,day,minute,capacity,reserved) VALUES(?,?,?,5,1)',row.city_id,day,row.minute).run();
+ const quotes=JSON.parse(row.quotes),l=quotes[0],missing=quotes[1];
+ await q(f.DB,'UPDATE order_lines SET availability=? WHERE order_id=? AND line_id=?','MISSING',id,missing.line_id).run();
+ await q(f.DB,'UPDATE orders SET day=?,weighing=?,paid=?,payment=? WHERE id=?',day,JSON.stringify([{line_id:l.line_id,product_id:l.product_id,variant_id:l.variant_id,net_g:1100}]),100,'PARTIAL',id).run();
+ const submit=(actionName,more={})=>action(f.DB,{id,action:actionName,command:crypto.randomUUID(),version:row.version,...more},f.owner);
+ const p=await submit('close_history_preview');assert.ok(p.total>100);await assert.rejects(()=>submit('close_history',{total:p.total-1,attested:true}));
+ const before=await q(f.DB,'SELECT stock,reserved FROM products WHERE id=?',l.product_id).first(), held=(await q(f.DB,'SELECT reserved FROM order_lines WHERE order_id=? AND line_id=?',id,l.line_id).first()).reserved;
+ await submit('close_history',{total:p.total,attested:true});
+ const saved=await q(f.DB,'SELECT * FROM orders WHERE id=?',id).first();assert.deepEqual([saved.status,saved.payment,saved.total,saved.paid],['COMPLETED','PAID',p.total,p.total]);
+ assert.equal((await q(f.DB,'SELECT amount FROM payments WHERE order_id=?',id).first()).amount,p.total-100);
+ assert.equal(await q(f.DB,'SELECT 1 FROM tg_jobs WHERE order_id=?',id).first(),null);
+ assert.equal((await unsettled(f.DB,'akhalkalaki-garden')).some(x=>x.order_id===id),false);
+ assert.equal(await q(f.DB,'SELECT 1 FROM order_lines WHERE order_id=? AND line_id=?',id,missing.line_id).first(),null);
+ const after=await q(f.DB,'SELECT stock,reserved FROM products WHERE id=?',l.product_id).first();
+ assert.equal(after.stock,before.stock-1100);assert.equal(after.reserved,before.reserved-held);
+ assert.equal((await q(f.DB,'SELECT reserved FROM slots WHERE city_id=? AND day=? AND minute=?',row.city_id,day,row.minute).first()).reserved,0);
+ }finally{f.DB.close()}
+});

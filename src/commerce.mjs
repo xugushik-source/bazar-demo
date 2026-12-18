@@ -141,7 +141,51 @@ const handOn=async(db,o,vendor,fields)=>{if(fields.status!=='ASSEMBLING'&&!(o.st
 // screen and the Telegram card translate; a typed reason that says the same (from the bot's dialog) is recognised too.
 export const cancelCodes=['NO_ANSWER','CUSTOMER_ASKED','NO_STOCK','OTHER'];
 export const cancelReason=b=>cancelCodes.includes(b?.reason_code)?b.reason_code:/дозвон|не отвеч|не бер[её]т|не взял|չի պատասխան|չի վերցն|չկարողացանք զանգ|არ პასუხ|ვერ დავუკავშ|ვერ დაგიკავშ/i.test(String(b?.reason||''))?'NO_ANSWER':'OTHER';
+// Close an old order the owner already fulfilled and paid outside this workflow.
+const historicalCloseAllowed=(o,today)=>o.day<today&&o.confirmed&&!['NEW','CLAIMED','CANCELLED','COMPLETED'].includes(o.status);
+function historicalActuals(o,lines){
+ const recorded=parse(o.actuals)||parse(o.weighing,[]),items=[],absent=[],confirmedPieces=[];
+ for(const row of lines){
+  const l=parse(row.quote),got=recorded.find(x=>x.line_id===row.line_id);
+  if(row.availability==='MISSING'){absent.push(row.line_id);continue}
+  if(!got&&weighted(l.mode))fail('WEIGHING_REQUIRED',409);
+  const a=got||{line_id:l.line_id,product_id:l.product_id,variant_id:l.variant_id,count:l.count};
+  const result=assessBasket([l],[a]).lines[0];
+  if(result.actual_minor===null||!Number.isSafeInteger(result.actual_minor))fail('WEIGHING_REQUIRED',409);
+  if(!got)confirmedPieces.push(l.names?.ru||l.product_id);
+  items.push({row,l,a,reserved:actualReserve(l,a),minor:result.actual_minor});
+ }
+ if(!items.length)fail('INVALID_TRANSITION',409);
+ const subtotal=items.reduce((n,x)=>n+x.minor,0);
+ return {items,absent,confirmedPieces,subtotal,total:subtotal+o.delivery_fee};
+}
 export async function action(db,b,user){let cancelCode=null,insteadOf=null;if(!user)fail('LOGIN_REQUIRED',401);const ctx=await commandContext(db,b,user);if(ctx.replay)return ctx.replay;let {o,role}=await access(db,b.id,user);if(integer(b.version)!==o.version)fail('STALE_VERSION',409);const owner=role==='OWNER',driver=role==='DRIVER'||owner&&o.driver_id===user.id,collector=role==='COLLECTOR',controller=role==='CONTROLLER',st=[],fields={};let lines=(await q(db,'SELECT * FROM order_lines WHERE order_id=?',o.id).all()).results;
+ if(['close_history_preview','close_history'].includes(b.action)){
+  if(!owner)fail('FORBIDDEN',403);
+  if(!historicalCloseAllowed(o,clock('Asia/Tbilisi').day))fail('INVALID_TRANSITION',409);
+  const h=historicalActuals(o,lines);
+  if(o.paid>h.total)fail('PAYMENT_REQUIRED',409);
+  if(b.action==='close_history_preview')return {total:h.total,currency:o.currency,confirmedPieces:h.confirmedPieces};
+  if(b.attested!==true||b.total!==h.total)fail('STALE_VERSION',409);
+  const quantities=new Map();
+  for(const row of lines){const r=quantities.get(row.product_id)||{held:0,sold:0};r.held+=row.reserved;quantities.set(row.product_id,r)}
+  for(const item of h.items)quantities.get(item.row.product_id).sold+=item.reserved;
+  for(const [pid,r] of quantities){st.push(q(db,'UPDATE products SET reserved=reserved-?,stock=stock-? WHERE id=? AND reserved>=? AND stock>=?',r.held,r.sold,pid,r.held,r.sold),guard(db));if(r.sold)st.push(q(db,'INSERT INTO inventory(id,product_id,at,actor,delta,reason) VALUES(?,?,?,?,?,?)',uuid(),pid,now(),user.id,-r.sold,'SALE'))}
+  for(const id of h.absent)st.push(q(db,'DELETE FROM order_lines WHERE order_id=? AND line_id=? AND NOT EXISTS(SELECT 1 FROM vendor_statement_lines WHERE order_id=? AND line_id=?)',o.id,id,o.id,id),guard(db));
+  for(const item of h.items)st.push(q(db,"UPDATE order_lines SET reserved=?,availability='FOUND',version=version+1 WHERE order_id=? AND line_id=?",item.reserved,o.id,item.row.line_id),guard(db));
+  const actuals=JSON.stringify(h.items.map(x=>x.a));
+  const present=new Set(h.items.map(x=>x.row.vendor_id));
+  for(const {vendor_id} of (await q(db,'SELECT vendor_id FROM order_groups WHERE order_id=?',o.id).all()).results)st.push(present.has(vendor_id)?q(db,"UPDATE order_groups SET status='READY' WHERE order_id=? AND vendor_id=?",o.id,vendor_id):q(db,'DELETE FROM order_groups WHERE order_id=? AND vendor_id=?',o.id,vendor_id));
+  st.push(q(db,'UPDATE slots SET reserved=reserved-1 WHERE city_id=? AND day=? AND minute=? AND reserved>0',o.city_id,o.day,o.minute),guard(db));
+  const amount=h.total-o.paid;
+  if(amount>0)st.push(q(db,'INSERT INTO payments(id,order_id,at,actor,amount,currency,command,reason) VALUES(?,?,?,?,?,?,?,?)',uuid(),o.id,now(),user.id,amount,o.currency,ctx.command,'Владелец подтвердил полную оплату ранее выданного заказа'));
+  orderUpdate(db,st,o,{status:'COMPLETED',payment:'PAID',paid:h.total,total:h.total,items_total:h.subtotal,quotes:JSON.stringify(h.items.map(x=>x.l)),actuals,weighing:actuals,proposal:null});
+  // This audit event intentionally is not a DELIVER/HANDOVER event: external supplier settlements are already done.
+  st.push(q(db,'INSERT INTO events(id,order_id,at,actor,event,data) VALUES(?,?,?,?,?,?)',uuid(),o.id,now(),user.id,'CLOSE_HISTORY',JSON.stringify({confirmed_paid:h.total,issued:true,suppliers_paid_externally:true,removed_missing:h.absent})));
+  // Same transaction as completion: no intermediate states or queued supplier/driver/customer redelivery.
+  st.push(q(db,'DELETE FROM tg_jobs WHERE order_id=?',o.id));
+  return saveCommand(db,st,ctx,user,{ok:true,id:o.id,version:o.version+1,total:h.total});
+ }
  if(firstPrepayDue(o)&&['assign','claim','confirm'].includes(b.action))fail('PREPAY_REQUIRED',409);
  if(['COMPLETED','CANCELLED'].includes(o.status)&&b.action!=='payment')fail('INVALID_TRANSITION',409);
  if(b.action==='assign'){// owner 10.11: the owner names the courier (or a new one) himself
