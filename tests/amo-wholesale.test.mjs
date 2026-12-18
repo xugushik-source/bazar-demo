@@ -77,19 +77,19 @@ test('Amo wholesale is public as a standalone section with true weight quotes; c
       assert.equal(p.available,null);
     }
     const byId=id=>products.find(x=>x.id===WS+id);
-    assert.equal(byId('beef_boneless').price,3275);
-    assert.equal(byId('beef_bone_in').price,2793);
+    assert.equal(byId('beef_boneless').price,3280);
+    assert.equal(byId('beef_bone_in').price,2800);
     const quote=(id,selection)=>api(DB,'quote',{city_id:'akhalkalaki',fulfillment:'pickup',items:[{product_id:WS+id,selection}]});
     const [quoteStatus,ok]=await quote('beef_boneless',{grams:3000});
     assert.equal(quoteStatus,200,JSON.stringify(ok));
-    assert.equal(ok.items_total,9825);
+    assert.equal(ok.items_total,9840);
     assert.equal(ok.quotes[0].target_g,3000);
-    assert.equal(ok.quotes[0].estimate_minor,9825);
+    assert.equal(ok.quotes[0].estimate_minor,9840);
     assert.ok(!('cost' in ok.quotes[0]));
     assert.notEqual((await quote('beef_boneless',{grams:2000}))[0],200);
     assert.notEqual((await quote('beef_boneless',{grams:3500}))[0],200);
-    assert.equal((await quote('beef_boneless',{grams:4000}))[1].items_total,13100);
+    assert.equal((await quote('beef_boneless',{grams:4000}))[1].items_total,13120);
     assert.notEqual((await quote('lyulya_chicken_each',{count:3}))[0],200);
-    assert.equal((await quote('lyulya_chicken_each',{count:4}))[1].items_total,2140);
+    assert.equal((await quote('lyulya_chicken_each',{count:4}))[1].items_total,2160);
   }finally{DB.close()}
 });

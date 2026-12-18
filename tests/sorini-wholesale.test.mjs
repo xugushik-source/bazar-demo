@@ -39,7 +39,7 @@ test('Sorini wholesale costs 36 GEL/kg from 10 kg; Amo sells cuts and semi-finis
    assert.deepEqual([profile.minimum_g,profile.order_step_g,profile.ws.unit],[3000,1000,'kg']);
    assert.equal((await quote(DB,newId,{grams:2000})).error,'WS_MIN_QTY');
    assert.equal((await quote(DB,newId,{grams:3250})).error,'WS_STEP');
-   assert.equal((await quote(DB,newId,{grams:3000})).total,3*newRow.price);
+   assert.equal((await quote(DB,newId,{grams:3000})).total,3*Math.ceil(newRow.price/10)*10);
   }
   assert.equal(DB.sqlite.prepare("SELECT count(*) n FROM products WHERE active=1 AND json_extract(profile,'$.ws.category_id')='amo-meat'").get().n,14);
   for(const key of ['tongue_each','beef_heart','pork_head','dog_bones','lard_thin']){

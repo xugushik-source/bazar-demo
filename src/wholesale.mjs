@@ -1,8 +1,9 @@
+import {optSalePrice,roundOptPrice}from '../public/opt-price.js';
 // «ОПТ» (owner 05.12): the owner's side of the wholesale section — categories, manufacturers, brands, goods, prices, stock, images, orders and profit.
 // Everything here is owner-only (the worker checks it before calling). The storefront gets its part from wholesale-public.mjs: no purchase price,
 // no markup, no stock flag. A manufacturer, a brand and a supplier (`vendors`) are separate: a brand may have no manufacturer until the owner says.
 import {weightPrice,WHOLE_MAX_COUNT}from './weight-policy.mjs';import {q,parse}from './commerce.mjs';import {fail,text,integer,uuid,now}from './security.mjs';
-import {WS_MIN,WS_STEP,WS_MARKUP_BPS,WS_STOCK_UNKNOWN,wsSalePrice,wsProfile}from './wholesale-data.mjs';
+import {WS_MIN,WS_STEP,WS_MARKUP_BPS,WS_STOCK_UNKNOWN,wsProfile}from './wholesale-data.mjs';
 const gramStock=mode=>['WEIGHED','WHOLE_BY_WEIGHT','PREWEIGHED'].includes(mode);
 const FREE_ID=/^[a-z0-9_-]{2,40}$/;
 const names=n=>{const ru=text(n?.ru,120,true);return {ru,hy:text(n?.hy||'',120),ka:text(n?.ka||'',120)}};
@@ -58,13 +59,13 @@ export async function saveProduct(db,b){
  const min=integer(b.min??oldWs.min??WS_MIN,1,cap),step=integer(b.step??oldWs.step??WS_STEP,1,cap),volume=text(b.volume??oldWs.volume??'',40);
  const cost=b.cost_gel!==undefined?(b.cost_gel===''||b.cost_gel===null?null:gelToTetri(b.cost_gel)):(old?old.cost:fail('INVALID_PRICE',409));   // empty = no price yet: the card is shown, the good cannot be ordered
  const markup=b.markup_bps===undefined?(old?old.markup_bps:null):(b.markup_bps===null||b.markup_bps===''?null:integer(b.markup_bps,0,10000));
- const price=cost===null?0:old?.flat_markup_minor!=null?cost+old.flat_markup_minor:wsSalePrice(cost,markup??await globalMarkup(db),old?.round_tetri??null),act=active(b.active)??old?.active??1;
+ const price=cost===null?0:old&&old.cost===cost&&old.markup_bps===markup?roundOptPrice(old.price):optSalePrice(cost,markup??await globalMarkup(db),old?.flat_markup_minor??null),act=active(b.active)??old?.active??1;
  let art=old?.art||'ws/placeholder';if(b.image!==undefined&&b.image!==null&&b.image!==''){art='ws-img:'+await imageId(db,b.image)}
  const standard=wsProfile({category_id:cat,brand_id:brand,manufacturer_id:man,volume,min,step,unit:oldWs.unit});
  const profile=JSON.stringify({...standard,...oldProfile,...(oldProfile.mode==='WEIGHED'?{minimum_g:min*1000,order_step_g:step*1000}:{}),ws:standard.ws});
  let pid=id;
- if(!old){pid=vendor.city_id+'--ws_'+uuid().slice(0,8);await q(db,"INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock,active) VALUES(?,?,?,'opt',?,?,?,?,?,?)",pid,vendor.id,JSON.stringify(n),art,profile,price,cost,WS_STOCK_UNKNOWN,act).run();await q(db,'INSERT INTO ws_products(product_id,markup_bps) VALUES(?,?)',pid,markup).run()}
- else{await q(db,'UPDATE products SET vendor_id=?,names=?,art=?,profile=?,price=?,cost=?,active=?,version=version+1 WHERE id=?',vendor.id,JSON.stringify(n),art,profile,price,cost,act,pid).run();await q(db,'UPDATE ws_products SET markup_bps=? WHERE product_id=?',markup,pid).run()}
+ if(!old){pid=vendor.city_id+'--ws_'+uuid().slice(0,8);await q(db,"INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock,active) VALUES(?,?,?,'opt',?,?,?,?,?,?)",pid,vendor.id,JSON.stringify(n),art,profile,price,cost,WS_STOCK_UNKNOWN,act).run();await q(db,'INSERT INTO ws_products(product_id,markup_bps,round_tetri) VALUES(?,?,10)',pid,markup).run()}
+ else{await q(db,'UPDATE products SET vendor_id=?,names=?,art=?,profile=?,price=?,cost=?,active=?,version=version+1 WHERE id=?',vendor.id,JSON.stringify(n),art,profile,price,cost,act,pid).run();await q(db,'UPDATE ws_products SET markup_bps=?,round_tetri=10 WHERE product_id=?',markup,pid).run()}
  if(b.stock!==undefined)await setStock(db,{product_id:pid,stock:b.stock});
  return {ok:true,id:pid,price}}
 // Stock: a number = what is really available now; empty = not known (it does not limit an order). The technical value is never shown.
@@ -80,7 +81,7 @@ export async function reprice(db,b){
  const inScope=r=>{const ws=parse(r.profile,{}).ws||{};if(sc.all)return true;if(sc.category_id)return ws.category_id===sc.category_id;if(sc.brand_id)return ws.brand_id===sc.brand_id;if(sc.manufacturer_id)return (ws.manufacturer_id||brands.get(ws.brand_id))===sc.manufacturer_id;return false};
  let changed=0,total=0;
  for(const r of rows){if(!inScope(r))continue;total++;if(b.reset_individual&&(r.markup_bps!==null||r.flat_markup_minor!==null))await q(db,'UPDATE ws_products SET markup_bps=NULL,flat_markup_minor=NULL WHERE product_id=?',r.id).run();
-  const m=b.reset_individual?general:(r.markup_bps??general);if(r.cost===null)continue;const price=!b.reset_individual&&r.flat_markup_minor!=null?r.cost+r.flat_markup_minor:wsSalePrice(r.cost,m,r.round_tetri);
+  const m=b.reset_individual?general:(r.markup_bps??general);if(r.cost===null)continue;const price=optSalePrice(r.cost,m,b.reset_individual?null:r.flat_markup_minor);
   if(price!==r.price){await q(db,'UPDATE products SET price=?,version=version+1 WHERE id=?',price,r.id).run();changed++}}
  return {ok:true,markup_bps:general,products:total,changed}}
 

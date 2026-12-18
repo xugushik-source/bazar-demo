@@ -205,7 +205,7 @@ test('owner 06.12: the cognacs of Гарри — 43 goods in their own category,
  assert.equal(wsSalePrice(2700,700),2890,'without the rule: up to 10 tetri');
  assert.ok(!JSON.stringify(c).includes('"cost"'));assert.match(c.products.find(p=>p.id===wsProductId('noy_gift_3')).names.ru,/3 года/);for(const [k,art] of Object.entries(wsCognacArt)){assert.equal(by_(c,k).art,'ws/cog_'+art);assert.ok(fs.existsSync(new URL('../public/media/ws/cog_'+art+'.jpg',import.meta.url)),art)}assert.equal(by_(c,'noy_gift_3').art,'ws/placeholder','no photo found: the placeholder stays');assert.equal(by_(c,'erebuni_30').profile.ws.volume,'0,7 л');assert.match(by_(c,'aznavour').names.ru,/0,7 л/);
  assert.equal((await order(e,[item('ararat_5_050',5)])).error,'WS_MIN_QTY','5 bottles are less than a box');const box=await order(e,[item('ararat_5_050',6)]);assert.equal(box.http,201,JSON.stringify(box).slice(0,200));assert.equal(box.quotes[0].estimate_minor,6*wsSalePrice(4500,700,50),'6 x 48,50');
- const id=wsProductId('noy_classic_15');await call(e,'manage/wholesale/product',{id,cost_gel:'110,00'},e.owner);assert.equal((await call(e,'catalog?city='+cid)).products.find(p=>p.id===id).price,11800,'a save keeps the rule: 110 x 1,07 = 117,70 -> 118,00 (up)');
+ const id=wsProductId('noy_classic_15');await call(e,'manage/wholesale/product',{id,cost_gel:'110,00'},e.owner);assert.equal((await call(e,'catalog?city='+cid)).products.find(p=>p.id===id).price,11770,'a cost edit uses the new ten-tetri rule; exact 117,70 stays exact');
 }finally{e.DB.close()}});
 
 test('owner 06.12: nine more cognac photos; migration equals the generator; photos exist; no cost leaks',async()=>{const e=await env();try{
@@ -414,3 +414,26 @@ test('owner 09.12: «на все должно быть 7 % в опте» — eve
  for(const sql of wsSevenSql())e.DB.exec(sql);const rows=(await e.DB.prepare('SELECT p.id,p.cost,p.price,w.round_tetri,w.markup_bps FROM products p JOIN ws_products w ON w.product_id=p.id WHERE p.cost>0').all()).results;assert.ok(rows.length>10);
  for(const r of rows){assert.equal(r.markup_bps,700,r.id);assert.equal(r.price,wsSalePrice(r.cost,700,r.round_tetri),r.id);assert.ok(r.price>=r.cost*1.07-1e-9,'never below 7 %: '+r.id);assert.ok(r.price<r.cost*1.07+(r.round_tetri===50?50:10),'not more than one rounding step above: '+r.id)}
  assert.equal((await call(e,'manage/wholesale/overview',{},e.owner)).settings.markup_bps,700)}finally{e.DB.close()}});
+
+test('wholesale ten-tetri migration and current prices match on catalog, quote, and saved order without touching retail',async()=>{
+ const e=await env();try{
+  const A=wsProductId('eagle_gel_spray'),B=wsProductId('eagle_shower'),C=wsProductId('eagle_bathroom'),retail='akhalkalaki--apple_loose';
+  const sql=fs.readFileSync(new URL('../migrations/0180_opt_round_tenths.sql',import.meta.url),'utf8');
+  const row=id=>e.DB.sqlite.prepare('SELECT id,price,cost,art,version,profile FROM products WHERE id=?').get(id);
+  for(const [id,price] of [[A,243],[B,245],[C,240],[retail,243]])e.DB.sqlite.prepare('UPDATE products SET price=? WHERE id=?').run(price,id);
+  const old=[A,B,C,retail].map(row);
+  const ordered=await order(e,[item('eagle_gel_spray',12)]);assert.equal(ordered.http,201);
+  const snap=e.DB.sqlite.prepare('SELECT quotes,total FROM orders WHERE id=?').get(ordered.id);
+  e.DB.exec(sql);
+  const now=[A,B,C,retail].map(row);
+  assert.deepEqual(now.map(p=>p.price),[250,250,240,243]);
+  assert.deepEqual(now.map(p=>p.version),[old[0].version+1,old[1].version+1,old[2].version,old[3].version]);
+  assert.deepEqual(now.map(p=>[p.cost,p.art,p.profile]),old.map(p=>[p.cost,p.art,p.profile]));
+  e.DB.exec(sql);assert.deepEqual([A,B,C,retail].map(row),now);
+  assert.deepEqual(e.DB.sqlite.prepare('SELECT quotes,total FROM orders WHERE id=?').get(ordered.id),snap);
+  const cat=await call(e,'catalog?city='+cid);
+  assert.deepEqual([A,B,C,retail].map(id=>cat.products.find(p=>p.id===id)?.price),[250,250,240,243]);
+  assert.equal((await call(e,'quote',{city_id:cid,items:[item('eagle_gel_spray',12)],fulfillment:'pickup'})).total,3000);
+  assert.equal((await call(e,'manage/wholesale/product',{id:A,cost_gel:'2,43',markup_bps:0},e.owner)).price,250);
+ }finally{e.DB.close()}
+});

@@ -37,10 +37,10 @@ test('Mado: every non-alcohol package gets +7% and minimum 5; no bottle or retai
   for(const category of ['sausage','frankfurters','energy','canned']){
    const id=byCat(category),p=row(DB,id);
    const [s4,b4]=await quote(DB,id,4);assert.equal(s4,400);assert.equal(b4.error,'WS_MIN_QTY');
-   const [s5,b5]=await quote(DB,id,5);assert.equal(s5,200);assert.equal(b5.total,5*p.price);
-   assert.equal((await quote(DB,id,6))[1].total,6*p.price);
+   const [s5,b5]=await quote(DB,id,5);assert.equal(s5,200);assert.equal(b5.total,5*Math.ceil(p.price/10)*10);
+   assert.equal((await quote(DB,id,6))[1].total,6*Math.ceil(p.price/10)*10);
   }
   const p=row(DB,byCat('sausage'));
-  await reprice(DB,{scope:{category_id:'sausage'}});assert.equal(row(DB,p.id).price,p.price);
+  await reprice(DB,{scope:{category_id:'sausage'}});assert.equal(row(DB,p.id).price,Math.ceil(p.price/10)*10);
  }finally{DB.close()}
 });

@@ -1,3 +1,4 @@
+import {roundOptPrice}from './opt-price.js';
 import {WHOLE_MAX_COUNT,weightPrice} from './weight-policy.js?v=ws-whole-v1';
 import {mediaVersions} from './media-versions.js';
 // «ОПТ» (owner 05.12): the wholesale storefront and the wholesale lines of the cart. The goods are ordinary shop products that carry
@@ -83,7 +84,7 @@ const headWeightsG={ws_jl_zavod_brine:5500,ws_jl_zavod_fresh:5500};
 const headG=p=>p.profile?.ws?.category_id==='cheese'&&p.profile.ws.unit!=='kg'?(headWeightsG[p.id.split('--').at(-1)]||0):0;
 const weightText=(p,n)=>new Intl.NumberFormat(ctx.locale?.()||'ru',{maximumFractionDigits:3}).format(headG(p)*n/1000);
 const headLabel=(p,n,key)=>ctx.t(key).replace('{w}',weightText(p,n));
-const headUnitPrice=p=>ctx.money(Math.round(p.price*1000/headG(p)));
+const headUnitPrice=p=>ctx.money(roundOptPrice(p.price*1000/headG(p)));
 const headHint=p=>ctx.esc(headLabel(p,1,'wsHeadOneWeight'))+' · '+ctx.money(p.price)+' '+ctx.esc(ctx.t('wsPerHead'));
 function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=manOf(p),line=inCart(p),out=(available(p)!=null&&available(p)<w.min)||(whole(p)&&!currentRange(p)),noPrice=!(p.price>0),
  who=b?ctx.name(b):'',head=headG(p);// the brand (EGLE, Domox …) may be written on the card (owner 06.12); the manufacturer and the supplier never are

@@ -1,3 +1,4 @@
+import {roundOptPrice}from '../public/opt-price.js';
 import {isPrepayOrder,firstPrepayDue,hasPrepayReceipt,hasWeightedQuote} from './order-prepay.mjs';
 import {ownerProfile}from './tolerance.mjs';import {promotionMap,promotionPrice,referralStage}from './promotions.mjs';import {sourceCode,hasSourceColumn}from './sources.mjs';import {firstOrder}from './first-order.mjs';import {closedToday,closedOnDay,isPreorder}from './supplier-day.mjs';import {wsPublic}from './wholesale-public.mjs';import {orderHours,hoursOpen,readyOpen,readyFoodTo,isReadyCat,deliveryCap,ownHoursLine,eveningVendors}from './order-hours.mjs';
 import {CONSENT_VERSION}from './legal.mjs';import {zones,zoneOf,zoneFee,detectZone}from './zones.mjs';
@@ -14,7 +15,8 @@ export const own=(user,vendor,roles=['ADMIN','STAFF','SUPPLIER'])=>!!user&&(user
 // Owner 06.12: delivery of wholesale («ОПТ») goods is always paid, at the tariffs: no free-delivery threshold and no free first order, in the town and in every village. One wholesale line makes the whole basket paid.
 export const hasWholesale=lines=>(lines||[]).some(l=>l?.product?.ws);
 export const deliveryFee=(c,fulfillment,items,zone='',paid=false)=>fulfillment!=='delivery'?0:zoneOf(c,zone)?zoneOf(c,zone).fee:c.delivery_fee;
-export function publicProduct(p){const profile=ownerProfile(parse(p.profile,{}),p.category);return {id:p.id,vendor_id:p.vendor_id,names:parse(p.names),category:p.category,art:p.art,profile,price:p.price,...(p.promotion_id?{regular_price:p.regular_price,promotion_id:p.promotion_id,promotion_kind:p.promotion_kind}:{}),available:profile.ws&&p.stock>=1000000?null:p.stock-p.reserved,version:p.version,active:!!p.active};}
+const optPriced=(p,profile)=>(p.category==='opt'||profile.ws)?{...p,price:roundOptPrice(p.price),...(Number.isSafeInteger(p.regular_price)?{regular_price:roundOptPrice(p.regular_price)}:{})}:p;
+export function publicProduct(p){const profile=ownerProfile(parse(p.profile,{}),p.category);p=optPriced(p,profile);return {id:p.id,vendor_id:p.vendor_id,names:parse(p.names),category:p.category,art:p.art,profile,price:p.price,...(p.promotion_id?{regular_price:p.regular_price,promotion_id:p.promotion_id,promotion_kind:p.promotion_kind}:{}),available:profile.ws&&p.stock>=1000000?null:p.stock-p.reserved,version:p.version,active:!!p.active};}
 // Owner 17.11: the 7 reads run together (they were one after another: ~1.6 s on D1, the home page waited for them).
 export async function catalog(db,city){const c=await q(db,'SELECT * FROM cities WHERE id=? AND active=1',city).first();if(!c)fail('NOT_FOUND',404);
  const [promos,closed,hours,cats,vends,prods]=await Promise.all([promotionMap(db,city),closedToday(db,clock(c.timezone).day),orderHours(db),db.prepare('SELECT * FROM categories WHERE active=1 ORDER BY sort,id').all(),q(db,'SELECT * FROM vendors WHERE city_id=? AND active=1 ORDER BY id',city).all(),q(db,'SELECT p.* FROM products p JOIN vendors v ON v.id=p.vendor_id WHERE v.city_id=? AND p.active=1 AND v.active=1 ORDER BY p.category,p.id',city).all()]);
@@ -54,7 +56,7 @@ export async function priceBasket(db,b,credits=new Map()){
  const promos=await promotionMap(db,c.id),seen=new Set(),lines=[];
  for(const item of b.items){if(seen.has(item.product_id))fail('DUPLICATE_LINE');seen.add(item.product_id);
  let p=await q(db,'SELECT p.* FROM products p JOIN vendors v ON v.id=p.vendor_id WHERE p.id=? AND v.city_id=? AND p.active=1 AND v.active=1',item.product_id,c.id).first();if(p)p=promotionPrice(p,promos);if(!p)fail('PRODUCT_UNAVAILABLE',409);if(['REQUEST','SOON'].includes(parse(p.profile,{}).mode))fail('PRODUCT_UNAVAILABLE',409);// owner 10.11: pre-order only, price by season and weight
- const profile=ownerProfile(parse(p.profile,{}),p.category),product={...profile,id:p.id,variant_id:p.id,currency:c.currency,...(weighted(profile.mode)?{price_per_kg_minor:p.price}:{price_per_unit_minor:p.price})};
+ const profile=ownerProfile(parse(p.profile,{}),p.category);p=optPriced(p,profile);const product={...profile,id:p.id,variant_id:p.id,currency:c.currency,...(weighted(profile.mode)?{price_per_kg_minor:p.price}:{price_per_unit_minor:p.price})};
  let line;try{line=quote(product,item.selection,p.id)}catch(e){fail(e.message||'INVALID_SELECTION')}
  const reserve=weighted(line.mode)?line.max_g:line.count;
  if(reserve>p.stock-p.reserved+(credits.get(p.id)||0))fail('OUT_OF_STOCK',409);

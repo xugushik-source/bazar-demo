@@ -32,7 +32,7 @@ test('Artur wholesale: per item, per kg, and whole poultry minimums applied; tro
    const choose=n=>mode==='WEIGHED'?{grams:n*1000}:mode==='WHOLE_BY_WEIGHT'?{count:n,range_id:profile.ranges[0].id}:{count:n};
    const [status,low]=await quote(DB,p.id,choose(min-1));assert.equal(status,400,key+': '+JSON.stringify(low));assert.equal(low.error,'WS_MIN_QTY');
    const [status2,ok]=await quote(DB,p.id,choose(min));assert.equal(status2,200,key+': '+JSON.stringify(ok));
-   const basis=mode==='WHOLE_BY_WEIGHT'?profile.ranges[0].estimate_g*min/1000:min;assert.equal(ok.total,Math.round(p.price*basis));
+   const basis=mode==='WHOLE_BY_WEIGHT'?profile.ranges[0].estimate_g*min/1000:min;assert.equal(ok.total,Math.round(Math.ceil(p.price/10)*10*basis));
   }
   assert.deepEqual(get(id('artur_pork_trotters')),baseline);
   assert.equal(get(id('pork_trotters')).active,0);

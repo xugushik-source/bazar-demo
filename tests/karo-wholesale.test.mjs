@@ -23,7 +23,7 @@ test('Karo: wholesale copies match active retail products; server enforces quant
   for(const p of retail){
     const w=ws.find(r=>r.id===prefix+p.id.split('--')[1]);assert.ok(w,p.id);assert.equal(w.art,p.art);
     assert.deepEqual(w.names,JSON.parse(p.names));
-    assert.equal(w.price,p.cost===null?0:Math.ceil(p.cost*107/100));
+    assert.equal(w.price,p.cost===null?0:Math.ceil(p.cost*107/1000)*10);
     assert.equal('cost' in w,false);
   }
   const cases=[['apple_loose',10,'kg',2000],['cabbage_whole_kg',10,'kg',2000],['pineapple_each',4,'each'],['blueberry_pack_125g',4,'each'],['candied_test',1,'kg',1000],['cashew_kernel',3,'kg',1000],['okra_pickled_jar',6,'each']];
