@@ -24,3 +24,34 @@ test('wholesale category cards use actual catalog product photos, not initials o
   await new Promise(resolve=>setTimeout(resolve,0));
  }finally{globalThis.document=oldDocument}
 });
+
+test('wholesale uses exact existing retail assets, not mislabeled fallback images',async()=>{
+ const {exactWholesaleArt,wsCartBlock}=await import('../public/wholesale.js');
+ const oldDocument=globalThis.document;
+ globalThis.document={addEventListener(){},querySelector(){return null}};
+ try{
+  const pr=art=>({ws:{category_id:'artur-test',min:1},mode:'EACH'});
+  const missing={id:'akhalkalaki--ws_artur_jam_maheev_raspberry',names:{ru:'Джем'},category:'opt',art:'artur-jam-maheev-raspberry',price:500,profile:pr()};
+  const borjomi={...missing,id:'akhalkalaki--ws_artur_borjomi_05',names:{ru:'Боржоми'},art:'artur-borjomi'};
+  const redbull={...missing,id:'akhalkalaki--ws_artur_redbull_yellow_025',names:{ru:'Red Bull Yellow'},art:'artur-redbull-yellow'};
+  const correct={...missing,id:'akhalkalaki--ws_artur_alenka',names:{ru:'Алёнка'},art:'artur-alenka'};
+  assert.equal(exactWholesaleArt(missing),'');
+  assert.equal(exactWholesaleArt(borjomi),'artur-borjomi-05');
+  assert.equal(exactWholesaleArt(redbull),'artur-redbull-yellow-025');
+  assert.equal(exactWholesaleArt(correct),correct.art);
+  assert.equal(exactWholesaleArt({...missing,art:'ws/placeholder'}),'');
+  const data={products:[missing,borjomi,redbull,correct],ws:{categories:[{id:'artur-test',names:{ru:'Артур'}}],brands:[],manufacturers:[]}};
+  init({data:()=>data,name:o=>o?.names?.ru??'',photo:photoPath,basket:()=>[],search:()=>'',t:k=>k,esc:String,money:String,locale:()=> 'ru'});
+  wsRoute(new URLSearchParams({opt:'artur-test'}));
+  const html=wsHTML();
+  assert.match(html,/artur-borjomi-05\.jpg/);
+  assert.match(html,/artur-redbull-yellow-025\.jpg/);
+  assert.match(html,/artur-alenka\.jpg/);
+  assert.match(html,/Фото пока нет/);
+  assert.doesNotMatch(html,/src=""|ws\/placeholder|artur-jam-maheev-raspberry\.jpg/);
+  const cart=wsCartBlock({quotes:[{product_id:missing.id,count:1,estimate_minor:500},{product_id:borjomi.id,count:1,estimate_minor:500}]});
+  assert.doesNotMatch(cart,/src=""|ws\/placeholder|artur-jam-maheev-raspberry\.jpg/);
+  assert.match(cart,/artur-borjomi-05\.jpg/);
+  await new Promise(resolve=>setTimeout(resolve,0));
+ }finally{globalThis.document=oldDocument}
+});

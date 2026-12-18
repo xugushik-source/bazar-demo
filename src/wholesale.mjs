@@ -62,7 +62,7 @@ export async function saveProduct(db,b){
  const price=cost===null?0:old&&old.cost===cost&&old.markup_bps===markup?roundOptPrice(old.price):optSalePrice(cost,markup??await globalMarkup(db),old?.flat_markup_minor??null),act=active(b.active)??old?.active??1;
  let art=old?.art||'ws/placeholder';if(b.image!==undefined&&b.image!==null&&b.image!==''){art='ws-img:'+await imageId(db,b.image)}
  const standard=wsProfile({category_id:cat,brand_id:brand,manufacturer_id:man,volume,min,step,unit:oldWs.unit});
- const profile=JSON.stringify({...standard,...oldProfile,...(oldProfile.mode==='WEIGHED'?{minimum_g:min*1000,order_step_g:step*1000}:{}),ws:standard.ws});
+ const profile=JSON.stringify({...standard,...oldProfile,...(oldProfile.mode==='WEIGHED'?{minimum_g:min*1000,order_step_g:step*1000}:{}),ws:{...oldWs,...standard.ws}});
  let pid=id;
  if(!old){pid=vendor.city_id+'--ws_'+uuid().slice(0,8);await q(db,"INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock,active) VALUES(?,?,?,'opt',?,?,?,?,?,?)",pid,vendor.id,JSON.stringify(n),art,profile,price,cost,WS_STOCK_UNKNOWN,act).run();await q(db,'INSERT INTO ws_products(product_id,markup_bps,round_tetri) VALUES(?,?,10)',pid,markup).run()}
  else{await q(db,'UPDATE products SET vendor_id=?,names=?,art=?,profile=?,price=?,cost=?,active=?,version=version+1 WHERE id=?',vendor.id,JSON.stringify(n),art,profile,price,cost,act,pid).run();await q(db,'UPDATE ws_products SET markup_bps=?,round_tetri=10 WHERE product_id=?',markup,pid).run()}
