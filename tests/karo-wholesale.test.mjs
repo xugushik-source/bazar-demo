@@ -75,3 +75,38 @@ test('Karo storefront: weights appear as kilograms and go to the cart as grams',
   await new Promise(r=>setTimeout(r,0));
  }finally{globalThis.document=previous}
 });
+
+test('Karo minimum change: 5 kg fruit/vegetables, 2 kg nuts, no other price, stock or minimum change',async()=>{
+ const db=new LocalD1();
+ try{
+  migrate(db);await seed(db);
+  const setup=readFileSync(new URL('../migrations/0175_karo_wholesale.sql',import.meta.url),'utf8');
+  const update=readFileSync(new URL('../migrations/0182_karo_wholesale_minima.sql',import.meta.url),'utf8');
+  db.exec(setup);
+  const rows=()=>db.sqlite.prepare('SELECT * FROM products WHERE vendor_id=? ORDER BY id').all('akhalkalaki-karo');
+  const before=new Map(rows().map(p=>[p.id,p]));
+  db.exec(update);const after=rows();db.exec(update);assert.deepEqual(rows(),after);
+  let changed=0;
+  for(const p of after){
+   const prev=before.get(p.id),prof=JSON.parse(p.profile);
+   const min=prof.mode==='WEIGHED'&&prof.ws?.unit==='kg'?({'karo-veg':5,'karo-fruit':5,'karo-nuts':2}[prof.ws.category_id]):null;
+   if(!min){assert.deepEqual(p,prev);continue}
+   changed++;
+   assert.deepEqual({...p},{...prev,profile:p.profile,version:prev.version+1});
+   assert.deepEqual([prof.ws.min,prof.minimum_g,prof.order_step_g],[min,min*1000,1000]);
+  }
+  assert.ok(changed>25);
+  const quote=async(key,selection)=>{
+   const r=await handle(new Request('https://bazar.test/api/quote',{method:'POST',headers:{'content-type':'application/json','x-bazar-csrf':'1'},body:JSON.stringify({city_id:'akhalkalaki',fulfillment:'pickup',items:[{product_id:'akhalkalaki--ws_karo_'+key,selection}]})}),{DB:db});
+   return [r.status,await r.json()];
+  };
+  for(const [key,min] of [['apple_loose',5],['cabbage_whole_kg',5],['cashew_kernel',2]]){
+   const [ok,amount]=await quote(key,{grams:min*1000});assert.equal(ok,200,JSON.stringify(amount));
+   const [no,error]=await quote(key,{grams:(min-1)*1000});assert.equal(no,400);assert.equal(error.error,'WS_MIN_QTY');
+  }
+  assert.equal((await quote('pineapple_each',{count:3}))[0],400);
+  assert.equal((await quote('pineapple_each',{count:4}))[0],200);
+  assert.equal((await quote('okra_pickled_jar',{count:5}))[0],400);
+  assert.equal((await quote('okra_pickled_jar',{count:6}))[0],200);
+ }finally{db.close()}
+});
