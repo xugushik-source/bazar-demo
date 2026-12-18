@@ -1,7 +1,7 @@
 import {roundOptPrice}from './opt-price.js';
 import {WHOLE_MAX_COUNT,weightPrice} from './weight-policy.js?v=ws-whole-v1';
-import {mediaVersions} from './media-versions.js';
-import {remotePhotos} from './photos.js';
+import {mediaVersions} from './media-versions.js?v=sweets-original-v1';
+import {remotePhotos} from './photos.js?v=sweets-original-v1';
 // «ОПТ» (owner 05.12): the wholesale storefront and the wholesale lines of the cart. The goods are ordinary shop products that carry
 // profile.ws = {min, step, category_id, brand_id, manufacturer_id, volume}; nothing about cost, markup or stock reaches this file.
 // app.js gives a context (data, language, helpers, basket access) once through init(); the module draws the section and reacts to

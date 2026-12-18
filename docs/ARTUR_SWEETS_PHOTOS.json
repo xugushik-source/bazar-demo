@@ -1,0 +1,138 @@
+[
+  {
+    "key": "artur-adel-small",
+    "sku": "akhalkalaki--artur_adel_small",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2188.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-adel-small.jpg",
+    "sha256": "439cdc7b24ab9370199f451bfb13d9ac01d52da74e4333a06aad4e594a32f92e"
+  },
+  {
+    "key": "artur-candy-mix-40",
+    "sku": "akhalkalaki--artur_candy_mix_40",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2188.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-candy-mix-40.jpg",
+    "sha256": "4ac916942da8587ba1e683bc6939f663f13750424b0d5616585198680e84a772"
+  },
+  {
+    "key": "artur-candy-mix-70",
+    "sku": "akhalkalaki--artur_candy_mix_70",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2188.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-candy-mix-70.jpg",
+    "sha256": "06d12641798745e81a60e8e8f94a4d95ed79260a065fc70bb2b22e714e4d51a2"
+  },
+  {
+    "key": "artur-condensed-alekseevskoe-boiled",
+    "sku": "akhalkalaki--artur_condensed_alekseevskoe_boiled",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2217.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-condensed-alekseevskoe-boiled.jpg",
+    "sha256": "5e6d4737a679c2c49dcb4ad950e4f2d534e0155ba64ab137200398bae65eb26e"
+  },
+  {
+    "key": "artur-condensed-korovka",
+    "sku": "akhalkalaki--artur_condensed_korovka",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2217.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-condensed-korovka.jpg",
+    "sha256": "b4a65660164aee380b51588598d190e99c9dc1be58d165a1b898fdcef2ea9bf2"
+  },
+  {
+    "key": "artur-dragee-bella",
+    "sku": "akhalkalaki--artur_dragee_bella",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2189.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-dragee-bella.jpg",
+    "sha256": "53013d005ce2cd3aef3082a09e7711cad27837a4cb7b2ef9328588826d452dd9"
+  },
+  {
+    "key": "artur-dragee-strawberry",
+    "sku": "akhalkalaki--artur_dragee_strawberry",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2189.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-dragee-strawberry.jpg",
+    "sha256": "11ff2ba5704f265dcf2a80e5b42d5e96b1044bfc1222d634a540f3e678394962"
+  },
+  {
+    "key": "artur-ferrero-rocher-tree",
+    "sku": "akhalkalaki--artur_ferrero_rocher_tree",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2188.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-ferrero-rocher-tree.jpg",
+    "sha256": "430798a0f11a655daa7a5475b802ae58bc0048cc60d16c5629159c95833732f5"
+  },
+  {
+    "key": "artur-jam-maheev-blueberry",
+    "sku": "akhalkalaki--artur_jam_maheev_blueberry",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2216.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-jam-maheev-blueberry.jpg",
+    "sha256": "bf06410fa96d7b6ed6428981a0ac0d9b421b9c44add403681b2feb4d805bf68f"
+  },
+  {
+    "key": "artur-jam-maheev-forest",
+    "sku": "akhalkalaki--artur_jam_maheev_forest",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2216.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-jam-maheev-forest.jpg",
+    "sha256": "158dfe32fc3821cadf54c2bb3a955df1aed64a17509d9fbab248623bab7f1b50"
+  },
+  {
+    "key": "artur-jam-maheev-lemon",
+    "sku": "akhalkalaki--artur_jam_maheev_lemon",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2216.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-jam-maheev-lemon.jpg",
+    "sha256": "101cc1161b84c3d82bb7340a31cad72bbc3585e331f18566132633fb52411ba3"
+  },
+  {
+    "key": "artur-jam-maheev-lemon-ginger",
+    "sku": "akhalkalaki--artur_jam_maheev_lemon_ginger",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2216.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-jam-maheev-lemon-ginger.jpg",
+    "sha256": "3b13616423bed80a942e39d056c384f5ebb1c59ca94b98764580904980107175"
+  },
+  {
+    "key": "artur-jam-maheev-raspberry",
+    "sku": "akhalkalaki--artur_jam_maheev_raspberry",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2216.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-jam-maheev-raspberry.jpg",
+    "sha256": "95c062e65a62800c3ca68a188cfe0362b79598c5a3d1bbe692771f6830410a3f"
+  },
+  {
+    "key": "artur-jam-maheev-strawberry",
+    "sku": "akhalkalaki--artur_jam_maheev_strawberry",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2216.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-jam-maheev-strawberry.jpg",
+    "sha256": "6e89c702f47bcb36e30b0d0e4676d1519e65ed2d69ca382195752cd3667d9ae2"
+  },
+  {
+    "key": "artur-jelly-iris-kiwi",
+    "sku": "akhalkalaki--artur_jelly_iris_kiwi",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2190.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-jelly-iris-kiwi.jpg",
+    "sha256": "96da427686f74e9ae157abec9d75db5c453b4e5e01083711ed1a727dee32227a"
+  },
+  {
+    "key": "artur-jelly-iris-raspberry",
+    "sku": "akhalkalaki--artur_jelly_iris_raspberry",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2190.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-jelly-iris-raspberry.jpg",
+    "sha256": "2a21018a781ac6f644e72fa70651a1fccb794ac36bfd7d1cde6304e65e829b08"
+  },
+  {
+    "key": "artur-varenka-baraqa",
+    "sku": "akhalkalaki--artur_varenka_baraqa",
+    "source": "owner: фотографии витрины поставщика для Базара, IMG_2217.HEIC",
+    "license": "Фотография предоставлена для каталога; кадрирование без ретуши этикетки",
+    "file": "public/media/artur-varenka-baraqa.jpg",
+    "sha256": "996b16384e47267efb5ee5357f3a24024eb1d764e9042149555f2d902e390969"
+  }
+]

@@ -31,7 +31,7 @@ test('wholesale uses exact existing retail assets, not mislabeled fallback image
  globalThis.document={addEventListener(){},querySelector(){return null}};
  try{
   const pr=art=>({ws:{category_id:'artur-test',min:1},mode:'EACH'});
-  const missing={id:'akhalkalaki--ws_artur_jam_maheev_raspberry',names:{ru:'Джем'},category:'opt',art:'artur-jam-maheev-raspberry',price:500,profile:pr()};
+  const missing={id:'akhalkalaki--ws_artur_jelly_iris_strawberry',names:{ru:'Желе'},category:'opt',art:'artur-jelly-iris-strawberry',price:500,profile:pr()};
   const borjomi={...missing,id:'akhalkalaki--ws_artur_borjomi_05',names:{ru:'Боржоми'},art:'artur-borjomi'};
   const redbull={...missing,id:'akhalkalaki--ws_artur_redbull_yellow_025',names:{ru:'Red Bull Yellow'},art:'artur-redbull-yellow'};
   const correct={...missing,id:'akhalkalaki--ws_artur_alenka',names:{ru:'Алёнка'},art:'artur-alenka'};
@@ -48,9 +48,9 @@ test('wholesale uses exact existing retail assets, not mislabeled fallback image
   assert.match(html,/artur-redbull-yellow-025\.jpg/);
   assert.match(html,/artur-alenka\.jpg/);
   assert.match(html,/Фото пока нет/);
-  assert.doesNotMatch(html,/src=""|ws\/placeholder|artur-jam-maheev-raspberry\.jpg/);
+  assert.doesNotMatch(html,/src=""|ws\/placeholder|artur-jelly-iris-strawberry\.jpg/);
   const cart=wsCartBlock({quotes:[{product_id:missing.id,count:1,estimate_minor:500},{product_id:borjomi.id,count:1,estimate_minor:500}]});
-  assert.doesNotMatch(cart,/src=""|ws\/placeholder|artur-jam-maheev-raspberry\.jpg/);
+  assert.doesNotMatch(cart,/src=""|ws\/placeholder|artur-jelly-iris-strawberry\.jpg/);
   assert.match(cart,/artur-borjomi-05\.jpg/);
   await new Promise(resolve=>setTimeout(resolve,0));
  }finally{globalThis.document=oldDocument}
