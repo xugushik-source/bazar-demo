@@ -1,7 +1,7 @@
 import {roundOptPrice}from './opt-price.js';
 import {WHOLE_MAX_COUNT,weightPrice} from './weight-policy.js?v=ws-whole-v1';
-import {mediaVersions} from './media-versions.js?v=bayazet-v2';
-import {remotePhotos} from './photos.js?v=bayazet-v2';
+import {mediaVersions} from './media-versions.js?v=bayazet-v3';
+import {remotePhotos} from './photos.js?v=bayazet-v3';
 // «ОПТ» (owner 05.12): the wholesale storefront and the wholesale lines of the cart. The goods are ordinary shop products that carry
 // profile.ws = {min, step, category_id, brand_id, manufacturer_id, volume}; nothing about cost, markup or stock reaches this file.
 // app.js gives a context (data, language, helpers, basket access) once through init(); the module draws the section and reacts to
@@ -99,7 +99,7 @@ const navCard=(attrs,o,sub,count,productList)=>{const src=productList?categoryPh
 
 // Two catalog items are sold by the head, not by actual weighed kilograms.
 const headWeightsG={ws_jl_zavod_brine:5500,ws_jl_zavod_fresh:5500};
-const headG=p=>p.profile?.ws?.category_id==='cheese'&&p.profile.ws.unit!=='kg'?(headWeightsG[p.id.split('--').at(-1)]||0):0;
+const headG=p=>p.profile?.ws?.category_id==='cheese'&&p.profile.ws.unit!=='kg'?(p.profile.ws.head_weight_g||headWeightsG[p.id.split('--').at(-1)]||0):0;
 const weightText=(p,n)=>new Intl.NumberFormat(ctx.locale?.()||'ru',{maximumFractionDigits:3}).format(headG(p)*n/1000);
 const headLabel=(p,n,key)=>ctx.t(key).replace('{w}',weightText(p,n));
 const headUnitPrice=p=>ctx.money(roundOptPrice(p.price*1000/headG(p)));

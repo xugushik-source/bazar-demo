@@ -45,5 +45,5 @@ const up10=x=>Math.ceil(x/10-1e-9)*10;
 // retail on a new cost (tetri per kg): the owner's retail/purchase ratio, both up and down
 export function cheeseRetail(id,costTetri){const c=byId.get(id);return up10(costTetri*c[5]/c[4])}
 // the ОПТ twin follows: its cost (per kg or per head) and its price by its own markup
-export function cheeseWsSyncSql(id,costTetri){const c=byId.get(id);if(!c)return [];const wsCost=c[11]?Math.round(costTetri*HEAD_KG):costTetri,wsId=cheeseWsId(c[0]);
+export function cheeseWsSyncSql(id,costTetri){const c=byId.get(id);if(!c)return [];const wsCost=c[11]?`CAST(round(${costTetri}*COALESCE(json_extract(products.profile,'$.ws.head_weight_g'),${HEAD_KG*1000})/1000.0) AS INTEGER)`:costTetri,wsId=cheeseWsId(c[0]);
  return [`UPDATE products SET cost=${wsCost},price=(SELECT CASE WHEN w.round_tetri=50 THEN ((${wsCost}*(10000+w.markup_bps)+499999)/500000)*50 ELSE ((${wsCost}*(10000+w.markup_bps)+99999)/100000)*10 END FROM ws_products w WHERE w.product_id=${s(wsId)}),version=version+1 WHERE id=${s(wsId)};`]}
