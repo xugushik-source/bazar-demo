@@ -437,3 +437,43 @@ test('a newer update wins: a stale Telegram text reply or product choice cannot 
  assert.equal((await webhook(f,{update_id:++f.update,callback_query:{id:'cb'+f.update,data:'bz:'+button.id,from:{id:1},message:{message_id:100,chat:{id:Number(ol.chat_id)}}}})).status,200);
  assert.deepEqual(await state(),afterAvailable);assert.ok(f.sent.some(x=>x.method==='sendMessage'&&/Откройте свежую карточку/.test(x.text||'')));
 }finally{f.DB.close()}});
+
+test('customer checks one order on demand in a private Telegram chat without replacing the owner link',async()=>{
+ const f=await fixture();
+ try{
+  await bind(f,f.owner,1,'OWNER');
+  const o=await order(f);
+  await assert.rejects(()=>botInvite(f.DB,{id:o.id,key:token(),status_only:true},null,f.env,true));
+  const invite=await botInvite(f.DB,{id:o.id,key:o.key,lang:'ru',status_only:true},null,f.env,true);
+  assert.match(invite.url,/^https:\/\/t\.me\/bazar_test_bot\?start=st_[a-f0-9]{32}$/);
+  const start=(id,chat=id,type='private')=>webhook(f,{update_id:++f.update,message:{text:invite.command,message_id:11,chat:{id:chat,type},from:{id}}});
+  f.sent.length=0;
+  assert.equal((await start(1,-900,'supergroup')).status,200);
+  assert.equal(f.sent.length,0);
+  assert.equal((await start(1)).status,200);
+  const first=f.sent.find(x=>x.method==='sendMessage');
+  assert.match(first.text,/Наличными при получении/);
+  assert.doesNotMatch(first.text,/НЕ ДОСТАВЛЯТЬ|ТЕСТ|apple|555000001/);
+  assert.equal((await q(f.DB,"SELECT kind FROM tg_links WHERE chat_id='1'").first()).kind,'OWNER');
+  const data=first.reply_markup.inline_keyboard[0][0].callback_data;
+  const refresh=(id)=>webhook(f,{update_id:++f.update,callback_query:{id:'status'+f.update,data,from:{id},message:{message_id:11,chat:{id,type:'private'}}}});
+  f.sent.length=0;
+  await start(7);await refresh(7);
+  assert.equal(f.sent.some(x=>x.method==='editMessageText'||x.text?.includes(o.id.slice(-6))),false);
+  await act(f,o,'confirm');f.sent.length=0;
+  assert.equal((await refresh(1)).status,200);
+  assert.match(f.sent.find(x=>x.method==='editMessageText').text,/Взвешиваем и собираем/);
+  assert.equal(await q(f.DB,"SELECT 1 FROM tg_links WHERE kind='CUSTOMER'").first(),null);
+ }finally{f.DB.close()}
+});
+
+test('Telegram status distinguishes unverified payment, confirmed advance, top-up and refund',async()=>{
+ const {customerStatusText}=await import('../src/customer-status.mjs');
+ const order={id:'ORDER-012345',status:'NEW',payment:'UNPAID',currency:'GEL',total:5000,paid:0,actuals:null,customer:{method:'transfer',prepay_first:true}};
+ assert.match(customerStatusText(order,'ru',true),/Проверяем оплату/);
+ assert.match(customerStatusText({...order,status:'WEIGHING',paid:5000,payment:'PARTIAL'},'ru',true),/Оплата подтверждена/);
+ const after={...order,status:'READY',actuals:'[]',paid:5000};
+ assert.match(customerStatusText({...after,payment:'PARTIAL',total:5150},'ru',true),/Доплатить: 1,50 ₾/);
+ assert.match(customerStatusText({...after,payment:'REFUND_REVIEW',total:4850},'ru',true),/К возврату: 1,50 ₾/);
+ assert.doesNotMatch(customerStatusText({...after,payment:'PAID'},'ru',true),/Доплатить|К возврату/);
+});
