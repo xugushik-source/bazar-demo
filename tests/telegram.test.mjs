@@ -501,3 +501,47 @@ test('historical completion is atomic, records only the balance, and leaves supp
  assert.equal((await q(f.DB,'SELECT reserved FROM slots WHERE city_id=? AND day=? AND minute=?',row.city_id,day,row.minute).first()).reserved,0);
  }finally{f.DB.close()}
 });
+
+test('supplier Telegram «Всё взвешено по заказу»: only its unmeasured lines; manual weight, missing lines and other suppliers are untouched',async()=>{const f=await fixture();try{
+ f.DB.exec('UPDATE cities SET simple_flow=1');
+ const s1=await member(f,'SUPPLIER','ordered1'),s2=await member(f,'SUPPLIER','ordered2','akhalkalaki-farm');
+ await bind(f,s1,21);await bind(f,s2,22);
+ const g1=await bind(f,f.owner,1,'SUPPLIER','akhalkalaki-garden',-200),g2=await bind(f,f.owner,1,'SUPPLIER','akhalkalaki-farm',-300);
+ const id=s=>'akhalkalaki--'+s, items=['apple_loose','pear_loose','grapes_loose','banana_loose'].map(x=>({product_id:id(x),selection:{grams:1000}}));
+ for(const x of ['apple_loose','grapes_loose','banana_loose'])await q(f.DB,'UPDATE products SET vendor_id=? WHERE id=?','akhalkalaki-garden',id(x)).run();
+ const b={city_id:'akhalkalaki',items,fulfillment:'delivery'},p=await priceBasket(f.DB,b);
+ const o=await createOrder(f.DB,{...b,idem:crypto.randomUUID(),day:clock('Asia/Tbilisi',new Date(Date.now()+86400000)).day,minute:600,method:'cash',customer:{name:'ТЕСТ',phone:'+995555000068',address:'НЕ ДОСТАВЛЯТЬ'},expected_total:p.estimate_minor+500,maximum_total:p.maximum_minor+500,accepted_weight_rules:true,privacy_consent:true});
+ await act(f,o,'confirm');
+ await act(f,o,'weigh',s1,{actuals:[{line_id:id('apple_loose'),net_g:1050}]});
+ await act(f,o,'line_missing',s1,{line_id:id('banana_loose')});await drain(f);
+ assert.ok(f.sent.some(m=>m.chat_id===g1.chat_id&&m.reply_markup?.inline_keyboard?.flat().some(b=>/Всё взвешено по заказу/.test(b.text))));
+ await assert.rejects(act(f,o,'weigh_ordered',s2,{vendor_id:'akhalkalaki-garden'}),/FORBIDDEN/);
+ const cb=await click(f,g1,o,'weigh_ordered',21);
+ const state=()=>q(f.DB,'SELECT status,version,weighing,paid,payment FROM orders WHERE id=?',o.id).first();
+ const x=await state(),weights=Object.fromEntries(JSON.parse(x.weighing).map(w=>[w.line_id,w.net_g]));
+ assert.deepEqual(weights,{[id('apple_loose')]:1050,[id('grapes_loose')]:1000});
+ assert.equal(x.status,'WEIGHING');assert.equal(x.paid,0);assert.equal(x.payment,'UNPAID');
+ assert.equal((await q(f.DB,'SELECT availability FROM order_lines WHERE order_id=? AND line_id=?',o.id,id('banana_loose')).first()).availability,'MISSING');
+ assert.deepEqual((await q(f.DB,'SELECT status FROM order_groups WHERE order_id=?',o.id).all()).results.map(x=>x.status),['WAITING','WAITING']);
+ assert.equal(JSON.parse((await q(f.DB,"SELECT data FROM events WHERE order_id=? AND event='WEIGH' ORDER BY rowid DESC LIMIT 1",o.id).first()).data).source,'SUPPLIER_ORDERED_WEIGHT');
+ await webhook(f,cb);assert.equal((await state()).version,x.version);
+ await drain(f);assert.ok(f.sent.filter(m=>m.chat_id===g2.chat_id).at(-1).reply_markup.inline_keyboard.flat().some(b=>/Всё взвешено/.test(b.text)));
+ await click(f,g2,o,'weigh_ordered',22);
+ assert.equal((await q(f.DB,'SELECT status FROM order_groups WHERE order_id=? AND vendor_id=?',o.id,'akhalkalaki-farm').first()).status,'READY','supplier with complete exact items is ready in one tap');
+ assert.equal((await state()).status,'WEIGHING','other supplier still has a missing item for explicit resolution');
+ await drain(f);await click(f,g1,o,'ready',21);
+ assert.equal((await state()).status,'READY');
+ assert.equal((await state()).paid,0);
+ }finally{f.DB.close()}});
+
+test('ordered-weight button does not overwrite a manually entered draft and exact confirmation skips an estimated range',async()=>{const f=await fixture();try{
+ const {orderedWeightInputs}=await import('../public/ordered-weigh.js'),whole={vendor_id:'v',mode:'WHOLE_BY_WEIGHT',count:2,each_min_g:900,each_max_g:1100,each_estimate_g:1000};
+ assert.deepEqual(orderedWeightInputs([{...whole,line_id:'range'},{...whole,line_id:'fixed',each_min_g:1000,each_max_g:1000},{...whole,line_id:'explicit',product:{exact_order_weight:true}}],'v'),[{line_id:'fixed',each_net_g:[1000,1000]},{line_id:'explicit',each_net_g:[1000,1000]}]);
+ const s=await member(f,'SUPPLIER','ordered-draft');await bind(f,s,21);
+ const g=await bind(f,f.owner,1,'SUPPLIER','akhalkalaki-garden',-200),o=await order(f);await act(f,o,'confirm');await drain(f);
+ await click(f,g,o,'weigh',21);await webhook(f,{update_id:++f.update,message:{message_id:930,text:'1050',chat:{id:-200,type:'supergroup'},from:{id:21},reply_to_message:{from:{is_bot:true}}}});
+ await click(f,g,o,'weigh_ordered',21);
+ const d=await q(f.DB,"SELECT state FROM tg_dialogs WHERE link_id=? AND order_id=? AND action='weigh_step'",g.id,o.id).first();
+ assert.deepEqual(JSON.parse(d.state).answers,[1050]);assert.ok(f.sent.some(m=>m.method==='answerCallbackQuery'&&/уже ввели вес/.test(m.text)));
+ assert.equal((await q(f.DB,'SELECT weighing FROM orders WHERE id=?',o.id).first()).weighing,null);
+ }finally{f.DB.close()}});
