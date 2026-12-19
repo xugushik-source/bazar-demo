@@ -1,4 +1,6 @@
 import {assess}from './weight-policy.js';
+import {orderedWeightInputs}from './ordered-weigh.js';
+import {botWords}from './bot-words.js';
 // Collection workflow view: each fact (saved, call, collected, checked, buyer confirmed, handed over, money) is shown separately.
 const weighted=m=>['WEIGHED','WHOLE_BY_WEIGHT','PREWEIGHED'].includes(m),after=['CHECKING','CUSTOMER_REVIEW','READY','PICKED_UP','OUT_FOR_DELIVERY','COMPLETED'];
 export const collectionEvents={LINE_FOUND:'found',LINE_MISSING:'missingLine',SUBMIT_COLLECTION:'submitCollection',CHECK_COLLECTION:'checkCollection',RETURN_COLLECTION:'returnCollection',CONFIRM_PHONE:'confirmPhone',CUSTOMER_CONFIRMED:'stepCustomer',CUSTOMER_DISPUTED:'dispute'};
@@ -13,7 +15,8 @@ export function linesHTML(o,c,editable){const w=o.weighing||[],marks={FOUND:['fo
  const marksHTML=editable?`<div class="actions">${state!=='FOUND'?c.button('act','found',`data-action="line_found" data-line="${c.esc(l.line_id)}" data-id="${c.esc(o.id)}" data-version="${o.version}"`):''}${state!=='MISSING'?c.button('act','missingLine',`data-action="line_missing" data-line="${c.esc(l.line_id)}" data-id="${c.esc(o.id)}" data-version="${o.version}"`):''}</div>`:'';
  return `<div class="row collection-line"><div class="grow"><h3>${c.esc(c.name(l))} <span class="${cls}">${c.esc(c.t(mk))}</span></h3><small>${c.esc(c.t('expectedWeight'))}: ${c.esc(c.bounds(l))}</small><small><b>${c.esc(c.t('measuredWeight'))}:</b> ${fact?c.esc(fact+' '+unit):c.esc(c.t('notMeasured'))}</small>${field}${marksHTML}</div>${o.total===null?'':`<span>${price}</span>`}</div>`}).join('');
  const head=o.quotes?.length?`<p class="hint">${c.esc(c.t('weighedCount'))}: ${done} / ${o.quotes.length}${editable?' · '+c.esc(c.t('weighHelp')):''}</p>`:'';
- return editable?`${head}<form class="weigh-form" data-id="${c.esc(o.id)}" data-version="${o.version}">${rows}<button type="submit">${c.esc(c.t('weigh'))}</button></form>`:head+rows}
+ const shortcuts=editable&&o.role==='SUPPLIER'&&!o.actuals?(o.groups||[]).filter(g=>!['READY','MISSING'].includes(g.status)&&orderedWeightInputs(o.quotes,g.vendor_id,o.availability,w).length).map(g=>`<button type="button" data-do="act" data-action="weigh_ordered" data-id="${c.esc(o.id)}" data-version="${o.version}" data-vendor="${c.esc(g.vendor_id)}">${c.esc((botWords[c.lang]||botWords.ru).wsOrdered)}</button>`).join(''):'';
+ return editable?`${head}<form class="weigh-form" data-id="${c.esc(o.id)}" data-version="${o.version}">${shortcuts}${rows}<button type="submit">${c.esc(c.t('weigh'))}</button></form>`:head+rows}
 // Stage controls; the server re-checks every permission.
 export function stageHTML(o,c){const r=o.role,owner=r==='OWNER',collector=r==='COLLECTOR',controller=r==='CONTROLLER',b=(a,l)=>c.button('act',l,`data-action="${a}" data-id="${c.esc(o.id)}" data-version="${o.version}"`,a==='check_collection'||a==='submit_collection'?'primary':'');let h='';
  if(controller&&!o.confirmed&&o.status==='NEW')h+=b('confirm','confirm');

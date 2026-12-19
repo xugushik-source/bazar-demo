@@ -23,7 +23,7 @@ export function quote(product, selection, lineId) {
     if(p.ws&&(target-min)%step)throw Error('WS_STEP');
     if(target<min||(target-min)%step)throw Error('INVALID_ORDER_STEP');// owner 11.12: steps go from the minimum (500, 700, 900 g for «от 500 г, шаг 200 г»)
     const bps=int(p.tolerance_bps,0,2000),cap=int(p.tolerance_cap_g,0);// owner 06.11: fruit and vegetables up to ±20 %
-    const tolerance=Math.min(Math.floor(target*bps/10000),cap);
+    const tolerance=p.exact_order_weight===true?0:Math.min(Math.floor(target*bps/10000),cap);
     q.target_g=target;q.min_g=Math.max(1,target-tolerance);q.max_g=target+tolerance;
     const rate=kgRate(p,target);if(p.bulk)q.price_per_kg_minor=rate;
     q.estimate_minor=weightPrice(rate,target);
@@ -42,6 +42,7 @@ export function quote(product, selection, lineId) {
     q.each_estimate_g=int(range.estimate_g,q.each_min_g,q.each_max_g);
     q.target_g=q.each_estimate_g*q.count;q.min_g=q.each_min_g*q.count;q.max_g=q.each_max_g*q.count;
     q.estimate_minor=weightPrice(p.price_per_kg_minor,q.target_g);
+    if(p.exact_order_weight===true)q.min_g=q.max_g=q.target_g;
     q.maximum_minor=weightPrice(p.price_per_kg_minor,q.max_g);
   } else if(mode==='PREWEIGHED') {
     q.count=int(s.count,1,1);q.target_g=int(p.exact_net_g,1);q.min_g=q.target_g;q.max_g=q.target_g;
@@ -63,6 +64,7 @@ export function assess(q, actual) {
     const weights=actual.each_net_g.map(x=>int(x,1));
     grams=weights.reduce((a,g)=>a+g,0);int(grams);
     amount=weightPrice(q.product.price_per_kg_minor,grams);
+    if(q.product.exact_order_weight===true&&grams!==q.target_g)return {decision:'CUSTOMER_APPROVAL_REQUIRED',reason:'OUTSIDE_WEIGHT_RANGE',actual_minor:amount};
     if(weights.some(g=>g<q.each_min_g||g>q.each_max_g))return {decision:'CUSTOMER_APPROVAL_REQUIRED',reason:'OUTSIDE_SIZE_RANGE',actual_minor:amount};
   } else if(q.mode==='WEIGHED'||q.mode==='PREWEIGHED') {
     grams=int(actual.net_g);

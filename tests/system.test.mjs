@@ -437,3 +437,19 @@ test('owner edits a confirmed order: change a weight, drop a line, add a product
  assert.deepEqual(c.proposal.quotes.map(x=>x.product_id).sort(),[pid('apple_loose'),pid('banana_loose')].sort());assert.equal(c.proposal.quotes.find(x=>x.product_id===pid('apple_loose')).selection.grams,3000);assert.ok(c.proposal.total>0&&c.proposal.total!==total0,'the buyer sees a new sum');
  const r=await call(e,'order/approve',{id:o.id,key:o.key,version:c.version,proposal_id:c.proposal.id,approved:true});assert.equal(r.status,'WEIGHING');assert.deepEqual(r.quotes.map(x=>x.product_id).sort(),[pid('apple_loose'),pid('banana_loose')].sort());assert.equal(r.total,c.proposal.total);
  assert.equal((await q(e.DB,'SELECT reserved FROM products WHERE id=?',pid('pear_loose')).first()).reserved,0,'the dropped line gives its reserve back')}finally{e.DB.close()}});
+
+test('supplier cabinet confirms an exact basket weight and its own readiness in a single manage action',async()=>{const e=await env({simple:true});try{
+ const {linesHTML}=await import('../public/collection.js');
+ const s1=await member(e,'SUPPLIER','cab-ordered-garden'),s2=await member(e,'SUPPLIER','cab-ordered-farm',cid+'-farm'),{o}=await order(e);
+ await act(e,o,'confirm');
+ const c={lang:'ru',esc:String,t:x=>x,name:x=>x.product_id,bounds:()=>'',money:()=>'',button:()=>''};
+ const shown=await view(e,o,s1),html=linesHTML(shown,c,true);
+ assert.match(html,/Всё взвешено по заказу/);assert.match(html,/data-action="weigh_ordered"/);assert.doesNotMatch(html,/data-vendor="akhalkalaki-farm"/);
+ const first={id:o.id,version:shown.version,command:crypto.randomUUID(),action:'weigh_ordered',vendor_id:vendor};
+ const res=await call(e,'manage/action',first,s1);assert.equal(res.http,200);assert.equal(res.supplier_ready,true);
+ assert.equal((await view(e,o)).status,'WEIGHING');
+ assert.doesNotMatch(linesHTML(await view(e,o,s1),c,true),/data-action="weigh_ordered"/);
+ await act(e,o,'weigh_ordered',{vendor_id:cid+'-farm'},s2);
+ const done=await view(e,o);assert.equal(done.status,'READY');assert.equal(done.paid,0);assert.equal(done.payment,'UNPAID');
+ assert.deepEqual(done.actuals.map(x=>x.net_g),[1000,1000]);
+ }finally{e.DB.close()}});

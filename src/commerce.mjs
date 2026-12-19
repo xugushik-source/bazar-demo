@@ -1,10 +1,11 @@
+import {orderedWeightInputs} from '../public/ordered-weigh.js';
 import {roundOptPrice}from '../public/opt-price.js';
 import {isPrepayOrder,firstPrepayDue,hasPrepayReceipt,hasWeightedQuote} from './order-prepay.mjs';
 import {ownerProfile}from './tolerance.mjs';import {promotionMap,promotionPrice,referralStage}from './promotions.mjs';import {sourceCode,hasSourceColumn}from './sources.mjs';import {firstOrder}from './first-order.mjs';import {closedToday,closedOnDay,isPreorder}from './supplier-day.mjs';import {wsPublic}from './wholesale-public.mjs';import {orderHours,hoursOpen,readyOpen,readyFoodTo,isReadyCat,deliveryCap,ownHoursLine,eveningVendors}from './order-hours.mjs';
 import {CONSENT_VERSION}from './legal.mjs';import {zones,zoneOf,zoneFee,detectZone}from './zones.mjs';
 // Databases before migration 0063 have no consent columns; the consent is still required, it is just not stored there.
 const consentKnown=new WeakSet();async function hasConsentColumns(db){if(consentKnown.has(db))return true;try{await db.prepare('SELECT consent_version,marketing FROM orders LIMIT 0').all();consentKnown.add(db);return true}catch{return false}}
-import {quote,assessBasket,weightPrice} from './weight-policy.mjs';
+import {quote,assess,assessBasket,weightPrice} from './weight-policy.mjs';
 import {fail,integer,text,uuid,now,sha,token,constant,jsonParse,teamRole} from './security.mjs';
 export const q=(db,sql,...p)=>db.prepare(sql).bind(...p);
 const guard=db=>db.prepare('INSERT INTO guards(value) VALUES(changes())');
@@ -56,7 +57,7 @@ export async function priceBasket(db,b,credits=new Map()){
  const promos=await promotionMap(db,c.id),seen=new Set(),lines=[];
  for(const item of b.items){if(seen.has(item.product_id))fail('DUPLICATE_LINE');seen.add(item.product_id);
  let p=await q(db,'SELECT p.* FROM products p JOIN vendors v ON v.id=p.vendor_id WHERE p.id=? AND v.city_id=? AND p.active=1 AND v.active=1',item.product_id,c.id).first();if(p)p=promotionPrice(p,promos);if(!p)fail('PRODUCT_UNAVAILABLE',409);if(['REQUEST','SOON'].includes(parse(p.profile,{}).mode))fail('PRODUCT_UNAVAILABLE',409);// owner 10.11: pre-order only, price by season and weight
- const profile=ownerProfile(parse(p.profile,{}),p.category);p=optPriced(p,profile);const product={...profile,id:p.id,variant_id:p.id,currency:c.currency,...(weighted(profile.mode)?{price_per_kg_minor:p.price}:{price_per_unit_minor:p.price})};
+ const profile=ownerProfile(parse(p.profile,{}),p.category);p=optPriced(p,profile);const product={...profile,...(b.exact_order_weight===true?{exact_order_weight:true}:{}),id:p.id,variant_id:p.id,currency:c.currency,...(weighted(profile.mode)?{price_per_kg_minor:p.price}:{price_per_unit_minor:p.price})};
  let line;try{line=quote(product,item.selection,p.id)}catch(e){fail(e.message||'INVALID_SELECTION')}
  const reserve=weighted(line.mode)?line.max_g:line.count;
  if(reserve>p.stock-p.reserved+(credits.get(p.id)||0))fail('OUT_OF_STOCK',409);
@@ -161,7 +162,7 @@ function historicalActuals(o,lines){
  const subtotal=items.reduce((n,x)=>n+x.minor,0);
  return {items,absent,confirmedPieces,subtotal,total:subtotal+o.delivery_fee};
 }
-export async function action(db,b,user){let cancelCode=null,insteadOf=null;if(!user)fail('LOGIN_REQUIRED',401);const ctx=await commandContext(db,b,user);if(ctx.replay)return ctx.replay;let {o,role}=await access(db,b.id,user);if(integer(b.version)!==o.version)fail('STALE_VERSION',409);const owner=role==='OWNER',driver=role==='DRIVER'||owner&&o.driver_id===user.id,collector=role==='COLLECTOR',controller=role==='CONTROLLER',st=[],fields={};let lines=(await q(db,'SELECT * FROM order_lines WHERE order_id=?',o.id).all()).results;
+export async function action(db,b,user){let cancelCode=null,insteadOf=null,orderedInputs=null,orderedGroup=null,orderedReady=false;if(!user)fail('LOGIN_REQUIRED',401);const ctx=await commandContext(db,b,user);if(ctx.replay)return ctx.replay;let {o,role}=await access(db,b.id,user);if(integer(b.version)!==o.version)fail('STALE_VERSION',409);const owner=role==='OWNER',driver=role==='DRIVER'||owner&&o.driver_id===user.id,collector=role==='COLLECTOR',controller=role==='CONTROLLER',st=[],fields={};let lines=(await q(db,'SELECT * FROM order_lines WHERE order_id=?',o.id).all()).results;
  if(['close_history_preview','close_history'].includes(b.action)){
   if(!owner)fail('FORBIDDEN',403);
   if(!historicalCloseAllowed(o,clock('Asia/Tbilisi').day))fail('INVALID_TRANSITION',409);
@@ -210,13 +211,38 @@ export async function action(db,b,user){let cancelCode=null,insteadOf=null;if(!u
  if(b.action==='ready'&&!o.actuals&&!simple)fail('WEIGHING_REQUIRED',409);if(simple)await handOn(db,o,b.vendor_id,fields);const next={available:'AVAILABLE',missing:'MISSING',prepare:'PREPARING',ready:'READY'}[b.action];
  st.push(q(db,'UPDATE order_groups SET status=? WHERE order_id=? AND vendor_id=? AND status=?',next,o.id,b.vendor_id,g.status),guard(db));
  }
- else if(b.action==='weigh'){
- if(!o.confirmed||!['WEIGHING','ASSEMBLING'].includes(o.status)||!Array.isArray(b.actuals)||!b.actuals.length)fail('INVALID_TRANSITION',409);let actuals=parse(o.weighing,[]);
- const seen=new Set();for(const a of b.actuals){if(seen.has(a.line_id))fail('DUPLICATE_LINE');seen.add(a.line_id);const row=lines.find(l=>l.line_id===a.line_id);if(!row||!collector&&!own(user,row.vendor_id))fail('FORBIDDEN',403);st.push(q(db,"UPDATE order_lines SET availability='FOUND' WHERE order_id=? AND line_id=?",o.id,row.line_id));const l=parse(row.quote),record={line_id:l.line_id,product_id:l.product_id,variant_id:l.variant_id};if(a.product_id&&a.product_id!==l.product_id)fail('USE_REPLACEMENT');if(l.mode==='WHOLE_BY_WEIGHT'){if(!Array.isArray(a.each_net_g)||a.each_net_g.length!==l.count)fail('INVALID_INPUT');record.each_net_g=a.each_net_g.map(g=>integer(g,1))}else if(weighted(l.mode)){record.net_g=integer(a.net_g,1);if(l.mode==='PREWEIGHED')record.count=1;}else {record.count=integer(a.count,1,100);if(l.mode==='FIXED_PACK'&&a.each_net_g!==undefined){if(!Array.isArray(a.each_net_g)||a.each_net_g.length!==l.count)fail('INVALID_INPUT');record.each_net_g=a.each_net_g.map(g=>integer(g));}if(l.mode==='FIXED_PACK'&&a.net_g!==undefined)record.net_g=integer(a.net_g);}actuals=actuals.filter(x=>x.line_id!==a.line_id).concat(record);}
+ else if(b.action==='weigh'||b.action==='weigh_ordered'){
+ if(!o.confirmed||!['WEIGHING','ASSEMBLING'].includes(o.status))fail('INVALID_TRANSITION',409);
+ let actuals=parse(o.weighing,[]),inputs=b.actuals;
+ if(b.action==='weigh_ordered'){
+  if(!own(user,b.vendor_id))fail('FORBIDDEN',403);
+  const g=await q(db,'SELECT status FROM order_groups WHERE order_id=? AND vendor_id=?',o.id,b.vendor_id).first();
+  if(!g||['READY','MISSING'].includes(g.status)||o.actuals)fail('INVALID_TRANSITION',409);
+  const vendorLines=lines.filter(l=>l.vendor_id===b.vendor_id);
+  inputs=orderedWeightInputs(vendorLines.map(l=>({...parse(l.quote),vendor_id:l.vendor_id})),b.vendor_id,Object.fromEntries(vendorLines.map(l=>[l.line_id,l.availability])),actuals);
+  if(!inputs.length)fail('NOTHING_TO_WEIGH',409);
+  const done=new Set([...actuals,...inputs].map(a=>a.line_id));
+  const pending=vendorLines.filter(l=>!done.has(l.line_id));
+  // The supplier attests the whole batch in simple flow. Don't mark it ready
+  // if anything is missing, or a legacy size range still needs actual weights.
+  if(await simpleFlow(db,o.city_id)&&!vendorLines.some(l=>l.availability==='MISSING')&&pending.every(l=>!['WEIGHED','WHOLE_BY_WEIGHT'].includes(parse(l.quote).mode))){
+   orderedGroup=g;
+   for(const row of pending){const l=parse(row.quote);inputs.push({line_id:l.line_id,...(l.mode==='PREWEIGHED'?{net_g:l.target_g}:{count:l.count})})}
+  }
+  orderedInputs=inputs;
+ }
+ if(!Array.isArray(inputs)||!inputs.length)fail('INVALID_TRANSITION',409);
+ const seen=new Set();for(const a of inputs){if(seen.has(a.line_id))fail('DUPLICATE_LINE');seen.add(a.line_id);const row=lines.find(l=>l.line_id===a.line_id);if(!row||!collector&&!own(user,row.vendor_id))fail('FORBIDDEN',403);st.push(q(db,"UPDATE order_lines SET availability='FOUND' WHERE order_id=? AND line_id=?",o.id,row.line_id));const l=parse(row.quote),record={line_id:l.line_id,product_id:l.product_id,variant_id:l.variant_id};if(a.product_id&&a.product_id!==l.product_id)fail('USE_REPLACEMENT');if(l.mode==='WHOLE_BY_WEIGHT'){if(!Array.isArray(a.each_net_g)||a.each_net_g.length!==l.count)fail('INVALID_INPUT');record.each_net_g=a.each_net_g.map(g=>integer(g,1))}else if(weighted(l.mode)){record.net_g=integer(a.net_g,1);if(l.mode==='PREWEIGHED')record.count=1;}else {record.count=integer(a.count,1,orderedGroup?Math.max(100,l.count):100);if(l.mode==='FIXED_PACK'&&a.each_net_g!==undefined){if(!Array.isArray(a.each_net_g)||a.each_net_g.length!==l.count)fail('INVALID_INPUT');record.each_net_g=a.each_net_g.map(g=>integer(g));}if(l.mode==='FIXED_PACK'&&a.net_g!==undefined)record.net_g=integer(a.net_g);}if(!owner&&l.product.exact_order_weight===true&&weighted(l.mode)&&assess(l,record).decision!=='WITHIN_PREAGREED_RANGE')fail('AGREE_WEIGHT_CHANGE',409);actuals=actuals.filter(x=>x.line_id!==a.line_id).concat(record);}
  closeWeighing(db,st,o,lines,actuals,fields);
+ if(orderedGroup&&fields.status!=='AWAITING_APPROVAL'){
+  // Same readiness gate as the ordinary «Готово»: the final order
+  // can advance only after all suppliers have reported ready.
+  await handOn(db,o,b.vendor_id,fields);
+  st.push(q(db,"UPDATE order_groups SET status='READY' WHERE order_id=? AND vendor_id=? AND status=?",o.id,b.vendor_id,orderedGroup.status),guard(db));orderedReady=true;
+ }
  }
  else if(b.action==='replace'){
- if(!(owner||driver||collector||role==='SUPPLIER')||!['WEIGHING','ASSEMBLING','AWAITING_APPROVAL'].includes(o.status))fail('FORBIDDEN',403);if(role==='SUPPLIER'){if(!Array.isArray(b.items))fail('INVALID_INPUT');for(const l of lines.filter(l=>!own(user,l.vendor_id))){const item=b.items.find(i=>i.product_id===l.product_id);if(!item)b.items.push({product_id:l.product_id,selection:parse(l.quote).selection});else if(JSON.stringify(item.selection)!==JSON.stringify(parse(l.quote).selection))fail('FORBIDDEN',403)}for(const item of b.items){const p=await q(db,'SELECT vendor_id FROM products WHERE id=?',item.product_id).first();if(!p||!own(user,p.vendor_id)&&!lines.some(l=>l.product_id===item.product_id))fail('FORBIDDEN',403)}}const credits=new Map(lines.map(l=>[l.product_id,l.reserved])),basket=await priceBasket(db,{city_id:o.city_id,items:b.items},credits);fields.proposal=JSON.stringify({id:uuid(),type:'REPLACEMENT',quotes:customerQuotes(basket.lines),total:basket.estimate_minor+o.delivery_fee,maximum_total:basket.maximum_minor+o.delivery_fee});fields.status='AWAITING_APPROVAL';
+ if(!(owner||driver||collector||role==='SUPPLIER')||!['WEIGHING','ASSEMBLING','AWAITING_APPROVAL'].includes(o.status))fail('FORBIDDEN',403);if(role==='SUPPLIER'){if(!Array.isArray(b.items))fail('INVALID_INPUT');for(const l of lines.filter(l=>!own(user,l.vendor_id))){const item=b.items.find(i=>i.product_id===l.product_id);if(!item)b.items.push({product_id:l.product_id,selection:parse(l.quote).selection});else if(JSON.stringify(item.selection)!==JSON.stringify(parse(l.quote).selection))fail('FORBIDDEN',403)}for(const item of b.items){const p=await q(db,'SELECT vendor_id FROM products WHERE id=?',item.product_id).first();if(!p||!own(user,p.vendor_id)&&!lines.some(l=>l.product_id===item.product_id))fail('FORBIDDEN',403)}}const credits=new Map(lines.map(l=>[l.product_id,l.reserved])),basket=await priceBasket(db,{city_id:o.city_id,items:b.items,exact_order_weight:lines.some(l=>parse(l.quote).product.exact_order_weight===true)},credits);fields.proposal=JSON.stringify({id:uuid(),type:'REPLACEMENT',quotes:customerQuotes(basket.lines),total:basket.estimate_minor+o.delivery_fee,maximum_total:basket.maximum_minor+o.delivery_fee});fields.status='AWAITING_APPROVAL';
  }
  else if(['pickup','depart','deliver','handover'].includes(b.action)){
  const forCourier=owner&&!!o.driver_id&&o.driver_id!==user.id;// owner 10.11: «за курьера» when he forgot to press
@@ -255,7 +281,7 @@ export async function action(db,b,user){let cancelCode=null,insteadOf=null;if(!u
  // деньги остаются занятыми до решения оператора (src/subscriptions.mjs, ownerResolve).
  st.push(q(db,"UPDATE subscription_deliveries SET status='FAILED',reason='ORDER_CANCELLED',updated_at=?,version=version+1 WHERE order_id=? AND status='ORDERED'",now(),o.id));
  }else fail('INVALID_ACTION');
- orderUpdate(db,st,o,fields);event(db,st,o.id,user.id,b.action.toUpperCase(),{vendor_id:b.vendor_id||null,reason:b.reason||'',...(cancelCode?{reason_code:cancelCode}:{}),...(fields.proposal?{proposal:parse(fields.proposal)}:{}),...(b.action==='weigh'?{actuals:b.actuals}:{}),...(b.line_id?{line_id:b.line_id}:{}),...(b.action==='confirm_phone'?{source:'PHONE'}:{}),...(insteadOf?{instead_of:insteadOf}:{}),...(b.action==='assign'?{driver_id:fields.driver_id}:{}),...(b.action==='payment'?{amount:b.amount}:{})});const saved=await saveCommand(db,st,ctx,user,{ok:true,id:o.id,version:o.version+1});
+ orderUpdate(db,st,o,fields);event(db,st,o.id,user.id,orderedInputs?'WEIGH':b.action.toUpperCase(),{vendor_id:b.vendor_id||null,...(orderedInputs?{actuals:orderedInputs,source:'SUPPLIER_ORDERED_WEIGHT',supplier_ready:orderedReady}:{}),reason:b.reason||'',...(cancelCode?{reason_code:cancelCode}:{}),...(fields.proposal?{proposal:parse(fields.proposal)}:{}),...(b.action==='weigh'?{actuals:b.actuals}:{}),...(b.line_id?{line_id:b.line_id}:{}),...(b.action==='confirm_phone'?{source:'PHONE'}:{}),...(insteadOf?{instead_of:insteadOf}:{}),...(b.action==='assign'?{driver_id:fields.driver_id}:{}),...(b.action==='payment'?{amount:b.amount}:{})});const saved=await saveCommand(db,st,ctx,user,{ok:true,id:o.id,version:o.version+1,...(orderedInputs?{supplier_ready:orderedReady}:{})});
  // owner 11.12: a staff change is final at once — the owner agrees it with the buyer himself (no «за/против» step)
  if(fields.status==='AWAITING_APPROVAL'&&fields.proposal&&await staffFinal(db))return approve(db,{id:o.id,version:o.version+1,proposal_id:parse(fields.proposal).id,approved:true,reason:'без покупателя: договаривается владелец'},user,true);
  return saved;
@@ -265,7 +291,7 @@ export async function approve(db,b,staff=null,force=false){let o,note='';if(staf
  if(!force&&!['OWNER','CONTROLLER'].includes(r.role)&&!(r.role==='COLLECTOR'&&parse(r.o.proposal)?.type==='REPLACEMENT'))fail('FORBIDDEN',403);o=r.o;note=text(b.reason,300,true)}else o=(await access(db,b.id,null,text(b.key,100,true))).o;if(o.status!=='AWAITING_APPROVAL'||o.version!==b.version)fail('STALE_VERSION',409);const proposal=parse(o.proposal);if(proposal?.id!==b.proposal_id||typeof b.approved!=='boolean')fail('INVALID_INPUT');const st=[],fields={proposal:null,status:'WEIGHING'};
  if(b.approved){st.push(fresh(db,o.id,['PERSONAL']));const lines=(await q(db,'SELECT * FROM order_lines WHERE order_id=?',o.id).all()).results;
  if(proposal.type==='WEIGHT'){const evaluation=assessBasket(lines.map(l=>parse(l.quote)),proposal.actuals);if(evaluation.lines.some(l=>l.actual_minor===null))fail('NEW_QUOTE_REQUIRED',409);const total=evaluation.lines.reduce((s,l)=>s+l.actual_minor,0);if(total+o.delivery_fee!==proposal.total)fail('QUOTE_CHANGED',409);Object.assign(fields,stageActual(db,st,o,lines,proposal.actuals,total));if(await simpleFlow(db,o.city_id))await handOn(db,o,null,fields);}
- else {const credits=new Map(lines.map(l=>[l.product_id,l.reserved])),basket=await priceBasket(db,{city_id:o.city_id,items:proposal.quotes.map(l=>({product_id:l.product_id,selection:l.selection}))},credits);if(JSON.stringify(customerQuotes(basket.lines))!==JSON.stringify(proposal.quotes))fail('QUOTE_CHANGED',409);
+ else {const credits=new Map(lines.map(l=>[l.product_id,l.reserved])),basket=await priceBasket(db,{city_id:o.city_id,exact_order_weight:proposal.quotes.some(l=>l.product.exact_order_weight===true),items:proposal.quotes.map(l=>({product_id:l.product_id,selection:l.selection}))},credits);if(JSON.stringify(customerQuotes(basket.lines))!==JSON.stringify(proposal.quotes))fail('QUOTE_CHANGED',409);
  for(const row of lines)st.push(q(db,'UPDATE products SET reserved=reserved-? WHERE id=?',row.reserved,row.product_id),guard(db));st.push(q(db,'DELETE FROM order_lines WHERE order_id=?',o.id),q(db,'DELETE FROM order_groups WHERE order_id=?',o.id));
  for(const l of basket.lines)st.push(q(db,'UPDATE products SET reserved=reserved+? WHERE id=? AND active=1 AND version=?',l.reserve,l.product_id,l.product_version),guard(db),q(db,'INSERT INTO order_lines(order_id,line_id,product_id,vendor_id,quote,cost,reserved) VALUES(?,?,?,?,?,?,?)',o.id,l.line_id,l.product_id,l.vendor_id,JSON.stringify(l),l.cost,l.reserve));
  for(const v of new Set(basket.lines.map(l=>l.vendor_id)))st.push(q(db,"INSERT INTO order_groups(order_id,vendor_id,status) VALUES(?,?,'WAITING')",o.id,v));Object.assign(fields,{quotes:JSON.stringify(customerQuotes(basket.lines)),actuals:null,weighing:null,items_total:basket.estimate_minor,total:basket.estimate_minor+o.delivery_fee,maximum_total:basket.maximum_minor+o.delivery_fee,payment:o.paid?'REFUND_REVIEW':'UNPAID'});

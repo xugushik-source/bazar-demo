@@ -194,3 +194,19 @@ test('photos: the collector photographs the packed order, the buyer attaches a t
  assert.deepEqual((await call(e,'manage/photos?order='+o.id,null,e.owner)).photos.map(p=>p.kind),['COLLECTED','RECEIPT']);
  const pid=(await q(e.DB,"SELECT id FROM order_photos WHERE kind='RECEIPT'").first()).id,r=await handle(new Request('https://bazar.test/api/manage/photo-file?id='+pid,{headers:{cookie:'bazar_session=none'}}),e);assert.equal(r.status,401,'the image is for staff only')
 }finally{e.DB.close()}});
+
+test('storefront exact quote charges the requested 1 kg and does not accept a staff weight change silently',async()=>{
+ const e=await env();try{
+  const city_id=cid,items=[{product_id:pid('apple_loose'),selection:{grams:1000}}],request={city_id,items,fulfillment:'pickup',exact_order_weight:true};
+  const quote=await call(e,'quote',request);assert.equal(quote.http,200);assert.equal(quote.total,quote.maximum_total);
+  const [line]=quote.quotes;assert.deepEqual([line.target_g,line.min_g,line.max_g,line.reserve],[1000,1000,1000,1000]);
+  const order=await call(e,'orders',{...request,idem:crypto.randomUUID(),day:clock('Asia/Tbilisi',new Date(Date.now()+86400000)).day,minute:600,method:'cash',customer:{name:'Тест',phone:'+995555000777'},expected_total:quote.total,maximum_total:quote.total,accepted_weight_rules:true,privacy_consent:true});assert.equal(order.http,201,JSON.stringify(order));
+  const collector=await hire(e,'COLLECTOR','Сборщик');await act(e,order,collector,'confirm');
+  for(const net_g of [990,1010]){
+   const {r}=await act(e,order,collector,'weigh',{actuals:[{line_id:line.line_id,net_g}]},409);
+   assert.equal(r.error,'AGREE_WEIGHT_CHANGE');assert.equal((await customer(e,order)).total,quote.total);
+  }
+  await act(e,order,collector,'weigh',{actuals:[{line_id:line.line_id,net_g:1000}]});
+  const final=await customer(e,order);assert.equal(final.status,'ASSEMBLING');assert.equal(final.total,quote.total);assert.equal(final.payment,'UNPAID');
+ }finally{e.DB.close()}
+});

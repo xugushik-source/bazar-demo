@@ -87,7 +87,7 @@ test('Whole wholesale storefront: live increment, subtotal, add, cart and stale 
   click('cinc');assert.deepEqual(sent,[id,20,range.id]);
   assert.match(wsHTML(),/min="5" max="20" step="1" value="20"/,'cart changes also refresh the catalog card input');
   const q=quote(item,on(20),id),cart=wsCartBlock({quotes:[q]});
-  assert.match(cart,/13\.5 ₾ за кг · 20 шт\. · Примерный вес: 24 кг/);
+  assert.match(cart,/13\.5 ₾ за кг · 20 шт\. · 24 кг/);
   assert.match(cart,/<strong>324 ₾<\/strong>/);
   assert.match(cart,/data-ws="cinc"[^>]*disabled/);
   p.available=9000;
