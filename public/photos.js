@@ -1,6 +1,6 @@
 import {restaurantCategoryIds,restaurantPlaceholder}from './restaurants.js';
 import {autoCategoryIds,autoPlaceholder}from './auto-parts.js';
-import {mediaVersions}from './media-versions.js?v=bayazet-v5';
+import {mediaVersions}from './media-versions.js?v=bayazet-pack-dec19';
 // Most images are local; two source-hosted photographs retain their original license links.
 export const remotePhotos={
  prunes:'https://images.pexels.com/photos/11828235/pexels-photo-11828235.jpeg?auto=compress&cs=tinysrgb&w=600',
