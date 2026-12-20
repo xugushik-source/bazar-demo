@@ -234,3 +234,7 @@ Object.assign(words.ka,{receivingCardInvalid:'შეამოწმეთ ბა
 Object.assign(words.ru,{group_phones:'Смартфоны',phoneNoCharger:'Без сетевого адаптера в комплекте.',phoneFrom:'от',phoneChoose:'Выбрать цвет',phoneWarranty:'Гарантия поставщика: 2 года. Наличие уточняется при подтверждении заказа.'});
 Object.assign(words.hy,{group_phones:'Սմարթֆոններ',phoneNoCharger:'Հոսանքի ադապտեր չի ներառվում։',phoneFrom:'սկսած',phoneChoose:'Ընտրել գույնը',phoneWarranty:'Մատակարարի երաշխիք՝ 2 տարի։ Առկայությունը ճշտվում է պատվերի հաստատման պահին։'});
 Object.assign(words.ka,{group_phones:'სმარტფონები',phoneNoCharger:'ქსელის დამტენი კომპლექტში არ შედის.',phoneFrom:'დან',phoneChoose:'ფერის არჩევა',phoneWarranty:'მომწოდებლის გარანტია: 2 წელი. მარაგში არსებობა მოწმდება შეკვეთის დადასტურებისას.'});
+
+Object.assign(words.ru,{group_tablets:'Планшеты',group_keypad:'Кнопочные телефоны',phoneEsimOnly:'Только eSIM. Слота для физической SIM-карты нет.',phoneOnly2g:'Только 2G (GSM). Проверьте поддержку у своего оператора.'});
+Object.assign(words.hy,{group_tablets:'Պլանշետներ',group_keypad:'Կոճակավոր հեռախոսներ',phoneEsimOnly:'Միայն eSIM։ Ֆիզիկական SIM քարտի բնիկ չկա։',phoneOnly2g:'Միայն 2G (GSM)։ Ճշտեք այս ցանցի աջակցությունը ձեր օպերատորի մոտ։'});
+Object.assign(words.ka,{group_tablets:'პლანშეტები',group_keypad:'ღილაკებიანი ტელეფონები',phoneEsimOnly:'მხოლოდ eSIM. ფიზიკური SIM ბარათის სლოტი არ აქვს.',phoneOnly2g:'მხოლოდ 2G (GSM). გადაამოწმეთ მხარდაჭერა თქვენს ოპერატორთან.'});
