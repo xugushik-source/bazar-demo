@@ -1,8 +1,10 @@
+import {phonePhotos} from './phone-photos.js?v=dec20';
 import {restaurantCategoryIds,restaurantPlaceholder}from './restaurants.js';
 import {autoCategoryIds,autoPlaceholder}from './auto-parts.js';
-import {mediaVersions}from './media-versions.js?v=sheep-cheese-dec20';
+import {mediaVersions}from './media-versions.js?v=phone-catalog-dec20';
 // Most images are local; two source-hosted photographs retain their original license links.
 export const remotePhotos={
+ ...Object.fromEntries(Object.entries(phonePhotos).filter(([art])=>!mediaVersions[art])),
  prunes:'https://images.pexels.com/photos/11828235/pexels-photo-11828235.jpeg?auto=compress&cs=tinysrgb&w=600',
  churchkhela:'https://images.pexels.com/photos/37306054/pexels-photo-37306054/free-photo-of-close-up-of-traditional-churchkhela-sweets.jpeg?auto=compress&cs=tinysrgb&w=600'
 };
