@@ -230,3 +230,7 @@ Object.assign(words.ka,{receivingCards:'გადარიცხვის ბა
 Object.assign(words.ru,{receivingCardInvalid:'Проверьте номер карты, банк и имя получателя.',receivingCardExists:'Эта карта уже добавлена с другим именем или банком.',receivingCardLimit:'Можно добавить не больше шести карт.'});
 Object.assign(words.hy,{receivingCardInvalid:'Ստուգեք քարտի համարը, բանկը և ստացողի անունը։',receivingCardExists:'Այս քարտն արդեն ավելացված է այլ անունով կամ բանկով։',receivingCardLimit:'Կարող եք ավելացնել առավելագույնը վեց քարտ։'});
 Object.assign(words.ka,{receivingCardInvalid:'შეამოწმეთ ბარათის ნომერი, ბანკი და მიმღების სახელი.',receivingCardExists:'ეს ბარათი უკვე დამატებულია სხვა სახელით ან ბანკით.',receivingCardLimit:'შეგიძლიათ დაამატოთ მაქსიმუმ ექვსი ბარათი.'});
+
+Object.assign(words.ru,{group_phones:'Смартфоны',phoneNoCharger:'Без сетевого адаптера в комплекте.',phoneFrom:'от',phoneChoose:'Выбрать цвет',phoneWarranty:'Гарантия поставщика: 2 года. Наличие уточняется при подтверждении заказа.'});
+Object.assign(words.hy,{group_phones:'Սմարթֆոններ',phoneNoCharger:'Հոսանքի ադապտեր չի ներառվում։',phoneFrom:'սկսած',phoneChoose:'Ընտրել գույնը',phoneWarranty:'Մատակարարի երաշխիք՝ 2 տարի։ Առկայությունը ճշտվում է պատվերի հաստատման պահին։'});
+Object.assign(words.ka,{group_phones:'სმარტფონები',phoneNoCharger:'ქსელის დამტენი კომპლექტში არ შედის.',phoneFrom:'დან',phoneChoose:'ფერის არჩევა',phoneWarranty:'მომწოდებლის გარანტია: 2 წელი. მარაგში არსებობა მოწმდება შეკვეთის დადასტურებისას.'});
