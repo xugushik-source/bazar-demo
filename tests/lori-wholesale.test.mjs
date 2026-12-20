@@ -40,3 +40,18 @@ test('Lori: wholesale card plus and stale selection',async()=>{
   await new Promise(r=>setTimeout(r,0));
  }finally{globalThis.document=prev}
 });
+
+test('Retail Lori accepts 4300 g at 26 GEL/kg, keeping the 2 kg minimum and wholesale separate',async()=>{
+ const DB=new LocalD1();try{
+  migrate(DB);await seed(DB,{once:true});
+  for(const f of ['0165_cheese_javakheti.sql','0185_lori_wholesale_by_weight.sql','0186_lori_retail_100g.sql'])DB.exec(fs.readFileSync(new URL('../migrations/'+f,import.meta.url),'utf8'));
+  const product_id='akhalkalaki--jl_lori';
+  const r=await handle(new Request('https://bazar.test/api/quote',{method:'POST',headers:{'content-type':'application/json','x-bazar-csrf':'1'},body:JSON.stringify({city_id:'akhalkalaki',exact_order_weight:true,fulfillment:'pickup',items:[{product_id,selection:{grams:4300}}]})}),{DB});
+  const out=await r.json(); assert.equal(r.status,200,JSON.stringify(out));
+  assert.deepEqual([out.quotes[0].min_g,out.quotes[0].max_g,out.items_total],[4300,4300,11180]);
+  for(const [pid,min,step,price] of [[product_id,2000,100,2600],[id,4000,100,2400]]) {
+    const row=DB.sqlite.prepare('SELECT profile,price FROM products WHERE id=?').get(pid),p=JSON.parse(row.profile);
+    assert.deepEqual([p.minimum_g,p.order_step_g,row.price],[min,step,price]);
+  }
+ }finally{DB.close()}
+});
