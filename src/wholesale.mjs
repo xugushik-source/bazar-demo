@@ -56,13 +56,14 @@ export async function saveProduct(db,b){
  const man=b.manufacturer_id===undefined?(oldWs.manufacturer_id||null):(b.manufacturer_id?String(b.manufacturer_id):null);if(man)await mustExist(db,'ws_manufacturers',man);
  const vendorId=String(b.vendor_id??old?.vendor_id??'');const vendor=await q(db,'SELECT id,city_id FROM vendors WHERE id=?',vendorId).first();if(!vendor)fail('NOT_FOUND',404);
  const cap=oldProfile.mode==='WHOLE_BY_WEIGHT'?WHOLE_MAX_COUNT:1000;
- const min=integer(b.min??oldWs.min??WS_MIN,1,cap),step=integer(b.step??oldWs.step??WS_STEP,1,cap),volume=text(b.volume??oldWs.volume??'',40);
+ const byWeight=oldProfile.mode==='WEIGHED',qty=v=>byWeight?integer(Number((Number(v)*1000).toFixed(8)),1,cap*1000)/1000:integer(v,1,cap);
+ const min=qty(b.min??oldWs.min??WS_MIN),step=qty(b.step??oldWs.step??WS_STEP),volume=text(b.volume??oldWs.volume??'',40);
  const cost=b.cost_gel!==undefined?(b.cost_gel===''||b.cost_gel===null?null:gelToTetri(b.cost_gel)):(old?old.cost:fail('INVALID_PRICE',409));   // empty = no price yet: the card is shown, the good cannot be ordered
  const markup=b.markup_bps===undefined?(old?old.markup_bps:null):(b.markup_bps===null||b.markup_bps===''?null:integer(b.markup_bps,0,10000));
  const price=cost===null?0:old&&old.cost===cost&&old.markup_bps===markup?roundOptPrice(old.price):optSalePrice(cost,markup??await globalMarkup(db),old?.flat_markup_minor??null),act=active(b.active)??old?.active??1;
  let art=old?.art||'ws/placeholder';if(b.image!==undefined&&b.image!==null&&b.image!==''){art='ws-img:'+await imageId(db,b.image)}
  const standard=wsProfile({category_id:cat,brand_id:brand,manufacturer_id:man,volume,min,step,unit:oldWs.unit});
- const profile=JSON.stringify({...standard,...oldProfile,...(oldProfile.mode==='WEIGHED'?{minimum_g:min*1000,order_step_g:step*1000}:{}),ws:{...oldWs,...standard.ws}});
+ const profile=JSON.stringify({...standard,...oldProfile,...(oldProfile.mode==='WEIGHED'?{minimum_g:Math.round(min*1000),order_step_g:Math.round(step*1000)}:{}),ws:{...oldWs,...standard.ws}});
  let pid=id;
  if(!old){pid=vendor.city_id+'--ws_'+uuid().slice(0,8);await q(db,"INSERT INTO products(id,vendor_id,names,category,art,profile,price,cost,stock,active) VALUES(?,?,?,'opt',?,?,?,?,?,?)",pid,vendor.id,JSON.stringify(n),art,profile,price,cost,WS_STOCK_UNKNOWN,act).run();await q(db,'INSERT INTO ws_products(product_id,markup_bps,round_tetri) VALUES(?,?,10)',pid,markup).run()}
  else{await q(db,'UPDATE products SET vendor_id=?,names=?,art=?,profile=?,price=?,cost=?,active=?,version=version+1 WHERE id=?',vendor.id,JSON.stringify(n),art,profile,price,cost,act,pid).run();await q(db,'UPDATE ws_products SET markup_bps=?,round_tetri=10 WHERE product_id=?',markup,pid).run()}
