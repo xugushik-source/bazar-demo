@@ -255,3 +255,12 @@ test('owner 21.12: the courier sees only the recipient (name, phone, address), n
  await act(e,o,'confirm');await act(e,o,'assign',{driver_id:d.id});
  const v=await orderView(e.DB,o.id,d);assert.equal(v.customer.phone,'+995 599 111 222');assert.equal(v.customer.name,'Тётя Ира');assert.notEqual(v.customer.phone,payer);assert.equal(v.customer.surprise,true);
  const ov=await orderView(e.DB,o.id,e.owner);assert.equal(ov.customer.phone,payer);assert.equal(ov.customer.recipient_phone,'+995 599 111 222')}finally{e.DB.close()}});
+
+test('owner 21.12: the claimed courier gets a navigator button to the address; surprise orders tell him to call only the owner',async()=>{const e=await env();try{
+ const o=await order(e),d=await member(e,'DRIVER');await act(e,o,'confirm');await act(e,o,'assign',{driver_id:d.id});
+ const c=JSON.parse((await q(e.DB,'SELECT customer FROM orders WHERE id=?',o.id).first()).customer);
+ e.DB.exec(`UPDATE orders SET status='READY',customer='${JSON.stringify({...c,recipient_phone:'+995 599 111 222',surprise:true}).replace(/'/g,"''")}' WHERE id='${o.id}'`);
+ e.DB.exec(`INSERT INTO tg_links(id,kind,ref_id,city_id,chat_id,title,created_at) VALUES('cour','PERSONAL','${d.id}','akhalkalaki','300','Courier','x')`);
+ const l=await q(e.DB,"SELECT * FROM tg_links WHERE id='cour'").first(),m=await renderMessage(e.DB,l,o.id,'https://bazar.test');
+ const urls=JSON.stringify(m).match(/https:\/\/www\.google\.com\/maps\/dir\/[^"]+/);assert.ok(urls,'navigator link');assert.match(decodeURIComponent(urls[0]),/destination=.*Georgia/);
+ assert.match(m.text,/СЮРПРИЗ/);assert.match(m.text,/НЕ звонить/);assert.ok(!m.text.includes('Получателю звоните, когда приехали'))}finally{e.DB.close()}});

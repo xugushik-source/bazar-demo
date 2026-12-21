@@ -93,7 +93,7 @@ test('supplier morning check (owner 29.10): «нет в наличии» hides a
 test('owner 04.11: every order message tells couriers and suppliers to call Арутюн (+995 579 145 634); couriers are told not to contact the buyer; buyers never see it',async()=>{const f=await fixture();try{
  const group=await bind(f,f.owner,1,'DRIVER',null,-100),sup=await bind(f,f.owner,2,'SUPPLIER','akhalkalaki-garden',-200),o=await order(f);{const {pickupSql}=await import('../src/pickup.mjs');for(const st of pickupSql())f.DB.exec(st)}await act(f,o,'confirm');await drain(f);
  const of=chat=>f.sent.filter(x=>x.chat_id===chat&&x.text);
- assert.ok(of(group.chat_id).length&&of(group.chat_id).every(x=>x.text.includes('579 145 634')&&x.text.includes('Клиенту звоните только когда приехали')&&x.text.includes('Никаких вопросов')),'courier group');
+ assert.ok(of(group.chat_id).length&&of(group.chat_id).every(x=>x.text.includes('579 145 634')&&x.text.includes('Получателю звоните, когда приехали')&&x.text.includes('Заказчику не звоните никогда')&&x.text.includes('Никаких вопросов')),'courier group');
  assert.ok(of(sup.chat_id).length&&of(sup.chat_id).every(x=>x.text.includes('579 145 634')&&x.text.includes('на месте никого нет')),'supplier group');
  assert.ok(of(group.chat_id).every(x=>x.text.includes('📍')&&/Джавахетская/.test(x.text)),'owner 11.11: the courier is told where to pick the goods up');assert.ok(!of(sup.chat_id).some(x=>x.text.includes('📍')),'the address is for couriers only');
  assert.ok(f.sent.filter(x=>![group.chat_id,sup.chat_id].includes(x.chat_id)&&x.text?.includes('Клиенту не звоните')).length===0,'nobody else gets the courier reminder');
