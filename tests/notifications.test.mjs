@@ -32,6 +32,8 @@ async function env(){
     schedule:{type:'dates',dates:[day(1)]},items:[{product_id:PRODUCT,selection:{grams:1000}}],max_delivery_minor:10000,privacy_consent:true,accepted_weight_rules:true});
   DB.prepare("INSERT INTO subscription_funds(id,program_id,kind,amount_minor,status,reference,requested_at,confirmed_at) VALUES(?,?,'PAYMENT',7000,'CONFIRMED','тест',?,?)").bind(uuid(),r.program.id,now(),now()).run();
   await runSubscriptionPlanner(DB);
+  DB.exec('UPDATE orders SET confirmed=1');// owner 21.12: digests list only orders the owner has confirmed
+  DB.exec('UPDATE order_lines SET cost=1800');
   return {DB,vendor,productName,driver};
 }
 const link=(DB,kind,refId,chat,lang='ru')=>{const id=uuid();DB.prepare("INSERT INTO tg_links(id,kind,ref_id,city_id,chat_id,title,lang,active,created_at) VALUES(?,?,?,?,?,?,?,1,?)").bind(id,kind,refId,cid,chat,kind+' '+chat,lang,now()).run();return id};
@@ -126,6 +128,7 @@ test('when a new order for the same day arrives, the supplier gets an updated di
       schedule:{type:'dates',dates:[day(1)]},items:[{product_id:PRODUCT,selection:{grams:1000}}],max_delivery_minor:10000,privacy_consent:true,accepted_weight_rules:true});
     e.DB.prepare("INSERT INTO subscription_funds(id,program_id,kind,amount_minor,status,reference,requested_at,confirmed_at) VALUES(?,?,'PAYMENT',7000,'CONFIRMED','тест2',?,?)").bind(uuid(),second.program.id,now(),now()).run();
     await runSubscriptionPlanner(e.DB);
+    e.DB.exec('UPDATE orders SET confirmed=1');
     const again=await buildNotifications(e.DB,at(day(0),19),{telegramOn:false});
     assert.equal(again.supplier,1,'changed list creates one new digest');
     const digests=(await tasks(e.DB)).filter(t=>t.dedup_key.startsWith(`SUPPLIER:PM:${day(1)}:${sid}`));
@@ -157,5 +160,19 @@ test('with Telegram on, a digest is queued and sent once; a refused request is r
     const r2=await sendNotifications(e.DB,{},{sender:unknown,at:new Date(at(day(0),19).getTime()+86400e3)});
     assert.equal(r2.ambiguous,1);
     assert.equal((await e.DB.prepare("SELECT COUNT(*) n FROM subscription_notifications WHERE status='AMBIGUOUS'").first()).n,1);
+  }finally{e.DB.close()}
+});
+
+test('owner 21.12: an order the owner has not confirmed is in no digest; confirmed lines carry the purchase price and the sum',async()=>{
+  const e=await env();
+  try{
+    const sid=link(e.DB,'SUPPLIER',e.vendor,'888');link(e.DB,'DRIVER',uuid(),'-1001');
+    e.DB.exec('UPDATE orders SET confirmed=0');
+    await buildNotifications(e.DB,at(day(0),19),{telegramOn:false});
+    assert.equal((await tasks(e.DB)).filter(t=>/^(SUPPLIER|DRIVER)/.test(t.dedup_key)).length,0,'nothing for an unconfirmed order');
+    e.DB.exec('UPDATE orders SET confirmed=1');
+    await buildNotifications(e.DB,at(day(0),19),{telegramOn:false});
+    const t=(await tasks(e.DB)).find(x=>x.dedup_key.startsWith(`SUPPLIER:PM:${day(1)}:${sid}`));
+    assert.ok(t);assert.match(t.text,/18\.00 GEL/);assert.match(t.text,/Сумма закупа БАЗАРА: 18\.00 GEL/);
   }finally{e.DB.close()}
 });

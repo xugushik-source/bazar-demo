@@ -51,7 +51,7 @@ test('owner 10.11: after the owner confirms, the supplier sees the receipt sum a
  e.DB.exec(`UPDATE products SET cost=400 WHERE id='${pid('apple_loose')}'`);e.DB.exec(`UPDATE order_lines SET cost=400 WHERE product_id='${pid('apple_loose')}'`);
  const o=await order(e);e.DB.exec(`UPDATE order_lines SET cost=400 WHERE product_id='${pid('apple_loose')}'`);e.DB.exec(`INSERT INTO tg_links(id,kind,ref_id,chat_id,title,created_at) VALUES('sup','SUPPLIER','${vendor}','200','Garden','x')`);
  const l=await q(e.DB,"SELECT * FROM tg_links WHERE id='sup'").first(),text=async()=>(await renderMessage(e.DB,l,o.id,'https://bazar.test')).text;
- let t=await text();assert.ok(!t.includes('🧾'),'before the owner\'s call: no sum');assert.match(t,/пока БАЗАР не подтвердит/);
+ assert.equal(await renderMessage(e.DB,l,o.id,'https://bazar.test'),null,'owner 21.12: before the owner\'s call the supplier gets nothing');let t;
  await act(e,o,'confirm');t=await text();assert.match(t,/🧾 Чек для БАЗАРА: ≈4\.00 GEL/);assert.ok(!t.includes('Тестовый адрес')&&!t.includes('+995555000000'));
  const apple=(await view(e,o)).quotes.find(x=>x.product_id===pid('apple_loose'));await act(e,o,'weigh',{actuals:[{line_id:apple.line_id,net_g:1100}]});
  t=await text();assert.match(t,/🧾 Чек для БАЗАРА: 4\.40 GEL/)}finally{e.DB.close()}});
@@ -239,3 +239,11 @@ test('owner 08.12: prep times — bakery pizza/lamajo 25 min, restaurant dishes 
  assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=30").first()).n,0,'no 30-minute restaurant dish is left');
  assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-vypechka' AND category='rf_pizza' AND json_extract(profile,'$.prep_minutes')<>25").first()).n,0,'all bakery dishes 25');
  assert.ok(before===0||(await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=40").first()).n>=before)}finally{DB.close()}});
+
+test('owner 21.12: per supplier our purchase sum and our selling sum, the delivery the buyer pays and what is left before the courier',async()=>{const e=await env();try{
+ e.DB.exec(`UPDATE products SET cost=400 WHERE id='${pid('apple_loose')}'`);const o=await order(e);e.DB.exec(`UPDATE order_lines SET cost=400 WHERE product_id='${pid('apple_loose')}'`);
+ e.DB.exec('UPDATE order_lines SET cost=400');const {vendorSummary}=await import('../src/owner-control.mjs');const row=await q(e.DB,'SELECT total,delivery_fee,items_total FROM orders WHERE id=?',o.id).first();
+ const t=await vendorSummary(e.DB,{id:o.id,currency:'GEL',delivery_fee:row.delivery_fee,actuals:null,weighing:[]},'ru');
+ assert.match(t,/По поставщикам/);assert.match(t,/закуп 4\.00/);assert.match(t,/продажа/);assert.match(t,/Доставка \(платит клиент\): /);assert.match(t,/Остаётся до оплаты курьеру/);assert.match(t,/Оплата курьеру в расчёт не входит/);
+ const sales=[...t.matchAll(/продажа ([\d.]+)/g)].map(m=>Number(m[1])),costs=[...t.matchAll(/закуп ([\d.]+)/g)].map(m=>Number(m[1])),dlv=row.delivery_fee/100;
+ assert.equal(sales.length,2);assert.ok(t.includes('≈'+(sales[0]+sales[1]+dlv-costs[0]-costs[1]).toFixed(2)))}finally{e.DB.close()}});

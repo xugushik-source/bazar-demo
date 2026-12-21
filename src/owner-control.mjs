@@ -1,7 +1,7 @@
 // Owner 10.11: «полный контроль». The owner names the courier (or changes him), presses any stuck step for whoever forgot
 // («Готово» for a supplier — the ordered weight stands for the weighed one; «Забрал / Выехал / Доставил» for the courier),
 // and a stuck order first reminds the one who has to press (3 min), then the owner (6 min) with the buttons to do it himself.
-import {q,parse,action,clock}from './commerce.mjs';import {botWords}from './bot-words.mjs';import {lineCost}from './vendor-ledger.mjs';
+import {q,parse,action,clock}from './commerce.mjs';import {botWords}from './bot-words.mjs';import {lineCost}from './vendor-ledger.mjs';import {weightPrice}from './weight-policy.mjs';
 export const ctlWords={
  ru:{assign:'🚚 Назначить курьера',reassign:'🔁 Сменить курьера',pick:'Кого назначить на заказ {id}?',onShift:'на смене',none:'В этом городе нет курьеров',assigned:'Заказ {id} назначен: {name}',forReady:'✋ Готово за: {v}',forPickup:'✋ За курьера: забрал',forDepart:'✋ За курьера: выехал',forDeliver:'✋ За курьера: доставил',nudgeSupplier:'⏰ Заказ {id} ждёт вас {m} мин. Взвесьте и нажмите «Готово» (или «Нет»).',nudgeGroup:'⏰ Заказ {id} готов уже {m} мин, а курьера нет. Нажмите «Беру».',nudgeCourier:'⏰ Заказ {id} ждёт вас {m} мин: {step}.',stepPickup:'заберите и нажмите «Забрал»',stepDepart:'нажмите «Выехал»',stepDeliver:'передайте покупателю и нажмите «Передал»'},
  hy:{assign:'🚚 Նշանակել առաքիչ',reassign:'🔁 Փոխել առաքիչին',pick:'Ո՞ւմ նշանակել {id} պատվերին',onShift:'հերթափոխում',none:'Այս քաղաքում առաքիչներ չկան',assigned:'{id} պատվերը նշանակված է՝ {name}',forReady:'✋ Պատրաստ է՝ {v}-ի փոխարեն',forPickup:'✋ Առաքիչի փոխարեն՝ վերցրեց',forDepart:'✋ Առաքիչի փոխարեն՝ ճանապարհ ընկավ',forDeliver:'✋ Առաքիչի փոխարեն՝ առաքեց',nudgeSupplier:'⏰ {id} պատվերը ձեզ է սպասում {m} րոպե։ Կշռեք և սեղմեք «Պատրաստ է» (կամ «Չկա»)։',nudgeGroup:'⏰ {id} պատվերը պատրաստ է արդեն {m} րոպե, իսկ առաքիչ չկա։ Սեղմեք «Վերցնում եմ»։',nudgeCourier:'⏰ {id} պատվերը ձեզ է սպասում {m} րոպե՝ {step}։',stepPickup:'վերցրեք և սեղմեք «Վերցրի»',stepDepart:'սեղմեք «Ճանապարհ ընկա»',stepDeliver:'հանձնեք գնորդին և սեղմեք «Հանձնեցի»'},
@@ -9,6 +9,9 @@ export const ctlWords={
 Object.assign(ctlWords.ru,{forResend:'🔁 Повторить поставщику: {v}',resent:'🔁 Отправил заново: {v}',forWeigh:'⚖️ Взвесить за: {v}',forMissing:'✋ Нет в наличии за: {v}',cost:'закуп',perKg:'кг',perPc:'шт',costTotal:'Закуп всего'});
 Object.assign(ctlWords.hy,{forResend:'🔁 Կրկնել մատակարարին՝ {v}',resent:'🔁 Նորից ուղարկվեց՝ {v}',forWeigh:'⚖️ Կշռել՝ {v}-ի փոխարեն',forMissing:'✋ Չկա՝ {v}-ի փոխարեն',cost:'գնում',perKg:'կգ',perPc:'հատ',costTotal:'Գնումը ընդամենը'});
 Object.assign(ctlWords.ka,{forResend:'🔁 გამეორება მომწოდებელთან: {v}',resent:'🔁 ხელახლა გაიგზავნა: {v}',forWeigh:'⚖️ აწონვა — {v}-ის ნაცვლად',forMissing:'✋ არ არის — {v}-ის ნაცვლად',cost:'შესყიდვა',perKg:'კგ',perPc:'ც',costTotal:'შესყიდვა სულ'});
+Object.assign(ctlWords.ru,{byVendor:'📊 По поставщикам:',purchase:'закуп',sellingSum:'продажа',deliveryBuyer:'🚚 Доставка (платит клиент)',marginLine:'💰 Остаётся до оплаты курьеру',marginHow:'товары {s} + доставка {d} − закуп {c}',marginUnknown:'💰 Маржа: у части позиций нет закупа — заполните закуп',courierNote:'Оплата курьеру в расчёт не входит.'});
+Object.assign(ctlWords.hy,{byVendor:'📊 Ըստ մատակարարների՝',purchase:'գնում',sellingSum:'վաճառք',deliveryBuyer:'🚚 Առաքում (վճարում է հաճախորդը)',marginLine:'💰 Մնում է մինչև առաքիչի վճարումը',marginHow:'ապրանքներ {s} + առաքում {d} − գնում {c}',marginUnknown:'💰 Մարժա՝ որոշ դիրքերի գնումը նշված չէ',courierNote:'Առաքիչի վճարումը հաշվարկում ներառված չէ։'});
+Object.assign(ctlWords.ka,{byVendor:'📊 მომწოდებლების მიხედვით:',purchase:'შესყიდვა',sellingSum:'გაყიდვა',deliveryBuyer:'🚚 მიტანა (იხდის კლიენტი)',marginLine:'💰 რჩება კურიერის გადახდამდე',marginHow:'პროდუქტები {s} + მიტანა {d} − შესყიდვა {c}',marginUnknown:'💰 მარჟა: ზოგ პოზიციას შესყიდვის ფასი არ აქვს',courierNote:'კურიერის გადახდა გათვლაში არ შედის.'});
 const W=l=>ctlWords[l]||ctlWords.ru;
 export const ownerActions=['ctl_pick','ctl_assign','force_ready','own_pickup','own_depart','own_deliver'];
 const courierStep={READY:'pickup',PICKED_UP:'depart',OUT_FOR_DELIVERY:'deliver'};
@@ -45,13 +48,22 @@ export const receiptWords={ru:{exact:'🧾 Чек для БАЗАРА: {sum}',ap
 const WEIGHED_MODES=['WEIGHED','WHOLE_BY_WEIGHT','PREWEIGHED'];
 // Our purchase price of every line of the order (the supplier sees only his own lines): approximate = what was ordered,
 // exact = what was weighed. Unknown cost stays null (AGENTS.md).
-async function costRows(db,order,vendor){const rows=(await q(db,'SELECT line_id,cost,reserved,quote FROM order_lines WHERE order_id=?'+(vendor?' AND vendor_id=?':'')+' ORDER BY rowid',...(vendor?[order.id,vendor]:[order.id])).all()).results,done=[].concat(order.actuals||[],order.weighing||[]);
+async function costRows(db,order,vendor){const rows=(await q(db,'SELECT line_id,vendor_id,availability,cost,reserved,quote FROM order_lines WHERE order_id=?'+(vendor?' AND vendor_id=?':'')+' ORDER BY rowid',...(vendor?[order.id,vendor]:[order.id])).all()).results,done=[].concat(order.actuals||[],order.weighing||[]);
  return rows.map(r=>{const x=parse(r.quote,{}),a=done.find(a=>a.line_id===r.line_id),weighed=WEIGHED_MODES.includes(x.mode);let qty=weighed?(x.mode==='WHOLE_BY_WEIGHT'?x.each_estimate_g*x.count:x.target_g)??r.reserved:x.count??r.reserved;// approximate = what was ordered
   if(a)qty=weighed?(a.each_net_g?a.each_net_g.reduce((n,v)=>n+v,0):a.net_g??qty):a.count??qty;
-  return {line_id:r.line_id,weighed,rate:r.cost,amount:lineCost(x.mode,r.cost,qty),exact:!!a}})}
+  // selling price of the line (owner 21.12): what the buyer pays — weighed: real grams × price, otherwise the quote's estimate
+  const rate=x.price_per_kg_minor??x.product?.price_per_kg_minor,unit=x.price_per_unit_minor??x.product?.price_per_unit_minor,sale=a?(weighed&&rate!=null?weightPrice(rate,qty):unit!=null?unit*qty:x.estimate_minor??null):x.estimate_minor??null;
+  return {line_id:r.line_id,vendor_id:r.vendor_id,missing:r.availability==='MISSING',sale,weighed,rate:r.cost,amount:lineCost(x.mode,r.cost,qty),exact:!!a}})}
 export async function supplierReceipt(db,order,vendor,lang){const w=receiptWords[lang]||receiptWords.ru,rows=await costRows(db,order,vendor);if(!rows.length)return null;
  if(rows.some(r=>r.amount===null))return w.unknown;const sum=rows.reduce((n,r)=>n+r.amount,0),exact=rows.every(r=>r.exact);
  return w[exact?'exact':'approx'].replace('{sum}',(sum/100).toFixed(2)+' '+(order.currency||'GEL'))}
 // Owner 18.11: our purchase price written next to every line — «закуп 3.30/кг = ≈4.62» — for the supplier (his own lines) and for the owner.
 export async function costTexts(db,order,vendor,lang){const w=W(lang),m=new Map();for(const r of await costRows(db,order,vendor))if(r.amount!==null&&r.rate!==null&&r.rate!==undefined)m.set(r.line_id,' · '+w.cost+' '+(r.rate/100).toFixed(2)+'/'+(r.weighed?w.perKg:w.perPc)+' = '+(r.exact?'':'≈')+(r.amount/100).toFixed(2));return m}
+// Owner 21.12: for every supplier — our purchase sum and our selling sum; then the delivery the buyer pays and what is left before the courier is paid.
+export async function vendorSummary(db,order,lang){const w=W(lang),rows=(await costRows(db,order,null)).filter(r=>!r.missing);if(!rows.length)return null;
+ const names=Object.fromEntries((await q(db,'SELECT id,names FROM vendors').all()).results.map(v=>[v.id,parse(v.names,{})])),by=new Map(),cur=order.currency||'GEL',m=n=>(n/100).toFixed(2);let costKnown=true,saleKnown=true,cost=0,sale=0;
+ for(const r of rows){const v=by.get(r.vendor_id)||{cost:0,sale:0,costKnown:true,saleKnown:true};if(r.amount===null)v.costKnown=false;else v.cost+=r.amount;if(r.sale==null)v.saleKnown=false;else v.sale+=r.sale;by.set(r.vendor_id,v)}
+ const lines=[...by.entries()].map(([id,v])=>{if(!v.costKnown)costKnown=false;else cost+=v.cost;if(!v.saleKnown)saleKnown=false;else sale+=v.sale;return '• '+((names[id]?.[lang]||names[id]?.ru)||id)+': '+w.purchase+' '+(v.costKnown?m(v.cost):'?')+' · '+w.sellingSum+' '+(v.saleKnown?m(v.sale):'?')});
+ const delivery=order.delivery_fee||0,exact=rows.every(r=>r.exact);
+ return [w.byVendor,...lines,w.deliveryBuyer+': '+m(delivery)+' '+cur,costKnown&&saleKnown?w.marginLine+': '+(exact?'':'≈')+m(sale+delivery-cost)+' '+cur+' ('+w.marginHow.replace('{c}',m(cost)).replace('{s}',m(sale)).replace('{d}',m(delivery))+')':w.marginUnknown,w.courierNote].join('\n')}
 export async function costTotal(db,order,lang){const rows=await costRows(db,order,null);if(!rows.length||rows.some(r=>r.amount===null))return null;return W(lang).costTotal+': '+(rows.every(r=>r.exact)?'':'≈')+(rows.reduce((n,r)=>n+r.amount,0)/100).toFixed(2)+' '+(order.currency||'GEL')}

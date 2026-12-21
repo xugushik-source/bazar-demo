@@ -207,7 +207,7 @@ test('advance: draft stays out of staff feed until proof, check alone is not mon
    const {id,key,version,total}=x.body;
    const act=(action,version,data={})=>call('/api/manage/action',{id,version,command:crypto.randomUUID(),action,...data},{role:'owner'});
    const listed=async()=>JSON.stringify((await call('/api/manage/orders?city=akhalkalaki',undefined,{role:'owner'})).body).includes(id);
-   assert.equal(await listed(),false);
+   assert.equal(await listed(),true,'owner 21.12: the owner always sees a new order, even before the proof');
    assert.equal((await act('confirm',version)).body.error,'PREPAY_REQUIRED');
    assert.equal((await act('payment',version,{amount:total,reason:'test'})).status,403);
    assert.equal((await call(cardPath,{id,key})).body.remaining_minor,total);
