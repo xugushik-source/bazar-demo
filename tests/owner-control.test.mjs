@@ -244,6 +244,6 @@ test('owner 21.12: per supplier our purchase sum and our selling sum, the delive
  e.DB.exec(`UPDATE products SET cost=400 WHERE id='${pid('apple_loose')}'`);const o=await order(e);e.DB.exec(`UPDATE order_lines SET cost=400 WHERE product_id='${pid('apple_loose')}'`);
  e.DB.exec('UPDATE order_lines SET cost=400');const {vendorSummary}=await import('../src/owner-control.mjs');const row=await q(e.DB,'SELECT total,delivery_fee,items_total FROM orders WHERE id=?',o.id).first();
  const t=await vendorSummary(e.DB,{id:o.id,currency:'GEL',delivery_fee:row.delivery_fee,actuals:null,weighing:[]},'ru');
- assert.match(t,/По поставщикам/);assert.match(t,/закуп 4\.00/);assert.match(t,/продажа/);assert.match(t,/Доставка \(платит клиент\): /);assert.match(t,/Остаётся до оплаты курьеру/);assert.match(t,/Оплата курьеру в расчёт не входит/);
+ assert.match(t,/По поставщикам/);assert.match(t,/закуп 4\.00/);assert.match(t,/продажа/);assert.match(t,/Доставка [\d.]+ GEL — клиент платит, всё отдаём курьеру/);assert.match(t,/Чистыми остаётся/);
  const sales=[...t.matchAll(/продажа ([\d.]+)/g)].map(m=>Number(m[1])),costs=[...t.matchAll(/закуп ([\d.]+)/g)].map(m=>Number(m[1])),dlv=row.delivery_fee/100;
- assert.equal(sales.length,2);assert.ok(t.includes('≈'+(sales[0]+sales[1]+dlv-costs[0]-costs[1]).toFixed(2)))}finally{e.DB.close()}});
+ assert.equal(sales.length,2);assert.ok(dlv>0&&t.includes('≈'+(sales[0]+sales[1]-costs[0]-costs[1]).toFixed(2)),'delivery is a pass-through to the courier, not part of the net')}finally{e.DB.close()}});
