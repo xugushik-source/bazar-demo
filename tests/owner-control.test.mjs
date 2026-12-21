@@ -247,3 +247,11 @@ test('owner 21.12: per supplier our purchase sum and our selling sum, the delive
  assert.match(t,/По поставщикам/);assert.match(t,/закуп 4\.00/);assert.match(t,/продажа/);assert.match(t,/Доставка [\d.]+ GEL — клиент платит, всё отдаём курьеру/);assert.match(t,/Чистыми остаётся/);
  const sales=[...t.matchAll(/продажа ([\d.]+)/g)].map(m=>Number(m[1])),costs=[...t.matchAll(/закуп ([\d.]+)/g)].map(m=>Number(m[1])),dlv=row.delivery_fee/100;
  assert.equal(sales.length,2);assert.ok(dlv>0&&t.includes('≈'+(sales[0]+sales[1]-costs[0]-costs[1]).toFixed(2)),'delivery is a pass-through to the courier, not part of the net')}finally{e.DB.close()}});
+
+test('owner 21.12: the courier sees only the recipient (name, phone, address), never the buyer; the owner sees both',async()=>{const e=await env();try{
+ const o=await order(e),d=await member(e,'DRIVER');
+ const c=JSON.parse((await q(e.DB,'SELECT customer FROM orders WHERE id=?',o.id).first()).customer),payer=c.phone;
+ e.DB.exec(`UPDATE orders SET customer='${JSON.stringify({...c,recipient_name:'Тётя Ира',recipient_phone:'+995 599 111 222',surprise:true}).replace(/'/g,"''")}' WHERE id='${o.id}'`);
+ await act(e,o,'confirm');await act(e,o,'assign',{driver_id:d.id});
+ const v=await orderView(e.DB,o.id,d);assert.equal(v.customer.phone,'+995 599 111 222');assert.equal(v.customer.name,'Тётя Ира');assert.notEqual(v.customer.phone,payer);assert.equal(v.customer.surprise,true);
+ const ov=await orderView(e.DB,o.id,e.owner);assert.equal(ov.customer.phone,payer);assert.equal(ov.customer.recipient_phone,'+995 599 111 222')}finally{e.DB.close()}});
