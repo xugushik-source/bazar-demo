@@ -18,6 +18,6 @@ test('owner 14.11: the operator can come back to a placed phone order (recent li
 test('owner 21.12: surprise order keeps both numbers; a surprise without the recipient phone is rejected; the courier card carries the warning',async()=>{const {db,user}=await fixture();try{const b=await payload(db);
  await assert.rejects(createOrder(db,{...b,idem:crypto.randomUUID(),customer:{...b.customer,surprise:true}}),/RECIPIENT_REQUIRED/);
  await assert.rejects(createOrder(db,{...b,idem:crypto.randomUUID(),customer:{...b.customer,recipient_phone:'abc'}}),/INVALID_PHONE/);
- const o=await createOrder(db,{...b,idem:crypto.randomUUID(),customer:{...b.customer,surprise:true,recipient_phone:'+995 599 111 222'}});
- const c=JSON.parse((await db.prepare('SELECT customer FROM orders WHERE id=?').bind(o.id).first()).customer);assert.equal(c.surprise,true);assert.equal(c.recipient_phone,'+995 599 111 222');assert.ok(c.phone);
+ const o=await createOrder(db,{...b,idem:crypto.randomUUID(),customer:{...b.customer,surprise:true,recipient_name:'Тётя Ира',recipient_phone:'+995 599 111 222'}});
+ const c=JSON.parse((await db.prepare('SELECT customer FROM orders WHERE id=?').bind(o.id).first()).customer);assert.equal(c.surprise,true);assert.equal(c.recipient_phone,'+995 599 111 222');assert.equal(c.recipient_name,'Тётя Ира');assert.ok(c.phone);
  const {botWords}=await import('../src/bot-words.mjs');for(const l of ['ru','hy','ka'])assert.match(botWords[l].surpriseCourier,/\+?995|\d{3}/)}finally{db.close()}});
