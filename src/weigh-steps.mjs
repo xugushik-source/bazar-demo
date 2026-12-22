@@ -11,7 +11,7 @@ export function stepsFor(o,vendor){const out=[];for(const x of o.quotes||[]){if(
 async function save(db,from,l,o,version,state){await q(db,"INSERT INTO tg_dialogs(telegram_user,link_id,order_id,version,action,expires,state) VALUES(?,?,?,?,'weigh_step',?,?) ON CONFLICT(telegram_user) DO UPDATE SET link_id=excluded.link_id,order_id=excluded.order_id,version=excluded.version,action=excluded.action,expires=excluded.expires,state=excluded.state",String(from),l.id,o.id,version,Date.now()+3600000,JSON.stringify(state)).run()}
 function prompt(o,l,state){const w=W(l.lang),s=state.steps[state.answers.length],x=o.quotes.find(x=>x.line_id===s.line_id),want=x.mode==='WHOLE_BY_WEIGHT'?'≈'+kg(x.each_estimate_g,l.lang)+(s.c>1?' · '+w.wsPiece.replace('{k}',s.k).replace('{c}',s.c):''):kg(x.target_g,l.lang);
  return w.wsAsk.replace('{i}',state.answers.length+1).replace('{n}',state.steps.length).replace('{name}',nameOf(x,l.lang)).replace('{want}',want)}
-export async function startSteps(db,env,call,l,o,from,vendor=null){const steps=stepsFor(o,vendor||(l.kind==='SUPPLIER'?l.ref_id:null));if(!steps.length)fail('NOTHING_TO_WEIGH',409);const state={steps,answers:[]};
+export async function startSteps(db,env,call,l,o,from,vendor=null,re=false){const steps=stepsFor(o,vendor||(l.kind==='SUPPLIER'?l.ref_id:null));if(!steps.length)fail('NOTHING_TO_WEIGH',409);const state={steps,answers:[],...(re?{re:true}:{})};
  // owner 25.11: «приоритет остаётся у меня» — whoever presses «Указать вес» / «Перевзвесить» starts afresh; any half-finished weighing of this chat is dropped
  await q(db,"DELETE FROM tg_dialogs WHERE link_id=? AND action='weigh_step'",l.id).run();await save(db,from,l,o,o.version,state);
  await call(env,'sendMessage',{chat_id:l.chat_id,text:prompt(o,l,state),reply_markup:{force_reply:true,selective:true}});return {ok:true}}
@@ -24,7 +24,7 @@ async function stale(db,o,state){const row=await q(db,'SELECT status,weighing FR
  const vendors=[...new Set(lines.map(id=>o.quotes?.find(x=>x.line_id===id)?.vendor_id).filter(Boolean))];if(!vendors.length)return true;
  for(const v of vendors){const g=await q(db,'SELECT status FROM order_groups WHERE order_id=? AND vendor_id=?',o.id,v).first();if(g&&!['READY','MISSING'].includes(g.status))return false}return true}
 export async function stepAnswer(db,env,call,m,l,d,o){const w=W(l.lang),state=parse(d.state,{steps:[],answers:[]});
- if(await stale(db,o,state)){await q(db,"DELETE FROM tg_dialogs WHERE telegram_user=? AND action='weigh_step'",String(m.from.id)).run();return false}
+ if(!state.re&&await stale(db,o,state)){await q(db,"DELETE FROM tg_dialogs WHERE telegram_user=? AND action='weigh_step'",String(m.from.id)).run();return false}
  const g=grams(m.text);
  // a photo, a sticker or a remark that is not an answer to the weight question is left alone
  if(!g){if(!m.text||!m.reply_to_message?.from?.is_bot)return true;await call(env,'sendMessage',{chat_id:l.chat_id,text:w.wsBad,reply_markup:{force_reply:true,selective:true}});return true}

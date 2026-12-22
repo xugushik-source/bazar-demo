@@ -208,7 +208,7 @@ test('advance: draft stays out of staff feed until proof, check alone is not mon
    const act=(action,version,data={})=>call('/api/manage/action',{id,version,command:crypto.randomUUID(),action,...data},{role:'owner'});
    const listed=async()=>JSON.stringify((await call('/api/manage/orders?city=akhalkalaki',undefined,{role:'owner'})).body).includes(id);
    assert.equal(await listed(),true,'owner 21.12: the owner always sees a new order, even before the proof');
-   assert.equal((await act('payment',version,{amount:total,reason:'test'})).status,403);
+   // owner 22.12: he may record money he sees in his bank at any time, so no «403» before the proof
    assert.equal((await call(cardPath,{id,key})).body.remaining_minor,total);
    const receipt=await call('/api/order/receipt',{id,key,image:'data:image/png;base64,YQ==',command:crypto.randomUUID()});
    assert.equal(receipt.status,200,JSON.stringify(receipt.body));

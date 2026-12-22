@@ -206,6 +206,17 @@ export async function action(db,b,user){let cancelCode=null,insteadOf=null,order
   event(db,st,o.id,user.id,'OWNER_EDIT',{restored:revive,reason:b.reason||'',before:lines.map(l=>({product_id:l.product_id,selection:parse(l.quote).selection})),after:b.items});
   return saveCommand(db,st,ctx,user,{ok:true,id:o.id,version:o.version+1,total});
  }
+ // Owner 22.12: who receives, whether it is a surprise, and when to deliver — the owner settles these by phone.
+ if(b.action==='owner_recipient'||b.action==='owner_time'){
+  if(!owner)fail('FORBIDDEN',403);if(['COMPLETED','CANCELLED'].includes(o.status))fail('INVALID_TRANSITION',409);const fields={};
+  if(b.action==='owner_recipient'){const {recipient_name,recipient_phone,surprise,...c}=parse(o.customer),name=text(b.recipient_name||'',80),phone=text(b.recipient_phone||'',40);
+   if(phone&&!/^[+0-9 ()-]{5,40}$/.test(phone))fail('INVALID_PHONE');if(b.surprise===true&&(!phone||o.fulfillment!=='delivery'))fail('RECIPIENT_REQUIRED');
+   fields.customer=JSON.stringify({...c,...(name?{recipient_name:name}:{}),...(phone?{recipient_phone:phone}:{}),...(b.surprise===true?{surprise:true}:{})})}
+  else {const day=text(b.day,10,true),minute=integer(b.minute,0,1439);if(!/^\d{4}-\d{2}-\d{2}$/.test(day))fail('INVALID_SLOT');Object.assign(fields,{day,minute});
+   if(day!==o.day||minute!==o.minute)st.push(q(db,'INSERT INTO slots(city_id,day,minute) VALUES(?,?,?) ON CONFLICT DO NOTHING',o.city_id,day,minute),q(db,'UPDATE slots SET reserved=reserved+1 WHERE city_id=? AND day=? AND minute=?',o.city_id,day,minute),guard(db),q(db,'UPDATE slots SET reserved=reserved-1 WHERE city_id=? AND day=? AND minute=? AND reserved>0',o.city_id,o.day,o.minute))}
+  orderUpdate(db,st,o,fields);event(db,st,o.id,user.id,b.action.toUpperCase(),b.action==='owner_time'?{from:{day:o.day,minute:o.minute},day:fields.day,minute:fields.minute}:{surprise:b.surprise===true});
+  return saveCommand(db,st,ctx,user,{ok:true,id:o.id,version:o.version+1});
+ }
  if(!owner&&!o.confirmed&&firstPrepayDue(o)&&['assign','claim','confirm'].includes(b.action))fail('PREPAY_REQUIRED',409);
  if(['COMPLETED','CANCELLED'].includes(o.status)&&b.action!=='payment')fail('INVALID_TRANSITION',409);
  if(b.action==='assign'){// owner 10.11: the owner names the courier (or a new one) himself
@@ -229,7 +240,7 @@ export async function action(db,b,user){let cancelCode=null,insteadOf=null,order
  st.push(q(db,'UPDATE order_groups SET status=? WHERE order_id=? AND vendor_id=? AND status=?',next,o.id,b.vendor_id,g.status),guard(db));
  }
  else if(b.action==='weigh'||b.action==='weigh_ordered'){
- if(!o.confirmed||!['WEIGHING','ASSEMBLING'].includes(o.status))fail('INVALID_TRANSITION',409);
+ if(!o.confirmed||!(owner&&b.action==='weigh'?['WEIGHING','ASSEMBLING','CHECKING','CUSTOMER_REVIEW','READY']:['WEIGHING','ASSEMBLING']).includes(o.status))fail('INVALID_TRANSITION',409);
  let actuals=parse(o.weighing,[]),inputs=b.actuals;
  if(b.action==='weigh_ordered'){
   if(!own(user,b.vendor_id))fail('FORBIDDEN',403);
@@ -251,6 +262,7 @@ export async function action(db,b,user){let cancelCode=null,insteadOf=null,order
  if(!Array.isArray(inputs)||!inputs.length)fail('INVALID_TRANSITION',409);
  const seen=new Set();for(const a of inputs){if(seen.has(a.line_id))fail('DUPLICATE_LINE');seen.add(a.line_id);const row=lines.find(l=>l.line_id===a.line_id);if(!row||!collector&&!own(user,row.vendor_id))fail('FORBIDDEN',403);st.push(q(db,"UPDATE order_lines SET availability='FOUND' WHERE order_id=? AND line_id=?",o.id,row.line_id));const l=parse(row.quote),record={line_id:l.line_id,product_id:l.product_id,variant_id:l.variant_id};if(a.product_id&&a.product_id!==l.product_id)fail('USE_REPLACEMENT');if(l.mode==='WHOLE_BY_WEIGHT'){if(!Array.isArray(a.each_net_g)||a.each_net_g.length!==l.count)fail('INVALID_INPUT');record.each_net_g=a.each_net_g.map(g=>integer(g,1))}else if(weighted(l.mode)){record.net_g=integer(a.net_g,1);if(l.mode==='PREWEIGHED')record.count=1;}else {record.count=integer(a.count,1,orderedGroup?Math.max(100,l.count):100);if(l.mode==='FIXED_PACK'&&a.each_net_g!==undefined){if(!Array.isArray(a.each_net_g)||a.each_net_g.length!==l.count)fail('INVALID_INPUT');record.each_net_g=a.each_net_g.map(g=>integer(g));}if(l.mode==='FIXED_PACK'&&a.net_g!==undefined)record.net_g=integer(a.net_g);}if(!owner&&l.product.exact_order_weight===true&&weighted(l.mode)&&assess(l,record).decision!=='WITHIN_PREAGREED_RANGE')fail('AGREE_WEIGHT_CHANGE',409);actuals=actuals.filter(x=>x.line_id!==a.line_id).concat(record);}
  closeWeighing(db,st,o,lines,actuals,fields);
+ if(o.status==='READY'&&fields.status==='ASSEMBLING')fields.status='READY';
  if(orderedGroup&&fields.status!=='AWAITING_APPROVAL'){
   // Same readiness gate as the ordinary «Готово»: the final order
   // can advance only after all suppliers have reported ready.
@@ -289,7 +301,7 @@ export async function action(db,b,user){let cancelCode=null,insteadOf=null,order
  if(!(owner||controller))fail('FORBIDDEN',403);if(o.status!=='CUSTOMER_REVIEW')fail('INVALID_TRANSITION',409);text(b.reason,300,true);Object.assign(fields,{status:'READY',customer_confirmed_at:now()});
  }
  else if(b.action==='payment'){
- const advance=firstPrepayDue(o)&&await hasPrepayReceipt(db,o.id); if(!owner||!o.actuals&&!advance||['AWAITING_APPROVAL','CANCELLED'].includes(o.status))fail('FORBIDDEN',403);const amount=integer(b.amount,1,o.total-o.paid),reason=text(b.reason,300,true);fields.paid=o.paid+amount;fields.payment=fields.paid===o.total&&(!advance||!hasWeightedQuote(o))?'PAID':'PARTIAL';st.push(q(db,'INSERT INTO payments(id,order_id,at,actor,amount,currency,command,reason) VALUES(?,?,?,?,?,?,?,?)',uuid(),o.id,now(),user.id,amount,o.currency,ctx.command,reason));
+ const advance=firstPrepayDue(o)&&await hasPrepayReceipt(db,o.id); if(!owner||['AWAITING_APPROVAL','CANCELLED'].includes(o.status))fail('FORBIDDEN',403);const amount=integer(b.amount,1,o.total-o.paid),reason=text(b.reason,300,true);fields.paid=o.paid+amount;fields.payment=fields.paid===o.total&&(o.actuals||!hasWeightedQuote(o))?'PAID':'PARTIAL';st.push(q(db,'INSERT INTO payments(id,order_id,at,actor,amount,currency,command,reason) VALUES(?,?,?,?,?,?,?,?)',uuid(),o.id,now(),user.id,amount,o.currency,ctx.command,reason));
  }
  else if(b.action==='cancel'){
  // Owner 04.11: a buyer may call and cancel even after the courier took the order — the owner can cancel until it is completed.
