@@ -545,3 +545,21 @@ test('ordered-weight button does not overwrite a manually entered draft and exac
  assert.deepEqual(JSON.parse(d.state).answers,[1050]);assert.ok(f.sent.some(m=>m.method==='answerCallbackQuery'&&/уже ввели вес/.test(m.text)));
  assert.equal((await q(f.DB,'SELECT weighing FROM orders WHERE id=?',o.id).first()).weighing,null);
  }finally{f.DB.close()}});
+
+test('owner 22.12: the Telegram card lets the owner name the recipient, mark a surprise, move the time, reweigh a ready order, record money and bring back a cancelled one',async()=>{const f=await fixture();try{
+ const ol=await bind(f,f.owner,1,'OWNER');const o=await order(f);f.DB.exec('UPDATE cities SET simple_flow=1');f.DB.exec("INSERT INTO app_config(key,value) VALUES('staff-changes-final','1') ON CONFLICT(key) DO UPDATE SET value='1'");
+ const row=()=>q(f.DB,'SELECT * FROM orders WHERE id=?',o.id).first(),say=async text=>assert.equal((await webhook(f,{update_id:++f.update,message:{message_id:f.update,text,chat:{id:Number(ol.chat_id),type:'private'},from:{id:1}}})).status,200);
+ const press=async a=>{await drain(f);await click(f,ol,o,a,1)};
+ await press('own_recipient');await say('Ани +995599123456');assert.equal(JSON.parse((await row()).customer).recipient_phone,'+995599123456');assert.equal(JSON.parse((await row()).customer).recipient_name,'Ани');
+ await press('own_surprise');assert.equal(JSON.parse((await row()).customer).surprise,true);
+ const d=(await row()).day;await press('own_time');await say(d.slice(8)+'.'+d.slice(5,7)+' 16:30');assert.equal((await row()).minute,990);
+ assert.equal((await q(f.DB,'SELECT reserved FROM slots WHERE city_id=? AND day=? AND minute=990','akhalkalaki',d).first()).reserved,1);assert.equal((await q(f.DB,'SELECT reserved FROM slots WHERE city_id=? AND day=? AND minute=600','akhalkalaki',d).first()).reserved,0);
+ await act(f,o,'confirm');
+ for(const vendor_id of ['akhalkalaki-garden','akhalkalaki-farm'])await act(f,o,'force_ready',f.owner,{vendor_id});
+ assert.equal((await row()).status,'READY');
+ const vendor=(await q(f.DB,'SELECT vendor_id FROM order_lines WHERE order_id=? ORDER BY vendor_id LIMIT 1',o.id).first()).vendor_id;
+ await press('own_reweigh');await say('2');await drain(f);await click(f,ol,o,'weigh_ok',1);
+ assert.equal((await row()).status,'READY','a reweighed ready order stays ready');assert.ok(JSON.parse((await row()).actuals).some(a=>a.net_g===2000),vendor+' '+(await row()).status);
+ await press('own_money');assert.equal((await row()).paid,0,'money needs a second tap');await click(f,ol,o,'own_money_yes',1);assert.equal((await row()).paid,(await row()).total);
+ await act(f,o,'cancel',f.owner,{reason:'test'});await press('own_revive');assert.equal((await row()).status,'NEW');assert.equal((await row()).id,o.id);
+}finally{f.DB.close()}});
