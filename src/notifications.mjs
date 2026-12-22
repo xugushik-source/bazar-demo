@@ -17,6 +17,7 @@ import {q,clock,parse} from './commerce.mjs';
 import {uuid,now} from './security.mjs';
 import {addDays} from './subscriptions.mjs';
 import {configured,telegramCall} from './telegram.mjs';
+import {lineCost} from './vendor-ledger.mjs';
 
 export const TZ='Asia/Tbilisi';
 export const MORNING_MINUTE=540;   // 09:00
@@ -61,11 +62,13 @@ const areaOf=address=>{const a=String(address||'');const i=a.indexOf(':');return
 const streetOf=address=>String(address||'').replace(/^[^:]*:\s*/,'');
 
 // Количество строки заказа: весовой товар — граммы, штучный — штуки.
-function quantityOf(quote){
-  const qt=parse(quote,{});
-  if(Number.isInteger(qt.target_g))return {g:qt.target_g,pc:0};
-  if(Number.isInteger(qt.count))return {g:0,pc:qt.count};
-  return {g:0,pc:1};
+function quantityOf(qt,actual,reserved){
+  const weighted=['WEIGHED','WHOLE_BY_WEIGHT','PREWEIGHED'].includes(qt.mode);
+  if(weighted){
+    const ordered=qt.target_g??(qt.each_estimate_g!=null?qt.each_estimate_g*qt.count:reserved);
+    return {g:actual?.each_net_g?.reduce((sum,g)=>sum+g,0)??actual?.net_g??ordered,pc:0};
+  }
+  return {g:0,pc:actual?.count??qt.count??reserved??1};
 }
 function fmtQty(g,pc,L){
   const u=UNIT[L];
@@ -128,16 +131,18 @@ export async function buildNotifications(db,at=new Date(),{telegramOn=false}={})
 
 // Что поставщику подготовить на день: товары его ассортимента, суммированные по всем заказам дня.
 async function supplierDigest(db,s,day,slot,L,telegramOn,add){
-  const rows=(await db.prepare(`SELECT l.quote,l.cost,p.names,o.id AS order_id FROM order_lines l
+  const rows=(await db.prepare(`SELECT l.line_id,l.quote,l.cost,l.reserved,p.names,o.id AS order_id,o.actuals,o.weighing FROM order_lines l
     JOIN orders o ON o.id=l.order_id JOIN products p ON p.id=l.product_id
-    WHERE l.vendor_id=? AND o.day=? AND o.status<>'CANCELLED' AND o.confirmed=1`).bind(s.ref_id,day).all()).results;
+    WHERE l.vendor_id=? AND o.day=? AND o.status<>'CANCELLED' AND o.confirmed=1 AND l.availability<>'MISSING'`).bind(s.ref_id,day).all()).results;
   if(!rows.length)return;
   const byProduct=new Map(),orders=new Set();
   for(const r of rows){
     const name=parse(r.names,{})[L]||parse(r.names,{}).ru||'';
-    const qty=quantityOf(r.quote);
+    const qt=parse(r.quote,{}),actual=[...parse(r.actuals,[])||[],...parse(r.weighing,[])||[]].find(a=>a.line_id===r.line_id);
+    const qty=quantityOf(qt,actual,r.reserved);
+    const amount=lineCost(qt.mode,r.cost,qty.g||qty.pc);
     const cur=byProduct.get(name)||{g:0,pc:0,cost:0,unknown:false};
-    cur.g+=qty.g;cur.pc+=qty.pc;if(r.cost==null)cur.unknown=true;else cur.cost+=r.cost;
+    cur.g+=qty.g;cur.pc+=qty.pc;if(amount==null)cur.unknown=true;else cur.cost+=amount;
     byProduct.set(name,cur);
     orders.add(r.order_id);
   }

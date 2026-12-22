@@ -176,3 +176,23 @@ test('owner 21.12: an order the owner has not confirmed is in no digest; confirm
     assert.ok(t);assert.match(t.text,/18\.00 GEL/);assert.match(t.text,/Сумма закупа БАЗАРА: 18\.00 GEL/);
   }finally{e.DB.close()}
 });
+
+test('supplier digest computes purchase total from actual weight or ordered quantity, not raw per-unit rate',async()=>{
+  const e=await env();
+  try{
+    const sid=link(e.DB,'SUPPLIER',e.vendor,'888');
+    const line=e.DB.sqlite.prepare('SELECT line_id,order_id FROM order_lines LIMIT 1').get();
+    e.DB.exec("UPDATE order_lines SET cost=3500,quote=json_set(quote,'$.target_g',500,'$.selection.grams',500)");
+    await buildNotifications(e.DB,at(day(1),9),{telegramOn:false});
+    let t=(await tasks(e.DB)).find(x=>x.dedup_key.startsWith(`SUPPLIER:AM:${day(1)}:${sid}`));
+    assert.match(t.text,/500 г · 17\.50 GEL/);
+    assert.match(t.text,/Сумма закупа БАЗАРА: 17\.50 GEL/);
+    e.DB.sqlite.prepare('UPDATE orders SET actuals=? WHERE id=?').run(JSON.stringify([{line_id:line.line_id,net_g:600}]),line.order_id);
+    await buildNotifications(e.DB,at(day(1),9),{telegramOn:false});
+    assert.ok((await tasks(e.DB)).some(x=>/600 г · 21\.00 GEL/.test(x.text)));
+    e.DB.exec("UPDATE orders SET actuals=NULL,weighing=NULL");
+    e.DB.exec("UPDATE order_lines SET cost=2500,quote=json_set(quote,'$.mode','EACH','$.count',3)");
+    await buildNotifications(e.DB,at(day(1),9),{telegramOn:false});
+    assert.ok((await tasks(e.DB)).some(x=>/3 шт · 75\.00 GEL/.test(x.text)));
+  }finally{e.DB.close()}
+});
