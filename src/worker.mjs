@@ -5,6 +5,7 @@ import {receivingCardCities,receivingCardsConfigured,manageReceivingCards,cardsF
 import {newDollRequest,dollRequests,dollPhoto,dollStatus,notifyDollRequest} from './doll-requests.mjs';
 import {salesReport}from './sales-report.mjs';
 import {phoneAPI} from './phone-operator.mjs';
+import {createOrderShare,redeemOrderShare,selectSharedPayment} from './order-share.mjs';
 import {advertising,saveAdvertising}from './advertising.mjs';import {sourceReport}from './sources.mjs';import {recordHit}from './traffic.mjs';import {customerBase,marketingOptOut,customersCsv}from './customers.mjs';import {priceSheet,sheetKey}from './price-sheet.mjs';import {setFirstOrderFree}from './first-order.mjs';
 import {listPromotions,savePromotion,referralInfo,referralManage}from './promotions.mjs';
 import {configured,telegramWebhook,telegramManage,botInvite,drainTelegram,notifyStatement,notifyPayment,careNow}from './telegram.mjs';import {botDomain}from './supplier-bot.mjs';import {savePhoto,listPhotos,photoFile}from './order-photos.mjs';
@@ -50,6 +51,9 @@ export async function handle(req,env,ctx){try{
  if(p==='/api/catalog'&&req.method==='GET')return reply(await cachedCatalog(db,'c:opt-tenths:'+url.searchParams.get('city')+':'+clock('Asia/Tbilisi').day,()=>catalog(db,url.searchParams.get('city'))));
  if(p==='/api/slots'&&req.method==='GET')return reply(await slots(db,url.searchParams.get('city'),url.searchParams.get('day'),url.searchParams.get('products')||'',url.searchParams.get('lead')||0));
  if(p==='/api/promotions'&&req.method==='GET')return reply(await listPromotions(db,url.searchParams.get('city')));
+ if(p==='/api/manage/order/share'&&b)return reply(await createOrderShare(db,user,b));
+ if(p==='/api/order/share'&&b)return reply(await redeemOrderShare(db,b));
+ if(p==='/api/order/shared-payment'&&b)return reply(await selectSharedPayment(db,b,city=>receivingCardsConfigured(db,env,city)));
  if(p==='/api/order/referral'&&b)return reply(await referralInfo(db,b));
  if(p==='/api/sheet/history.tsv'&&req.method==='GET')return new Response(await (await import('./price-journal.mjs')).historySheet(db,url.searchParams.get('key'),url.searchParams.get('days')),{headers:{'Content-Type':'text/tab-separated-values; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'}});if(p==='/api/sheet/prices.tsv'&&req.method==='GET')return new Response(await priceSheet(db,url.searchParams.get('key')),{headers:{'Content-Type':'text/tab-separated-values; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
  if(p==='/api/quote'&&b){const quote=await priceBasket(db,b),fee=deliveryFee(quote.city,b.fulfillment,quote.estimate_minor,b.zone,hasWholesale(quote.lines));if(!['pickup','delivery'].includes(b.fulfillment))fail('INVALID_INPUT');return reply({quotes:customerQuotes(quote.lines),items_total:quote.estimate_minor,total:quote.estimate_minor+fee,maximum_total:quote.maximum_minor+fee,delivery_fee:fee,currency:quote.city.currency});}
