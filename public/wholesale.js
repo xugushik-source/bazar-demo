@@ -42,7 +42,7 @@ const manOf=p=>{const b=brandOf(p),id=p.profile.ws.manufacturer_id||b?.manufactu
 const inCart=p=>ctx.basket().find(b=>b.product_id===p.id);
 const qtyOf=p=>clamp(p,state.qty[p.id]??selected(p,inCart(p)?.selection)??p.profile.ws.min);
 const hay=p=>{const b=brandOf(p),m=manOf(p);return lc([...Object.values(p.names||{}),...Object.values(b?.names||{}),...Object.values(m?.names||{}),p.profile.ws.volume].join(' '))};
-const wsAdultCategories=['cognac','vodka'];// 18+ (owner 06.12)
+const wsAdultCategories=['cognac','vodka','sparkling'];// 18+ (owner 06.12)
 const cats=()=>wsData().categories,kids=id=>cats().filter(c=>c.parent_id===id),inTree=(p,id)=>p.profile.ws.category_id===id||cats().find(c=>c.id===p.profile.ws.category_id)?.parent_id===id;
 const matches=p=>{const w=p.profile.ws,q=lc(ctx.search()).trim();
  if(state.cat&&!inTree(p,state.cat))return false;
