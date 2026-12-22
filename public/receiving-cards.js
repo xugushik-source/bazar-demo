@@ -19,7 +19,7 @@ const advanceWords={
  ka:{amount:'წინასწარი გადახდის თანხა',advanceHint:'ახლა გადარიცხეთ ეს თანხა. აწონვის შემდეგ გამოჩნდება სხვაობა, თუ თანხა შეიცვლება.',begin:'გააფორმეთ შეკვეთა და გადაიხადეთ წინასწარი თანხა. დააჭირეთ „გადავიხადე“ და დაურთეთ ქვითარი. შეკვეთას გადარიცხვის შემოწმების შემდეგ მოვამზადებთ. ქვითრის გასაგზავნად გაქვთ ერთი საათი.',paid:'გადავიხადე — ქვითრის დართვა',waiting:'წინასწარი თანხა მიღებულია. აწონვის შემდეგ გამოჩნდება დასამატებელი ან დასაბრუნებელი თანხა.',review:'ქვითარი მიღებულია. ბაზარი ამოწმებს ჩარიცხვას.',refund:'დასაბრუნებელი თანხა',required:'ჯერ დაადასტურეთ წინასწარი თანხის ჩარიცხვა.'},
 };
 export const advanceWord=(lang,key)=>(advanceWords[lang]||advanceWords.ru)[key];
-export const firstAdvance=o=>o?.customer?.prepay_first===true&&o.status==='NEW'&&!o.confirmed&&!o.actuals&&o.paid<o.total;
+export const firstAdvance=o=>o?.customer?.prepay_first===true&&['NEW','CLAIMED','WEIGHING','ASSEMBLING'].includes(o.status)&&!o.actuals&&o.paid<o.total;
 export const paymentRouteWord=(lang,key)=>(routeWords[lang]||routeWords.ru)[key];
 export const cardCheckoutPayment=selection=>selection==='card_transfer'?{method:'transfer',channel:'card'}:selection==='russia_transfer'?{method:'transfer',channel:'russia'}:{method:selection,channel:null};
 export const usesRussiaTransfer=o=>o?.customer?.method==='transfer'&&o.customer.payment_channel==='russia';

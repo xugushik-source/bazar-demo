@@ -190,7 +190,23 @@ export async function action(db,b,user){let cancelCode=null,insteadOf=null,order
   st.push(q(db,'DELETE FROM tg_jobs WHERE order_id=?',o.id));
   return saveCommand(db,st,ctx,user,{ok:true,id:o.id,version:o.version+1,total:h.total});
  }
- if(firstPrepayDue(o)&&['assign','claim','confirm'].includes(b.action))fail('PREPAY_REQUIRED',409);
+ // Owner 22.12: the owner changes any order that has not left with the courier, with no buyer approval step
+ // (agreed by phone), and brings back a cancelled one under the same number, so the buyer still sees it and can pay.
+ if(b.action==='owner_edit'){
+  if(!owner)fail('FORBIDDEN',403);const revive=o.status==='CANCELLED';
+  if(!['NEW','CLAIMED','WEIGHING','ASSEMBLING','AWAITING_APPROVAL','CHECKING','CUSTOMER_REVIEW','READY','CANCELLED'].includes(o.status))fail('INVALID_TRANSITION',409);
+  const credits=new Map(revive?[]:lines.map(l=>[l.product_id,l.reserved])),basket=await priceBasket(db,{city_id:o.city_id,items:b.items,exact_order_weight:true},credits),total=basket.estimate_minor+o.delivery_fee,weighs=basket.lines.some(l=>weighted(l.mode)),status=revive||!o.confirmed?'NEW':'WEIGHING';
+  if(!revive)for(const l of lines)st.push(q(db,'UPDATE products SET reserved=MAX(0,reserved-?) WHERE id=?',l.reserved,l.product_id));
+  else st.push(q(db,'UPDATE slots SET reserved=reserved+1 WHERE city_id=? AND day=? AND minute=?',o.city_id,o.day,o.minute),guard(db));
+  st.push(q(db,'DELETE FROM order_lines WHERE order_id=?',o.id),q(db,'DELETE FROM order_groups WHERE order_id=?',o.id));
+  for(const l of basket.lines)st.push(q(db,'UPDATE products SET reserved=reserved+? WHERE id=? AND active=1',l.reserve,l.product_id),guard(db),q(db,'INSERT INTO order_lines(order_id,line_id,product_id,vendor_id,quote,cost,reserved) VALUES(?,?,?,?,?,?,?)',o.id,l.line_id,l.product_id,l.vendor_id,JSON.stringify(l),l.cost,l.reserve));
+  for(const vendor of new Set(basket.lines.map(l=>l.vendor_id)))st.push(q(db,'INSERT INTO order_groups(order_id,vendor_id) VALUES(?,?)',o.id,vendor));
+  const payment=o.paid>total?'REFUND_REVIEW':!o.paid?'UNPAID':o.paid===total&&!weighs?'PAID':'PARTIAL';
+  orderUpdate(db,st,o,{status,quotes:JSON.stringify(customerQuotes(basket.lines)),items_total:basket.estimate_minor,total,maximum_total:basket.maximum_minor+o.delivery_fee,actuals:null,weighing:null,proposal:null,payment,checked_by:null,checked_at:null,collected_by:null,collected_at:null,customer_confirmed_at:null,...(revive?{confirmed:0,driver_id:null,courier_name:null,courier_car:null}:{})});
+  event(db,st,o.id,user.id,'OWNER_EDIT',{restored:revive,reason:b.reason||'',before:lines.map(l=>({product_id:l.product_id,selection:parse(l.quote).selection})),after:b.items});
+  return saveCommand(db,st,ctx,user,{ok:true,id:o.id,version:o.version+1,total});
+ }
+ if(!owner&&!o.confirmed&&firstPrepayDue(o)&&['assign','claim','confirm'].includes(b.action))fail('PREPAY_REQUIRED',409);
  if(['COMPLETED','CANCELLED'].includes(o.status)&&b.action!=='payment')fail('INVALID_TRANSITION',409);
  if(b.action==='assign'){// owner 10.11: the owner names the courier (or a new one) himself
   if(!owner||o.fulfillment!=='delivery')fail('FORBIDDEN',403);const d=await q(db,"SELECT DISTINCT u.id,u.name,u.car,u.dispatcher FROM users u JOIN memberships m ON m.user_id=u.id AND m.role='DRIVER' JOIN vendors v ON v.id=m.vendor_id WHERE u.id=? AND u.active=1 AND v.city_id=?",text(b.driver_id,80,true),o.city_id).first();if(!d)fail('NOT_FOUND',404);
