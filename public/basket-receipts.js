@@ -7,7 +7,7 @@ export function canAttachBasketReceipt(order,saved){
   if(['CANCELLED','AWAITING_APPROVAL'].includes(order.status)||order.proposal||
       ['PAID','REFUND_REVIEW'].includes(order.payment))return false;
   if(!Number.isSafeInteger(order.total)||!Number.isSafeInteger(order.paid)||order.total<=order.paid)return false;
-  if(order.customer.prepay_first&&order.status==='NEW'&&!order.confirmed&&!order.actuals&&order.total>order.paid)return true;
+  if(order.customer.prepay_first&&['NEW','CLAIMED','WEIGHING','ASSEMBLING'].includes(order.status)&&!order.actuals&&order.total>order.paid)return true;
   const quotes=order.quotes;
   if(!Array.isArray(quotes)||!quotes.length)return false;
   return !quotes.some(q=>weightModes.has(q.mode))||

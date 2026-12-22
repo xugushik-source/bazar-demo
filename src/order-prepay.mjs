@@ -3,7 +3,7 @@ export const isPrepayOrder = o => {
   if(typeof c==='string')try{c=JSON.parse(c);}catch{return false;}
   return c?.method==='transfer'&&c.prepay_first===true;
 };
-export const firstPrepayDue=o=>isPrepayOrder(o)&&o.status==='NEW'&&!o.confirmed&&!o.actuals&&o.paid<o.total;
+export const firstPrepayDue=o=>isPrepayOrder(o)&&['NEW','CLAIMED','WEIGHING','ASSEMBLING'].includes(o.status)&&!o.actuals&&o.paid<o.total;
 // Awaiting bank verification: photo must belong to the same order, not merely a click.
 export const hasPrepayReceipt=async(db,id)=>!!await db.prepare("SELECT 1 FROM order_photos WHERE order_id=? AND kind='RECEIPT' LIMIT 1").bind(id).first();
 export const hasWeightedQuote=o=>{
@@ -11,7 +11,7 @@ export const hasWeightedQuote=o=>{
   return Array.isArray(q)&&q.some(l=>['WEIGHED','WHOLE_BY_WEIGHT','PREWEIGHED'].includes(l.mode));
 };
 // First staff-visible signal: buyer supplied proof. 'orders' must be aliased as o.
-export const prepayVisibleSql="(COALESCE(json_extract(o.customer,'$.prepay_first'),0)<>1 OR o.paid>0 OR EXISTS(SELECT 1 FROM order_photos r WHERE r.order_id=o.id AND r.kind='RECEIPT'))";
+export const prepayVisibleSql="(COALESCE(json_extract(o.customer,'$.prepay_first'),0)<>1 OR o.confirmed=1 OR o.paid>0 OR EXISTS(SELECT 1 FROM order_photos r WHERE r.order_id=o.id AND r.kind='RECEIPT'))";
 // Owner 22.12: an unpaid order is never cancelled by itself (money may be sent without the receipt photo).
 // After an hour the owner gets one reminder and decides; goods and the slot stay reserved until then.
 export async function remindPrepayHolds(db, send, at=new Date()) {

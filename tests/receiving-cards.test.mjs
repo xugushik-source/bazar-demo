@@ -208,7 +208,6 @@ test('advance: draft stays out of staff feed until proof, check alone is not mon
    const act=(action,version,data={})=>call('/api/manage/action',{id,version,command:crypto.randomUUID(),action,...data},{role:'owner'});
    const listed=async()=>JSON.stringify((await call('/api/manage/orders?city=akhalkalaki',undefined,{role:'owner'})).body).includes(id);
    assert.equal(await listed(),true,'owner 21.12: the owner always sees a new order, even before the proof');
-   assert.equal((await act('confirm',version)).body.error,'PREPAY_REQUIRED');
    assert.equal((await act('payment',version,{amount:total,reason:'test'})).status,403);
    assert.equal((await call(cardPath,{id,key})).body.remaining_minor,total);
    const receipt=await call('/api/order/receipt',{id,key,image:'data:image/png;base64,YQ==',command:crypto.randomUUID()});
@@ -250,5 +249,38 @@ test('advance: an unpaid order is never auto-cancelled; the owner is reminded on
   assert.equal(DB.sqlite.prepare('SELECT status FROM orders WHERE id=?').get(a.body.id).status,'NEW');
   const late=await call('/api/order/receipt',{id:a.body.id,key:a.body.key,image:'data:image/png;base64,YQ==',command:crypto.randomUUID()});
   assert.equal(late.status,200,'a late receipt is accepted');
+ }finally{e.DB.close();}
+});
+
+test('owner 22.12: the owner changes a new order, revives a cancelled one under the same number, confirms it unpaid; the buyer still pays in advance',async()=>{
+ const e=await fixture();
+ try{
+  const {DB,call,checkout,fixed}=e;
+  await call(ownerPath,add(),{role:'owner'});
+  const x=await call('/api/orders',{...await checkout(fixed),prepay_first:true});
+  assert.equal(x.status,201,JSON.stringify(x.body));
+  const {id,key}=x.body,product_id=x.body.quotes[0].product_id;
+  const view=async()=>(await call('/api/order/view',{id,key})).body;
+  const act=async(action,data={})=>call('/api/manage/action',{id,version:(await view()).version,command:crypto.randomUUID(),action,...data},{role:'owner'});
+  const reserved=()=>DB.sqlite.prepare('SELECT reserved FROM products WHERE id=?').get(product_id).reserved;
+  const one=reserved(),price=x.body.quotes[0].estimate_minor;
+  assert.equal((await act('cancel',{reason:'test'})).status,200);
+  assert.equal(reserved(),one-1);
+  const back=await act('owner_edit',{items:[{product_id,selection:{count:2}}]});
+  assert.equal(back.status,200,JSON.stringify(back.body));
+  let o=await view();
+  assert.equal(o.id,id);assert.equal(o.status,'NEW');assert.equal(o.quotes[0].estimate_minor,price*2);assert.equal(reserved(),one+1);
+  const confirmed=await act('confirm');
+  assert.equal(confirmed.status,200,JSON.stringify(confirmed.body));
+  o=await view();assert.equal(o.status,'WEIGHING');
+  const card=await call(cardPath,{id,key});
+  assert.equal(card.body.remaining_minor,o.total,JSON.stringify(card.body));
+  const receipt=await call('/api/order/receipt',{id,key,image:'data:image/png;base64,YQ==',command:crypto.randomUUID()});
+  assert.equal(receipt.status,200,JSON.stringify(receipt.body));
+  const paid=await act('payment',{amount:o.total,reason:'received'});
+  assert.equal(paid.status,200,JSON.stringify(paid.body));
+  const less=await act('owner_edit',{items:[{product_id,selection:{count:1}}]});
+  assert.equal(less.status,200,JSON.stringify(less.body));
+  assert.equal((await view()).payment,'REFUND_REVIEW');assert.equal(reserved(),one);
  }finally{e.DB.close();}
 });

@@ -34,7 +34,7 @@ async function apply(db,env,call,l,orderId,user,e,productId,command,expectedVers
  else {const p=await q(db,'SELECT id,names,profile FROM products WHERE id=? AND active=1',productId).first();if(!p)fail('NOT_FOUND',404);const profile=parse(p.profile,{}),nm=parse(p.names,{}),item={product_id:p.id,selection:selectionFor(profile,e.amount,e.op==='replace'?old:null)},label=(nm[l.lang]||nm.ru)+' · '+amountText(item,w);
   if(e.op==='replace'){items[e.n-1]=item;what=nameOf(old,l.lang)+' → '+label}else{const at=items.findIndex(x=>x.product_id===p.id);if(at>=0)items[at]=item;else items.push(item);what='+ '+label}}
  if(!items.length)fail('INVALID_INPUT');
- try{await action(db,{id:o.id,version:o.version,command,action:'replace',items},user)}catch(err){await call(env,'sendMessage',{chat_id:l.chat_id,text:err.code==='STALE_VERSION'?stale(l.lang):w.editFail.replace('{code}',err.code||'ERROR')});return {ok:false}}
+ try{await action(db,{id:o.id,version:o.version,command,action:user.owner&&!['WEIGHING','ASSEMBLING','AWAITING_APPROVAL'].includes(o.status)?'owner_edit':'replace',items},user)}catch(err){await call(env,'sendMessage',{chat_id:l.chat_id,text:err.code==='STALE_VERSION'?stale(l.lang):w.editFail.replace('{code}',err.code||'ERROR')});return {ok:false}}
  await call(env,'sendMessage',{chat_id:l.chat_id,text:w.editDone.replace('{what}',what)});return {ok:true}}
 export async function editAnswer(db,env,call,m,l,d,user){const w=W(l.lang),e=parseEdit(m.text),done=()=>q(db,'DELETE FROM tg_dialogs WHERE telegram_user=?',String(m.from.id)).run();
  if(!e){await call(env,'sendMessage',{chat_id:l.chat_id,text:w.editBad,reply_markup:{force_reply:true,selective:true}});return true}
