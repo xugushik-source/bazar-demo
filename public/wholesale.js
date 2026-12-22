@@ -72,7 +72,7 @@ function crumbs(){const t=ctx.t,w=wsData(),parts=[`<button type="button" data-ws
  return `<nav class="ws-crumbs" aria-label="${ctx.esc(t('group_wholesale'))}">${parts.join('<i aria-hidden="true">›</i>')}</nav>`}
 
 // Category tiles show photos of the goods, never a section placeholder or an unrelated brand image.
-const coverArt={sausage:'mado-leninakan-380',frankfurters:'mado-sausages-milk-500',energy:'mado-adrenaline-025',canned:'mado-vana-khash',cheese:'cheese/chechil',chem:'ws/domex_blue',cognac:'ws/cog_akhtamar',vodka:'mado-druzhba-050',snacks:'mado-jerky-pork-030',sliced:'mado-basturma-slice-060'};
+const coverArt={basturma:'anto-basturma',sausage:'mado-leninakan-380',frankfurters:'mado-sausages-milk-500',energy:'mado-adrenaline-025',canned:'mado-vana-khash',cheese:'cheese/chechil',chem:'ws/domex_blue',cognac:'ws/cog_akhtamar',vodka:'mado-druzhba-050',snacks:'mado-jerky-pork-030',sliced:'mado-basturma-slice-060'};
 // Exact existing product assets whose catalogue art key differs from the asset filename.
 const exactArtBySku={
  'akhalkalaki--ws_artur_borjomi_05':'artur-borjomi-05',
@@ -131,7 +131,7 @@ function syncUrl(){try{history.replaceState(null,'',location.pathname+wsLink())}
 function sane(){const w=wsData();if(state.cat&&!w.categories.some(c=>c.id===state.cat))state.cat='';if(state.brand&&!w.brands.some(b=>b.id===state.brand))state.brand='';if(state.man&&!w.manufacturers.some(m=>m.id===state.man))state.man=''}
 export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.search()).trim(),goods=all.filter(matches),
  top=!state.cat&&!state.brand&&!state.man&&!q;
- let out=`<section class="ws-section"><div class="ws-head"><h2>${ctx.esc(t('group_wholesale'))}</h2><p class="ws-lead">${ctx.esc(t('wsLead'))}</p><input type="search" class="ws-search" data-ws-search placeholder="${ctx.esc(t('search'))}" value="${ctx.esc(ctx.search())}" aria-label="${ctx.esc(t('search'))}"></div>${scopeBar()}`;
+ let out=`<section class="ws-section"><div class="ws-head"><h2>${ctx.esc(t('group_wholesale'))}</h2><p class="ws-lead">${ctx.esc(t('wsLead'))}</p><input type="search" class="ws-search" data-ws-search placeholder="${ctx.esc(t('search'))}" value="${ctx.esc(ctx.search())}" aria-label="${ctx.esc(t('search'))}"></div>${state.cat==='basturma'?`<div class="ws-scope"><div class="ws-chips"><a class="ws-chip" href="?cat=basturma">${ctx.esc(t('basturmaRetail'))}</a><span class="ws-chip active" aria-current="page">${ctx.esc(t('basturmaWholesale'))}</span></div></div>`:''}${scopeBar()}`;
  if(!all.length)return out+`<p class="empty">${ctx.esc(t('wsEmpty'))}</p></section>`;
  if(top){
   out+=w.categories.filter(c=>!c.parent_id).map(g=>{const ks=kids(g.id);return ks.length?`<section class="ws-group"><h3 class="ws-sub"><button type="button" data-ws="go" data-cat="${ctx.esc(g.id)}" data-brand="" data-man="">${ctx.esc(ctx.name(g))}</button></h3><div class="ws-nav">${ks.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',all.filter(p=>inTree(p,c.id)).length,all)).join('')}</div></section>`:`<div class="ws-nav">${navCard(`data-cat="${ctx.esc(g.id)}"`,g,'',all.filter(p=>inTree(p,g.id)).length,all)}</div>`}).join('');

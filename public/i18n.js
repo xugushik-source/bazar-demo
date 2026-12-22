@@ -241,3 +241,8 @@ Object.assign(words.hy,{group_tablets:'Պլանշետներ',group_keypad:'Կո�
 Object.assign(words.hy,{yourName:'Ձեր անունը',yourPhone:'Ձեր հեռախոսը (որ կապվենք ձեզ հետ)',recipient_name:'Ստացողի անունը (ով կընդունի պատվերը)',recipient_phone:'Ստացողի հեռախոսը',surprise:'🎁 Սա սյուրպրիզ է՝ ստացողը չպետք է իմանա',surpriseHint:'Սյուրպրիզի դեպքում նշեք ստացողի հեռախոսը։ Առաքիչը չի զանգահարի, քանի դեռ տան մոտ չի հասել, և կգնա խիստ նշված հասցեով։',recipientRequired:'Սյուրպրիզի համար նշեք ստացողի հեռախոսը և առաքում հասցեով։'});
 Object.assign(words.ka,{group_tablets:'პლანშეტები',group_keypad:'ღილაკებიანი ტელეფონები',phoneEsimOnly:'მხოლოდ eSIM. ფიზიკური SIM ბარათის სლოტი არ აქვს.',phoneOnly2g:'მხოლოდ 2G (GSM). გადაამოწმეთ მხარდაჭერა თქვენს ოპერატორთან.'});
 Object.assign(words.ka,{yourName:'თქვენი სახელი',yourPhone:'თქვენი ტელეფონი (რომ დაგიკავშირდეთ)',recipient_name:'მიმღების სახელი (ვინც მიიღებს შეკვეთას)',recipient_phone:'მიმღების ტელეფონი',surprise:'🎁 ეს სიურპრიზია — მიმღებმა არ უნდა იცოდეს',surpriseHint:'სიურპრიზის შემთხვევაში მიუთითეთ მიმღების ტელეფონი. კურიერი არ დარეკავს, სანამ სახლამდე არ მივა, და იმოძრავებს მკაცრად მისამართით.',recipientRequired:'სიურპრიზისთვის მიუთითეთ მიმღების ტელეფონი და მიტანა მისამართზე.'});
+
+// BAZAR 22.12: one storefront department, with explicit retail and wholesale navigation.
+Object.assign(words.ru,{group_basturma:'Бастурма и суджук',basturmaRetail:'Розница',basturmaWholesale:'Опт'});
+Object.assign(words.hy,{group_basturma:'Բաստուրմա և սուջուխ',basturmaRetail:'Մանրածախ',basturmaWholesale:'Մեծածախ'});
+Object.assign(words.ka,{group_basturma:'ბასტურმა და სუჯუხი',basturmaRetail:'საცალო',basturmaWholesale:'საბითუმო'});
