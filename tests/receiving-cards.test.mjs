@@ -207,7 +207,7 @@ test('advance: draft stays out of staff feed until proof, check alone is not mon
    const {id,key,version,total}=x.body;
    const act=(action,version,data={})=>call('/api/manage/action',{id,version,command:crypto.randomUUID(),action,...data},{role:'owner'});
    const listed=async()=>JSON.stringify((await call('/api/manage/orders?city=akhalkalaki',undefined,{role:'owner'})).body).includes(id);
-   assert.equal(await listed(),false);
+   assert.equal(await listed(),true,'owner 21.12: the owner always sees a new order, even before the proof');
    assert.equal((await act('confirm',version)).body.error,'PREPAY_REQUIRED');
    assert.equal((await act('payment',version,{amount:total,reason:'test'})).status,403);
    assert.equal((await call(cardPath,{id,key})).body.remaining_minor,total);
@@ -229,7 +229,7 @@ test('advance: draft stays out of staff feed until proof, check alone is not mon
  }finally{e.DB.close();}
 });
 
-test('advance: unpaid hold expires quietly, a receipt prevents expiry and releases the order to staff',async()=>{
+test('advance: an unpaid order is never auto-cancelled; the owner is reminded once after an hour',async()=>{
  const e=await fixture();
  try{
   const {DB,call,checkout,fixed}=e;
@@ -240,11 +240,15 @@ test('advance: unpaid hold expires quietly, a receipt prevents expiry and releas
   assert.equal(receipt.status,200,JSON.stringify(receipt.body));
   const past=new Date(Date.now()-7200000).toISOString();
   DB.sqlite.prepare('UPDATE orders SET created_at=? WHERE id IN (?,?)').run(past,a.body.id,b.body.id);
-  const {expirePrepayHolds}=await import('../src/order-prepay.mjs');
-  await expirePrepayHolds(DB);
-  assert.equal(DB.sqlite.prepare('SELECT status FROM orders WHERE id=?').get(a.body.id).status,'CANCELLED');
-  assert.equal(DB.sqlite.prepare('SELECT status FROM orders WHERE id=?').get(b.body.id).status,'NEW');
+  const {remindPrepayHolds}=await import('../src/order-prepay.mjs');
+  DB.sqlite.prepare("INSERT INTO tg_links(id,kind,ref_id,city_id,chat_id,lang,title,active,created_at) VALUES('own-rem','OWNER','own-rem','akhalkalaki','777','ru','test',1,'2026-01-01')").run();
+  const sent=[],send=async(own,o)=>{sent.push(o.id)};
+  await remindPrepayHolds(DB,async()=>{throw Error('offline')});
+  await remindPrepayHolds(DB,send);
+  await remindPrepayHolds(DB,send);
+  assert.deepEqual(sent,[a.body.id],'one reminder, retried after a failed send, none for the order with a receipt');
+  assert.equal(DB.sqlite.prepare('SELECT status FROM orders WHERE id=?').get(a.body.id).status,'NEW');
   const late=await call('/api/order/receipt',{id:a.body.id,key:a.body.key,image:'data:image/png;base64,YQ==',command:crypto.randomUUID()});
-  assert.equal(late.status,409);
+  assert.equal(late.status,200,'a late receipt is accepted');
  }finally{e.DB.close();}
 });

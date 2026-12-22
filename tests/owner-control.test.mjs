@@ -51,7 +51,7 @@ test('owner 10.11: after the owner confirms, the supplier sees the receipt sum a
  e.DB.exec(`UPDATE products SET cost=400 WHERE id='${pid('apple_loose')}'`);e.DB.exec(`UPDATE order_lines SET cost=400 WHERE product_id='${pid('apple_loose')}'`);
  const o=await order(e);e.DB.exec(`UPDATE order_lines SET cost=400 WHERE product_id='${pid('apple_loose')}'`);e.DB.exec(`INSERT INTO tg_links(id,kind,ref_id,chat_id,title,created_at) VALUES('sup','SUPPLIER','${vendor}','200','Garden','x')`);
  const l=await q(e.DB,"SELECT * FROM tg_links WHERE id='sup'").first(),text=async()=>(await renderMessage(e.DB,l,o.id,'https://bazar.test')).text;
- let t=await text();assert.ok(!t.includes('🧾'),'before the owner\'s call: no sum');assert.match(t,/пока БАЗАР не подтвердит/);
+ assert.equal(await renderMessage(e.DB,l,o.id,'https://bazar.test'),null,'owner 21.12: before the owner\'s call the supplier gets nothing');let t;
  await act(e,o,'confirm');t=await text();assert.match(t,/🧾 Чек для БАЗАРА: ≈4\.00 GEL/);assert.ok(!t.includes('Тестовый адрес')&&!t.includes('+995555000000'));
  const apple=(await view(e,o)).quotes.find(x=>x.product_id===pid('apple_loose'));await act(e,o,'weigh',{actuals:[{line_id:apple.line_id,net_g:1100}]});
  t=await text();assert.match(t,/🧾 Чек для БАЗАРА: 4\.40 GEL/)}finally{e.DB.close()}});
@@ -239,3 +239,28 @@ test('owner 08.12: prep times — bakery pizza/lamajo 25 min, restaurant dishes 
  assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=30").first()).n,0,'no 30-minute restaurant dish is left');
  assert.equal((await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-vypechka' AND category='rf_pizza' AND json_extract(profile,'$.prep_minutes')<>25").first()).n,0,'all bakery dishes 25');
  assert.ok(before===0||(await q(DB,"SELECT COUNT(*) n FROM products WHERE vendor_id='akhalkalaki-forel' AND json_extract(profile,'$.prep_minutes')=40").first()).n>=before)}finally{DB.close()}});
+
+test('owner 21.12: per supplier our purchase sum and our selling sum, the delivery the buyer pays and what is left before the courier',async()=>{const e=await env();try{
+ e.DB.exec(`UPDATE products SET cost=400 WHERE id='${pid('apple_loose')}'`);const o=await order(e);e.DB.exec(`UPDATE order_lines SET cost=400 WHERE product_id='${pid('apple_loose')}'`);
+ e.DB.exec('UPDATE order_lines SET cost=400');const {vendorSummary}=await import('../src/owner-control.mjs');const row=await q(e.DB,'SELECT total,delivery_fee,items_total FROM orders WHERE id=?',o.id).first();
+ const t=await vendorSummary(e.DB,{id:o.id,currency:'GEL',delivery_fee:row.delivery_fee,actuals:null,weighing:[]},'ru');
+ assert.match(t,/По поставщикам/);assert.match(t,/закуп 4\.00/);assert.match(t,/продажа/);assert.match(t,/Доставка [\d.]+ GEL — клиент платит, всё отдаём курьеру/);assert.match(t,/Чистыми остаётся/);
+ const sales=[...t.matchAll(/продажа ([\d.]+)/g)].map(m=>Number(m[1])),costs=[...t.matchAll(/закуп ([\d.]+)/g)].map(m=>Number(m[1])),dlv=row.delivery_fee/100;
+ assert.equal(sales.length,2);assert.ok(dlv>0&&t.includes('≈'+(sales[0]+sales[1]-costs[0]-costs[1]).toFixed(2)),'delivery is a pass-through to the courier, not part of the net')}finally{e.DB.close()}});
+
+test('owner 21.12: the courier sees only the recipient (name, phone, address), never the buyer; the owner sees both',async()=>{const e=await env();try{
+ const o=await order(e),d=await member(e,'DRIVER');
+ const c=JSON.parse((await q(e.DB,'SELECT customer FROM orders WHERE id=?',o.id).first()).customer),payer=c.phone;
+ e.DB.exec(`UPDATE orders SET customer='${JSON.stringify({...c,recipient_name:'Тётя Ира',recipient_phone:'+995 599 111 222',surprise:true}).replace(/'/g,"''")}' WHERE id='${o.id}'`);
+ await act(e,o,'confirm');await act(e,o,'assign',{driver_id:d.id});
+ const v=await orderView(e.DB,o.id,d);assert.equal(v.customer.phone,'+995 599 111 222');assert.equal(v.customer.name,'Тётя Ира');assert.notEqual(v.customer.phone,payer);assert.equal(v.customer.surprise,true);
+ const ov=await orderView(e.DB,o.id,e.owner);assert.equal(ov.customer.phone,payer);assert.equal(ov.customer.recipient_phone,'+995 599 111 222')}finally{e.DB.close()}});
+
+test('owner 21.12: the claimed courier gets a navigator button to the address; surprise orders tell him to call only the owner',async()=>{const e=await env();try{
+ const o=await order(e),d=await member(e,'DRIVER');await act(e,o,'confirm');await act(e,o,'assign',{driver_id:d.id});
+ const c=JSON.parse((await q(e.DB,'SELECT customer FROM orders WHERE id=?',o.id).first()).customer);
+ e.DB.exec(`UPDATE orders SET status='READY',customer='${JSON.stringify({...c,recipient_phone:'+995 599 111 222',surprise:true}).replace(/'/g,"''")}' WHERE id='${o.id}'`);
+ e.DB.exec(`INSERT INTO tg_links(id,kind,ref_id,city_id,chat_id,title,created_at) VALUES('cour','PERSONAL','${d.id}','akhalkalaki','300','Courier','x')`);
+ const l=await q(e.DB,"SELECT * FROM tg_links WHERE id='cour'").first(),m=await renderMessage(e.DB,l,o.id,'https://bazar.test');
+ const urls=JSON.stringify(m).match(/https:\/\/www\.google\.com\/maps\/dir\/[^"]+/);assert.ok(urls,'navigator link');assert.match(decodeURIComponent(urls[0]),/destination=.*Georgia/);
+ assert.match(m.text,/СЮРПРИЗ/);assert.match(m.text,/НЕ звонить/);assert.ok(!m.text.includes('Получателю звоните, когда приехали'))}finally{e.DB.close()}});

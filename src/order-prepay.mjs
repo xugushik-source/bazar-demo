@@ -12,23 +12,21 @@ export const hasWeightedQuote=o=>{
 };
 // First staff-visible signal: buyer supplied proof. 'orders' must be aliased as o.
 export const prepayVisibleSql="(COALESCE(json_extract(o.customer,'$.prepay_first'),0)<>1 OR o.paid>0 OR EXISTS(SELECT 1 FROM order_photos r WHERE r.order_id=o.id AND r.kind='RECEIPT'))";
-// Release abandoned holds without reusing the customer's order ID. Proof that
-// reached the database before this transaction always prevents expiration.
-export async function expirePrepayHolds(db, at=new Date()) {
+// Owner 22.12: an unpaid order is never cancelled by itself (money may be sent without the receipt photo).
+// After an hour the owner gets one reminder and decides; goods and the slot stay reserved until then.
+export async function remindPrepayHolds(db, send, at=new Date()) {
  const q=(sql,...args)=>db.prepare(sql).bind(...args);
  const cutoff=new Date(at.getTime()-60*60_000).toISOString();
- const rows=(await q("SELECT id,version,city_id,day,minute FROM orders o WHERE o.created_at<=? AND NOT "+prepayVisibleSql+" AND o.status='NEW' ORDER BY o.created_at LIMIT 40",cutoff).all()).results;
+ const rows=(await q("SELECT id,total,currency FROM orders o WHERE o.created_at<=? AND NOT "+prepayVisibleSql+" AND o.status='NEW' AND o.confirmed=0 AND NOT EXISTS(SELECT 1 FROM app_config c WHERE c.key='prepay-reminded:'||o.id) ORDER BY o.created_at LIMIT 40",cutoff).all()).results;
+ if(!rows.length)return;
+ const owners=(await q("SELECT chat_id,lang FROM tg_links WHERE kind='OWNER' AND active=1").all()).results;
  for(const o of rows){
-  const items=(await q('SELECT product_id,reserved FROM order_lines WHERE order_id=?',o.id).all()).results;
-  const guard=db.prepare('INSERT INTO guards(value) VALUES(changes())');
-  try{await db.batch([
-   q("UPDATE orders AS o SET status='CANCELLED', updated_at=?,version=version+1 WHERE o.id=? AND o.version=? AND o.status='NEW' AND NOT "+prepayVisibleSql,at.toISOString(),o.id,o.version),
-   guard,
-   ...items.flatMap(x=>[q('UPDATE products SET reserved=reserved-? WHERE id=?',x.reserved,x.product_id),guard]),
-   q('UPDATE slots SET reserved=reserved-1 WHERE city_id=? AND day=? AND minute=?',o.city_id,o.day,o.minute),guard,
-   q("INSERT INTO events(id,order_id,at,actor,event,data) VALUES(?,?,?,'SYSTEM','CANCEL',?)",crypto.randomUUID(),o.id,at.toISOString(),JSON.stringify({reason_code:'OTHER',reason:'Не получен чек предоплаты за час'})),
-   q('DELETE FROM tg_jobs WHERE order_id=?',o.id),
-   db.prepare('DELETE FROM guards')
-  ]);}catch(e){if(!/CHECK|constraint/i.test(e.message||''))throw e;}
+  if(!owners.length)break;
+  const key='prepay-reminded:'+o.id;
+  // claim first, so two cron runs cannot send it twice
+  if(!(await q('INSERT INTO app_config(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING',key,at.toISOString()).run()).meta.changes)continue;
+  let sent=0;
+  for(const own of owners)try{await send(own,o);sent++;}catch{}
+  if(!sent)await q('DELETE FROM app_config WHERE key=?',key).run();
  }
 }

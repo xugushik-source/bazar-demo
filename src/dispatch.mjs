@@ -21,6 +21,13 @@ export async function detailsMissing(db,o){if(!o.driver_id)return false;const u=
 export async function pickupAsk(db,env,call,c,l,o,user,version){if(o.driver_id!==user.id||o.status!=='READY'||version!==o.version)fail('STALE_VERSION',409);
  if(await detailsMissing(db,o)){await call(env,'sendMessage',{chat_id:l.chat_id,text:W(l.lang).dispNeeded});return {ok:true}}
  await ask(db,c.from.id,l,o.id,o.version,'pickup_photo',{});await call(env,'sendMessage',{chat_id:l.chat_id,text:W(l.lang).pickupPhotoPrompt.replace('{id}',o.id.slice(-6)),reply_markup:{force_reply:true,selective:true}});return {ok:true}}
+// Owner 21.12: «Забрал» is one tap — no photo to reply with. It records the pick-up and the departure at once; the owner gets a plain note.
+export async function pickupNow(db,env,call,c,l,o,user,version){if(o.driver_id!==user.id||o.status!=='READY'||version!==o.version)fail('STALE_VERSION',409);
+ if(await detailsMissing(db,o)){await call(env,'sendMessage',{chat_id:l.chat_id,text:W(l.lang).dispNeeded});return {ok:true}}
+ const key=(await sha('pickup:'+c.id)).slice(0,40);await action(db,{id:o.id,version:o.version,command:'tgpick-'+key,action:'pickup'},user);
+ const v=(await q(db,'SELECT version FROM orders WHERE id=?',o.id).first()).version;await action(db,{id:o.id,version:v,command:'tgdep-'+key,action:'depart'},user);
+ const who=[o.courier_name||user.name,o.courier_car].filter(Boolean).join(' · ');
+ for(const own of(await db.prepare("SELECT * FROM tg_links WHERE kind='OWNER' AND active=1").all()).results)await call(env,'sendMessage',{chat_id:own.chat_id,text:'📦 '+o.id.slice(-6)+' · '+W(own.lang).pickedUp+' · '+who}).catch(()=>{});return {ok:true}}
 export async function pickupPhoto(db,env,call,m,l,d,user){const w=W(l.lang),ph=m.photo?.at(-1);if(!ph){await call(env,'sendMessage',{chat_id:l.chat_id,text:w.photoNeeded,reply_markup:{force_reply:true,selective:true}});return true}
  const o=await q(db,'SELECT * FROM orders WHERE id=?',d.order_id).first(),cmd='tgpick-'+(await sha(String(m.chat.id)+':'+m.message_id)).slice(0,40);
  await q(db,"INSERT INTO order_photos(id,order_id,kind,file_id,by_user,at,command) VALUES(?,?,'COLLECTED',?,?,?,?) ON CONFLICT(command) DO NOTHING",uuid(),o.id,ph.file_id,user.id,now(),cmd).run();

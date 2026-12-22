@@ -29,6 +29,8 @@ const DEFAULT_AREA='Ахалкалаки';
 const UNIT={ru:{kg:'кг',g:'г',pc:'шт'},hy:{kg:'կգ',g:'գ',pc:'հատ'},ka:{kg:'კგ',g:'გ',pc:'ც'}};
 const T={
   supplierLabel:{ru:{am:'Сегодня передать',pm:'Завтра подготовить'},hy:{am:'Այսօր հանձնել',pm:'Վաղը պատրաստել'},ka:{am:'დღეს გადასაცემად',pm:'ხვალისთვის მოსამზადებლად'}},
+  priceAsk:{ru:'цена уточняется',hy:'գինը կճշտվի',ka:'ფასი დაზუსტდება'},
+  purchaseTotal:{ru:'Сумма закупа БАЗАРА:',hy:'ԲԱԶԱՐ-ի գնման գումարը՝',ka:'ბაზარის შესყიდვის თანხა:'},
   supplier:{
     ru:d=>`${d.label} (${d.day}): ${d.lines}. Заказов: ${d.orders}.`,
     hy:d=>`${d.label} (${d.day})՝ ${d.lines}։ Պատվերներ՝ ${d.orders}։`,
@@ -126,28 +128,31 @@ export async function buildNotifications(db,at=new Date(),{telegramOn=false}={})
 
 // Что поставщику подготовить на день: товары его ассортимента, суммированные по всем заказам дня.
 async function supplierDigest(db,s,day,slot,L,telegramOn,add){
-  const rows=(await db.prepare(`SELECT l.quote,p.names,o.id AS order_id FROM order_lines l
+  const rows=(await db.prepare(`SELECT l.quote,l.cost,p.names,o.id AS order_id FROM order_lines l
     JOIN orders o ON o.id=l.order_id JOIN products p ON p.id=l.product_id
-    WHERE l.vendor_id=? AND o.day=? AND o.status<>'CANCELLED'`).bind(s.ref_id,day).all()).results;
+    WHERE l.vendor_id=? AND o.day=? AND o.status<>'CANCELLED' AND o.confirmed=1`).bind(s.ref_id,day).all()).results;
   if(!rows.length)return;
   const byProduct=new Map(),orders=new Set();
   for(const r of rows){
     const name=parse(r.names,{})[L]||parse(r.names,{}).ru||'';
     const qty=quantityOf(r.quote);
-    const cur=byProduct.get(name)||{g:0,pc:0};
-    cur.g+=qty.g;cur.pc+=qty.pc;
+    const cur=byProduct.get(name)||{g:0,pc:0,cost:0,unknown:false};
+    cur.g+=qty.g;cur.pc+=qty.pc;if(r.cost==null)cur.unknown=true;else cur.cost+=r.cost;
     byProduct.set(name,cur);
     orders.add(r.order_id);
   }
-  const lines=[...byProduct.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([n,v])=>`${n} — ${fmtQty(v.g,v.pc,L)}`).join('; ');
-  const text=T.supplier[L]({label:T.supplierLabel[L][slot],day,lines,orders:orders.size});
+  // Owner 21.12: the supplier sees the price of every line and the total at BAZAR's purchase price, every time — so nobody says tomorrow «the price was different».
+  const gel=n=>(n/100).toFixed(2)+' GEL',entries=[...byProduct.entries()].sort(([a],[b])=>a.localeCompare(b));
+  const lines=entries.map(([n,v])=>`${n} — ${fmtQty(v.g,v.pc,L)} · ${v.unknown?T.priceAsk[L]:gel(v.cost)}`).join('; ');
+  const known=entries.reduce((a,[,v])=>a+v.cost,0),total=entries.some(([,v])=>v.unknown)?T.priceAsk[L]:gel(known);
+  const text=T.supplier[L]({label:T.supplierLabel[L][slot],day,lines,orders:orders.size})+' '+T.purchaseTotal[L]+' '+(entries.some(([,v])=>v.unknown)&&known>0?gel(known)+' + '+T.priceAsk[L]:total)+'.';
   // Ключ содержит хэш текста: изменился состав заказов — уходит новая сводка, а не старая остаётся без обновления.
   await add('supplier',{...routeFor(s.chat_id,telegramOn),audience:'SUPPLIER',chatId:s.chat_id,lang:L,key:`SUPPLIER:${slot.toUpperCase()}:${day}:${s.id}:${textHash(text)}`,text});
 }
 
 // Полный список доставок дня для курьерской группы: время, адрес, получатель, телефон.
 async function driverList(db,g,day,slot,L,telegramOn,add){
-  const list=(await db.prepare("SELECT o.minute,o.customer,(SELECT COUNT(*) FROM order_lines l WHERE l.order_id=o.id) AS n FROM orders o WHERE o.day=? AND o.status NOT IN ('CANCELLED') ORDER BY o.minute").bind(day).all()).results;
+  const list=(await db.prepare("SELECT o.minute,o.customer,(SELECT COUNT(*) FROM order_lines l WHERE l.order_id=o.id) AS n FROM orders o WHERE o.day=? AND o.confirmed=1 AND o.status NOT IN ('CANCELLED') ORDER BY o.minute").bind(day).all()).results;
   if(!list.length)return;
   const lines=list.map(o=>{const cu=parse(o.customer,{});return T.driverLine[L]({time:hhmm(o.minute),area:areaOf(cu.address),address:streetOf(cu.address),name:cu.name||'',phone:cu.phone||'',n:o.n})}).join('\n');
   const text=T.driverList[L]({label:T.driverLabel[L][slot],day,n:list.length,lines});
