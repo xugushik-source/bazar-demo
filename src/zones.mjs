@@ -8,17 +8,17 @@ export const zones={akhalkalaki:[{id:'gorodok',fee:700,free_from:15000,names:{ru
  village('dilisqa',800,'Дилиска','Դիլիսկա','დილისქა',['дилиск','делиск','dilisqa','dilisca','diliska','դիլիսկա','დილისქა']),village('kartikam',800,'Картикам','Քարթիկամ','ქარტიკამი',['картикам','kartikam','kartikami','քարթիկամ','քարտիկամ','կարտիկամ','ქარტიკამი']),
  village('kulikam',800,'Куликам','Կուլիկամ','კულიკამი',['куликам','kulikam','kulikami','կուլիկամ','კულიკამი']),
  // Owner 20.11: Гокио 27 ₾, no free-delivery threshold, like the other farther villages.
- // Owner 11.11: farther villages — Маджадия 10 ₾, Орджа 13 ₾, Хандо 18 ₾, Аластан 22 ₾. No free-delivery threshold was given,
+ // Owner 11.11: farther villages — Маджадия 10 ₾, Орджа 13 ₾, Хандо 28 ₾, Аластан 22 ₾. No free-delivery threshold was given,
  // so these pay the fee on any order until the owner names one.
  far('majadia',1000,'Маджадия','Մաջադիա','მაჯადია',['маджади','majadia','majadiya','մաջադիա','მაჯადია']),far('orja',1300,'Орджа','Օրջա','ორჯა',['орджа','ордже','орджу','orja','ordja','օրջա','ორჯა']),
- far('khando',1800,'Хандо','Խանդո','ხანდო',['хандо','khando','xando','խանդո','ხანდო']),far('alastani',2200,'Аластан','Ալաստան','ალასტანი',['аластан','alastan','alastani','ալաստան','ალასტანი']),
+ far('khando',2800,'Хандо','Խանդո','ხანდო',['хандо','khando','xando','խանդո','ხანდო']),far('alastani',2200,'Аластан','Ալաստան','ალასტანი',['аластан','alastan','alastani','ալաստան','ალასტანი']),
  far('gokio',2700,'Гокио','Գոկիո','გოკიო',['гокио','гокиа','гокие','gokio','goqio','գոկիո','გოკიო']),
  // Owner 20.11: the price list of the other villages (no free-delivery threshold, like the farther villages above);
  // villages named without a price are not delivered to and are left out.
  far('abuli',1800,'Абули','Աբուլ','აბული',['абул','abuli','աբուլ','აბული']),
  far('agana',2500,'Агана','Աղանա','აგანა',['агана','agana','աղանա','აგანა']),
  far('alatumani',2500,'Алатумани','Ալաթուման','ალათუმანი',['алатуман','alatumani','ալաթուման','ალათუმანი']),
- far('aragva',1200,'Арагва','Արագվա','არაგვა',['арагв','aragva','արագվա','არაგვა']),
+ far('aragva',1500,'Арагва','Արագվա','არაგვა',['арагв','aragva','արագվա','არაგვა']),
  far('azavreti',2700,'Азаврети','Ազավրեթ','აზავრეთი',['азаврет','azavreti','ազավրեթ','აზავრეთი']),
  far('balkho',1800,'Балхо','Բալխո','ბალხო',['балх','balxo','balkho','բալխո','ბალხო']),
  far('baraleti',2000,'Баралети','Բարալեթ','ბარალეთი',['баралет','baraleti','բարալեթ','ბარალეთი']),
