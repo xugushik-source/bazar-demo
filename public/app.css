@@ -285,3 +285,6 @@ body.searching .home-launch{display:none}
 .phone-variants button{min-height:40px;text-align:left}
 .phone-variants button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
 .product-detail:has(.phone-variants) .art img{object-fit:contain;background:#fff}
+
+/* Availability for phones, tablets and the electronics supplier; the link stays beside purchase controls. */
+.stock-check{display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;min-height:42px;padding:8px 6px;margin-top:7px;border:1px solid var(--green);border-radius:10px;color:var(--green);font-size:13px;font-weight:700;line-height:1.25;text-decoration:none;white-space:normal;overflow-wrap:anywhere;width:100%}.stock-check:focus-visible{outline:2px solid var(--green);outline-offset:2px}
