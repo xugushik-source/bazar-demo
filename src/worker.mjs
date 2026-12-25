@@ -21,6 +21,7 @@ import {subscriptionApi} from './subscriptions.mjs';import {wsImage} from './who
 import {operatorTasks} from './notifications.mjs';
 import {deliveryPlan} from './plan.mjs';
 import {syncStatus} from './sheets-sync.mjs';
+import {zones} from './zones.mjs';
 import {dispatchBoard,assignMany} from './dispatch-board.mjs';import {cachedCatalog} from './db-guard.mjs';import {orderViews}from './order-batch.mjs';import {ordersFingerprint,orderFingerprint}from './fingerprint.mjs';
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
 const STAFF_DOMAIN='@staff.bazar.local';
@@ -48,7 +49,8 @@ export async function handle(req,env,ctx){try{
  if(p==='/api/manage/doll-request-photo'&&req.method==='GET')return await dollPhoto(db,user,url.searchParams.get('id'));
  if(p==='/api/manage/doll-requests/status'&&b)return reply(await dollStatus(db,user,b));
  if(p==='/api/bootstrap'&&req.method==='GET')return reply({brand:config.brand,contact:{phone:config.phone,address:config.address},demo:config.demo,advertising:await advertising(db),cities:(await db.prepare('SELECT * FROM cities WHERE active=1 ORDER BY id').all()).results.map(c=>({...c,names:parse(c.names)})),user,manual_card_transfer_cities:await receivingCardCities(db,env),integrations:{telegram:configured(env)?'CONFIGURED':'DISABLED',googleSheets:'DISABLED',acquiring:false}});
- if(p==='/api/catalog'&&req.method==='GET')return reply(await cachedCatalog(db,'c:opt-tenths:'+url.searchParams.get('city')+':'+clock('Asia/Tbilisi').day,()=>catalog(db,url.searchParams.get('city'))));
+ if(p==='/api/delivery-zones'&&req.method==='GET'){const c=await q(db,'SELECT id,delivery_fee FROM cities WHERE id=? AND active=1',url.searchParams.get('city')).first();if(!c)fail('NOT_FOUND',404);return reply({delivery_fee:c.delivery_fee,zones:(zones[c.id]||[]).map(z=>({...z,free_from:null}))});}
+ if(p==='/api/catalog'&&req.method==='GET')return reply(await cachedCatalog(db,'c:delivery-dec25:'+url.searchParams.get('city')+':'+clock('Asia/Tbilisi').day,()=>catalog(db,url.searchParams.get('city'))));
  if(p==='/api/slots'&&req.method==='GET')return reply(await slots(db,url.searchParams.get('city'),url.searchParams.get('day'),url.searchParams.get('products')||'',url.searchParams.get('lead')||0));
  if(p==='/api/promotions'&&req.method==='GET')return reply(await listPromotions(db,url.searchParams.get('city')));
  if(p==='/api/manage/order/share'&&b)return reply(await createOrderShare(db,user,b));
