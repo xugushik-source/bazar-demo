@@ -114,11 +114,11 @@ test('villages: zone fee is added; the 30 GEL town minimum does not apply; no fr
   const e=await env();
   try{
     setPrice(e,'apple_loose',8000);
-    assert.equal((await quoteFor(e.DB,{city_id:cid,zone:'bavra',items:apple()})).total,8550);    // 80 + 5.50
+    assert.equal((await quoteFor(e.DB,{city_id:cid,zone:'bavra',items:apple()})).total,8650);    // 80 + 6.50
     setPrice(e,'apple_loose',10000);
-    assert.equal((await quoteFor(e.DB,{city_id:cid,zone:'bavra',items:apple()})).total,10550);   // 100 + тариф села; «от 100» для сёл не действует
+    assert.equal((await quoteFor(e.DB,{city_id:cid,zone:'bavra',items:apple()})).total,10650);   // 100 + тариф села; «от 100» для сёл не действует
     setPrice(e,'apple_loose',2500);
-    assert.equal((await quoteFor(e.DB,{city_id:cid,zone:'bavra',items:apple()})).total,3050);    // 25 + 5.50, минимума для сёл нет
+    assert.equal((await quoteFor(e.DB,{city_id:cid,zone:'bavra',items:apple()})).total,3150);    // 25 + 6.50, минимума для сёл нет
   }finally{e.DB.close()}
 });
 
@@ -129,7 +129,7 @@ test('village named in the address sets the zone and its price (same rule as ord
     const r=await create(e,{address:'Бавра, дом 7'});
     assert.equal(r.http,201);
     assert.equal(r.program.zone,'bavra');
-    assert.equal(r.preview.delivery_fee_minor,550);
+    assert.equal(r.preview.delivery_fee_minor,650);
   }finally{e.DB.close()}
 });
 
