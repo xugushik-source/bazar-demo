@@ -1,3 +1,4 @@
+import {manualDispatch}from './manual-dispatch.mjs';
 // Уведомления для поставщиков и курьеров. Клиенту ничего не отправляется: он заказал и забыл,
 // доставка появляется у него в кабинете.
 //
@@ -96,19 +97,19 @@ function routeFor(chatId,telegramOn){
 // ---------- генерация ----------
 export async function buildNotifications(db,at=new Date(),{telegramOn=false}={}){
   const c=clock(TZ,at),today=c.day,minute=c.minute,tomorrow=addDays(today,1);
-  const made={supplier:0,driver:0};
-  const add=async(bucket,args)=>{if(await insertOnce(db,args))made[bucket]++};
+  const manual=await manualDispatch(db),made={supplier:0,driver:0};
+  const add=async(bucket,args)=>{if(await insertOnce(db,manual?{...args,key:'MANUAL:'+args.key}:args))made[bucket]++};
 
   // 1) Поставщики: что подготовить / передать.
   const suppliers=(await db.prepare("SELECT * FROM tg_links WHERE kind='SUPPLIER' AND active=1").all()).results;
   for(const s of suppliers){
     const L=lang(s.lang);
-    if(minute>=EVENING_MINUTE)await supplierDigest(db,s,tomorrow,'pm',L,telegramOn,add);
-    if(minute>=MORNING_MINUTE)await supplierDigest(db,s,today,'am',L,telegramOn,add);
+    if(minute>=EVENING_MINUTE)await supplierDigest(db,s,tomorrow,'pm',L,telegramOn,add,manual);
+    if(minute>=MORNING_MINUTE)await supplierDigest(db,s,today,'am',L,telegramOn,add,manual);
   }
 
   // 2) Курьерская группа: полный список доставок дня.
-  const groups=(await db.prepare("SELECT * FROM tg_links WHERE kind='DRIVER' AND active=1").all()).results;
+  const groups=manual?[]:(await db.prepare("SELECT * FROM tg_links WHERE kind='DRIVER' AND active=1").all()).results;
   for(const g of groups){
     const L=lang(g.lang);
     if(minute>=EVENING_MINUTE)await driverList(db,g,tomorrow,'pm',L,telegramOn,add);
@@ -120,7 +121,7 @@ export async function buildNotifications(db,at=new Date(),{telegramOn=false}={})
     const persons=(await db.prepare("SELECT * FROM tg_links WHERE kind='PERSONAL' AND active=1").all()).results;
     for(const p of persons){
       const L=lang(p.lang);
-      const list=(await db.prepare("SELECT o.id,o.minute,o.customer,(SELECT COUNT(*) FROM order_lines l WHERE l.order_id=o.id) AS n FROM orders o WHERE o.day=? AND o.driver_id=? AND o.status NOT IN ('CANCELLED','COMPLETED') ORDER BY o.minute").bind(today,p.ref_id).all()).results;
+      const list=(await db.prepare("SELECT o.id,o.minute,o.customer,(SELECT COUNT(*) FROM order_lines l WHERE l.order_id=o.id) AS n FROM orders o WHERE o.day=? AND o.driver_id=? AND o.status NOT IN ('CANCELLED','COMPLETED')"+(manual?" AND o.confirmed=1 AND o.status<>'AWAITING_APPROVAL'":'')+" ORDER BY o.minute").bind(today,p.ref_id).all()).results;
       if(!list.length)continue;
       const lines=list.map(o=>{const cu=parse(o.customer,{});return T.driverLine[L]({time:hhmm(o.minute),area:areaOf(cu.address),address:streetOf(cu.address),name:cu.name||'',phone:cu.phone||'',n:o.n})}).join('\n');
       await add('driver',{...routeFor(p.chat_id,telegramOn),audience:'DRIVER_PERSONAL',chatId:p.chat_id,lang:L,key:`DRIVER:AM:${today}:${p.id}`,text:T.route[L]({day:today,lines})});
@@ -130,10 +131,10 @@ export async function buildNotifications(db,at=new Date(),{telegramOn=false}={})
 }
 
 // Что поставщику подготовить на день: товары его ассортимента, суммированные по всем заказам дня.
-async function supplierDigest(db,s,day,slot,L,telegramOn,add){
+async function supplierDigest(db,s,day,slot,L,telegramOn,add,manual=false){
   const rows=(await db.prepare(`SELECT l.line_id,l.quote,l.cost,l.reserved,p.names,o.id AS order_id,o.actuals,o.weighing FROM order_lines l
     JOIN orders o ON o.id=l.order_id JOIN products p ON p.id=l.product_id
-    WHERE l.vendor_id=? AND o.day=? AND o.status<>'CANCELLED' AND o.confirmed=1 AND l.availability<>'MISSING'`).bind(s.ref_id,day).all()).results;
+    WHERE l.vendor_id=? AND o.day=? AND o.status<>'CANCELLED' AND o.confirmed=1 AND l.availability<>'MISSING' ${manual?"AND o.status<>'AWAITING_APPROVAL'":''}`).bind(s.ref_id,day).all()).results;
   if(!rows.length)return;
   const byProduct=new Map(),orders=new Set();
   for(const r of rows){
@@ -167,9 +168,10 @@ async function driverList(db,g,day,slot,L,telegramOn,add){
 // ---------- отправка ----------
 // sender(env, method, body). По умолчанию — настоящий Telegram; в тестах подменяется.
 export async function sendNotifications(db,env,{sender=telegramCall,at=new Date(),limit=20}={}){
-  const report={sent:0,retry:0,ambiguous:0,failed:0};
+  const manual=await manualDispatch(db),report={sent:0,retry:0,ambiguous:0,failed:0};
   const due=(await db.prepare("SELECT * FROM subscription_notifications WHERE status='PENDING' AND next_at<=? ORDER BY created_at LIMIT ?").bind(at.getTime(),limit).all()).results;
   for(const n of due){
+    if(manual&&(n.audience==='DRIVER_GROUP'||['DRIVER_PERSONAL','SUPPLIER'].includes(n.audience)&&!n.dedup_key.startsWith('MANUAL:'))){await setStatus(db,n.id,'OPERATOR_TASK','MANUAL_DISPATCH');continue}
     if(!n.chat_id){await setStatus(db,n.id,'OPERATOR_TASK','NO_CHANNEL');continue}
     try{
       await sender(env,'sendMessage',{chat_id:n.chat_id,text:n.text});

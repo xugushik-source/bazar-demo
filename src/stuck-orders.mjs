@@ -1,3 +1,4 @@
+import {manualDispatch}from './manual-dispatch.mjs';
 import {isPrepayOrder} from './order-prepay.mjs';
 // Owner 30.10: a stuck order must not go unnoticed. When an order has not moved for 5 minutes and its delivery is less than two hours
 // away (or already late), the owner's bot says who is holding it and what has to be pressed; once per stop, again if it stalls later.
@@ -29,7 +30,7 @@ export function stuckText(x,lang){const w=stuckWords[lang]||stuckWords.ru;return
 // Who has to press now: the suppliers still weighing, the courier group when nobody took it, the assigned courier.
 async function holders(db,x){const o=x.o,links=[];const all=sql=>db.prepare(sql);
  if(x.vendorIds.length)for(const v of x.vendorIds)for(const l of(await q(db,"SELECT * FROM tg_links WHERE kind='SUPPLIER' AND ref_id=? AND active=1",v).all()).results)links.push([l,'nudgeSupplier']);
- if(x.wait==='nobody')for(const l of(await q(db,"SELECT * FROM tg_links WHERE kind='DRIVER' AND city_id=? AND active=1",o.city_id).all()).results)links.push([l,'nudgeGroup']);
+ if(x.wait==='nobody'&&!await manualDispatch(db,o))for(const l of(await q(db,"SELECT * FROM tg_links WHERE kind='DRIVER' AND city_id=? AND active=1",o.city_id).all()).results)links.push([l,'nudgeGroup']);
  else if(o.driver_id&&o.fulfillment==='delivery'&&['READY','PICKED_UP','OUT_FOR_DELIVERY'].includes(o.status))for(const l of(await q(db,"SELECT * FROM tg_links WHERE kind='PERSONAL' AND ref_id=? AND active=1",o.driver_id).all()).results)links.push([l,'nudgeCourier']);
  return links}
 export async function stuckTick(db,env,call,at=new Date(),addButton=null){const list=await stuckOrders(db,at);if(!list.length)return 0;const owners=(await db.prepare("SELECT * FROM tg_links WHERE kind='OWNER' AND active=1").all()).results;

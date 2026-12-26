@@ -288,3 +288,78 @@ body.searching .home-launch{display:none}
 
 /* Availability for phones, tablets and the electronics supplier; the link stays beside purchase controls. */
 .stock-check{display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;min-height:42px;padding:8px 6px;margin-top:7px;border:1px solid var(--green);border-radius:10px;color:var(--green);font-size:13px;font-weight:700;line-height:1.25;text-decoration:none;white-space:normal;overflow-wrap:anywhere;width:100%}.stock-check:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+/* Premium Bazar storefront and phone workspace — independent of checkout and management contracts. */
+.shell #catalog .premium-hero{position:relative;isolation:isolate;overflow:hidden;padding:26px 38px;min-height:158px;margin:6px 0 14px;border-radius:22px;background:linear-gradient(100deg,#102e25 5%,#1d4533f5 46%,#173e2bb0 66%,#173e2b30),url('./media-tiles/tomato.jpg') right center/auto 130% no-repeat,#173e2b;color:#fffaf0;box-shadow:0 14px 26px #153a2b23}
+.premium-hero h1{max-width:72%;margin:0 0 8px;color:#fff7dc;font-size:clamp(24px,3.1vw,42px);letter-spacing:-.035em;line-height:1.12}
+.premium-hero p{max-width:68%;margin:0;color:#f1e4c8;font-size:15px;line-height:1.4}
+.shell #catalog .section-head{position:sticky;top:0;z-index:8;background:var(--bg,#f8f5ee);padding:6px 0;margin:0 0 7px}
+.shell #catalog .search input{border:1px solid #b9c9bd;background:#fff;box-shadow:0 3px 14px #153a2b0f;border-radius:13px;min-height:47px}
+.shell .home-launch{margin:0 0 13px;gap:9px}
+.shell .home-launch .launch-tile{background:#173e2b;color:#fff7df;border:1px solid #ba9b59;border-radius:14px;min-height:60px;box-shadow:0 5px 14px #173e2b20;transition:transform .16s,box-shadow .16s}
+.shell .home-launch .launch-tile:hover{transform:translateY(-2px);box-shadow:0 9px 18px #173e2b35}
+.shell #catalog .premium-categories{grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:0;padding:0}
+.shell #catalog .premium-categories button,.shell #catalog .premium-categories .category-link{border:1px solid #e8dfca;border-radius:13px;background:#fff;box-shadow:0 4px 12px #193b2511;transition:transform .16s,border-color .16s}
+.shell #catalog .premium-categories button:hover,.shell #catalog .premium-categories button:focus-visible{border-color:#b79451;transform:translateY(-2px)}
+.shell #catalog .premium-categories img{aspect-ratio:1.65;object-fit:cover;max-height:90px}
+.shell #catalog .premium-categories button span{font-weight:650;min-height:2.2em}
+.more-departments{margin:12px 0}
+.more-departments summary,.phone-paste summary{cursor:pointer;font-weight:700;padding:11px 14px;border:1px solid #d4c39e;border-radius:12px;background:#fffdf5;color:#254635}
+.more-departments[open] summary{margin-bottom:10px}
+.shell #catalog .yard-entry{margin-top:12px;min-height:56px;padding:8px 12px;grid-template-columns:54px minmax(0,1fr) auto}
+.shell #catalog .yard-entry img{max-height:54px}
+.shell .product{border-radius:16px;box-shadow:0 5px 15px #153a2b0d;transition:box-shadow .16s}
+.shell .product:hover{box-shadow:0 10px 25px #153a2b20}
+body.searching #catalog .premium-hero,body.searching #catalog .more-departments,body.searching #catalog .yard-entry{display:none}
+.phone-screen .panel{border:1px solid #e2ddce;border-radius:16px;box-shadow:0 5px 18px #1237220b;padding:16px}
+.phone-screen .panel h3{color:#173e2b;font-size:20px;margin:0 0 12px}
+.phone-catalog input[type=search]{min-height:48px;border:1px solid #a8bdab;border-radius:12px;background:#fff}
+.phone-screen .phone-products{max-height:42vh;margin:8px 0}
+.phone-screen .phone-products .row{padding:7px 2px;border-bottom:1px solid #eee9de;min-height:46px}
+.phone-screen .phone-products button{min-width:44px;min-height:44px;color:white;background:#1d5038;border:0;border-radius:10px;font-weight:bold;font-size:20px}
+.phone-paste{margin-top:12px}
+.phone-paste textarea{display:block;width:100%;min-height:90px;resize:vertical;margin:8px 0;padding:10px;font:inherit;border:1px solid #b8c4ba;border-radius:10px}
+.phone-paste .primary{margin:7px 0;width:100%}
+.paste-row{padding:10px 0;border-bottom:1px solid #e8e2d6;overflow-wrap:anywhere}
+.paste-row select{width:100%;margin-top:4px}
+.paste-ready{color:#1c6841}.paste-review{color:#8b581d}
+.phone-shortcuts{display:none}
+@media(max-width:760px){
+ .shell #catalog .premium-hero{min-height:106px;padding:15px 17px;border-radius:15px;margin:4px 0 10px}
+ .premium-hero h1{font-size:24px;max-width:81%}.premium-hero p{font-size:13px;max-width:80%}
+ .shell #catalog .premium-categories{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .shell #catalog .premium-categories img{max-height:62px}
+ .shell .home-launch .launch-tile{min-height:50px}
+ .shell #catalog .section-head{z-index:8}
+ .phone-screen .phone-catalog{order:-1}
+ .phone-screen .phone-products{max-height:32vh}
+ .phone-screen .phone-shortcuts{display:flex;position:sticky;bottom:0;padding:8px;background:#173e2b;border-radius:12px;z-index:5;gap:8px}
+ .phone-shortcuts a{flex:1;padding:10px;text-align:center;font-weight:700;color:white;text-decoration:none;border-radius:8px;background:#ffffff16}
+}
+@media(prefers-reduced-motion:reduce){.shell .home-launch .launch-tile,.shell .product,.shell #catalog .premium-categories button{transition:none}}
+
+/* 26 Dec: broad department storefront. Two columns on phones, no repeated flat grids. */
+.department-shell{margin:10px 0 16px}.department-shell h2,.department-landing h2{font-size:clamp(20px,3vw,28px);letter-spacing:-.02em;margin:0 0 12px;color:#173e2b}
+.department-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.department-tile{position:relative;min-width:0;min-height:112px;display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,38%);align-items:center;gap:5px;overflow:hidden;border-radius:14px;text-align:left;padding:14px 10px;background:linear-gradient(145deg,#fffdf5,#f3ecda);border:1px solid #d9cbab;box-shadow:0 4px 13px #173e2b13;transition:box-shadow .15s,border-color .15s}
+.department-tile:first-child{background:linear-gradient(145deg,#e8eedb,#d9e6d0);border-color:#a7bea3}
+.department-tile:hover,.department-tile:focus-visible{border-color:#9f7e43;box-shadow:0 4px 20px #173e2b22}
+.department-tile-label{font-size:clamp(15px,2vw,20px);line-height:1.16;font-weight:750;overflow-wrap:anywhere;align-self:center;z-index:1}
+.department-tile img{display:block;width:100%;height:82px;object-fit:cover;border-radius:10px;box-shadow:0 2px 9px #213c2818}
+.department-tile.electronics-tile img{object-fit:contain;background:#fffdf6}
+.department-arrow{position:absolute;font-weight:bold;font-size:22px;line-height:1;right:8px;bottom:3px;color:#846c40}
+.department-all{display:flex;justify-content:space-between;align-items:center;width:100%;margin:12px 0 0;min-height:48px;border:1px solid #b9c8b9;color:#173e2b;border-radius:12px;background:#fffdf7;padding:10px 15px;font-size:16px;font-weight:700}
+.department-all span{font-size:24px;line-height:1}
+.department-services{margin-top:18px}.department-services h3{font-size:15px;font-weight:700;margin:0 0 7px;color:#536455}
+.department-services>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.department-service{display:flex;align-items:center;justify-content:space-between;gap:7px;border:1px solid #dfd4b9;border-radius:10px;padding:10px 12px;background:#fffdf6;min-height:44px;line-height:1.2;font-weight:650;font-size:14px}
+.department-service span{font-size:21px;color:#846c40}
+.department-landing{grid-column:1/-1}.department-landing p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.dept-subnav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px;padding:0 0 7px}
+.dept-subnav button{min-height:44px;padding:7px 12px;background:#fffdf6;border:1px solid #d9cbab;border-radius:10px;font-weight:650;line-height:1.2}
+.dept-subnav button[aria-pressed=true]{background:#173e2b;color:#fff7df;border-color:#173e2b}
+body.searching .department-shell{display:none}
+@media(max-width:700px){.department-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.department-tile{min-height:96px;grid-template-columns:minmax(0,1fr) minmax(44px,33%);padding:10px 8px;gap:4px}.department-tile img{height:63px;border-radius:8px}.department-tile-label{font-size:15px}.department-arrow{font-size:18px;right:5px;bottom:3px}.department-services>div{gap:6px}.department-service{font-size:13px;padding:9px}.department-landing .department-tile{min-height:98px}.dept-subnav button{font-size:14px}}
+@media(max-width:360px){.department-tile{grid-template-columns:minmax(0,1fr) 40px}.department-tile-label{font-size:14px}.department-tile img{height:56px}.department-service{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.department-tile{transition:none}}
+.department-tile .tile-eve{position:absolute;bottom:4px;left:10px;max-width:calc(100% - 30px);z-index:2;color:#fffdf4;background:#294936;border-radius:8px;padding:3px 7px;font-size:10px;line-height:1.1;white-space:nowrap}
+.department-tile:has(.tile-eve){padding-bottom:23px}

@@ -1,3 +1,4 @@
+import {manualDispatch}from './manual-dispatch.mjs';
 // Owner 12.11: a supplier pressing «Есть отсутствующие позиции» picks WHICH item is missing, and that item is closed on the site
 // for the rest of the day (the next day it is back by itself — day_closures for today only). «Нет ничего» closes all of this
 // supplier's items in the order and marks his part missing, as the old button did.
@@ -15,8 +16,8 @@ export async function missingPicker(db,env,call,l,o,version,vendor=l.ref_id){if(
 export async function missCallback(db,env,call,c,l,p,o,user,buttonId){// the owner closes an item for a supplier (owner 18.11): the vendor comes from the button
  if(l.kind==='SUPPLIER'?p.vendor_id&&p.vendor_id!==l.ref_id:l.kind!=='OWNER'||!user?.owner||!p.vendor_id)fail('FORBIDDEN',403);const vendor=l.kind==='SUPPLIER'?l.ref_id:p.vendor_id,w=W(l.lang),tz=(await q(db,'SELECT timezone FROM cities WHERE id=?',o.city_id).first())?.timezone||'Asia/Tbilisi',rows=await linesOf(db,o,vendor);
  const groupMissing=async reason=>{const g=await q(db,'SELECT status FROM order_groups WHERE order_id=? AND vendor_id=?',o.id,vendor).first(),cur=await q(db,'SELECT version FROM orders WHERE id=?',o.id).first();if(g&&['WAITING','AVAILABLE','PREPARING'].includes(g.status))try{await action(db,{id:o.id,version:cur.version,command:'telegram-miss-all-'+buttonId,action:'missing',vendor_id:vendor,reason},user)}catch{}};
- if(p.action==='miss_all'){for(const r of rows)await closeForToday(db,r.product_id,vendor,tz);await groupMissing(w.missAll);await call(env,'sendMessage',{chat_id:l.chat_id,text:w.missClosed.replace('{name}',rows.map(r=>nameOf(r,l.lang)).join(', '))});return {ok:true}}
- const row=rows.find(r=>r.line_id===p.line_id);if(!row)fail('NOT_FOUND',404);await closeForToday(db,row.product_id,vendor,tz);
+ if(p.action==='miss_all'){if(!await manualDispatch(db,o))for(const r of rows)await closeForToday(db,r.product_id,vendor,tz);await groupMissing(w.missAll);await call(env,'sendMessage',{chat_id:l.chat_id,text:w.missClosed.replace('{name}',rows.map(r=>nameOf(r,l.lang)).join(', '))});return {ok:true}}
+ const row=rows.find(r=>r.line_id===p.line_id);if(!row)fail('NOT_FOUND',404);if(!await manualDispatch(db,o))await closeForToday(db,row.product_id,vendor,tz);
  if(row.availability!=='MISSING'){const cur=await q(db,'SELECT version FROM orders WHERE id=?',o.id).first();let marked=false;try{await action(db,{id:o.id,version:cur.version,command:'telegram-miss-'+buttonId,action:'line_missing',line_id:row.line_id},user);marked=true}catch{}
   // Before weighing (or in the step-by-step flow) a single line cannot be marked: the supplier's part is marked missing, as before.
   if(!marked)await groupMissing(w.missWhat.replace('{name}',nameOf(row,l.lang)))}
