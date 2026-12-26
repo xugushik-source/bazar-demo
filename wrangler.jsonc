@@ -1,6 +1,6 @@
 {
-  "name": "bazar-demo",
-  "main": "src/cloudflare.mjs",
+  "name": "bazar-dispatch-v2-test",
+  "main": "src/stage-cloudflare.mjs",
   "compatibility_date": "2026-10-01",
   "assets": {
     "directory": "public",
@@ -10,21 +10,15 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "bazar-db",
-      "database_id": "d8521961-406a-4f41-859d-155f20f76036",
+      "database_name": "bazar-dispatch-v2-test",
+      "database_id": "af6126bd-de09-4824-b5e4-1ad8eb260302",
       "migrations_dir": "migrations"
     }
   ],
   "workers_dev": true,
+  "preview_urls": false,
   "vars": {
-    "PUBLIC_STOREFRONT_ORIGIN": "https://xugushik-source.github.io",
     "BAZAR_OWNER_EMAIL": "owner@bazar.local",
-    "BAZAR_PUBLIC_ORIGIN": "https://bazar-demo.xugushik.workers.dev"
-  },
-  "triggers": {
-    "crons": [
-      "*/2 3-17 * * *",
-      "*/10 0-2,18-23 * * *"
-    ]
+    "BAZAR_PUBLIC_ORIGIN": "https://bazar-dispatch-v2-test.xugushik.workers.dev"
   }
 }
