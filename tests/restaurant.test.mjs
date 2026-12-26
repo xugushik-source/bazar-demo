@@ -96,7 +96,7 @@ test('home puts search first, then the four named Bazar entrances and the full d
  assert.match(app,/id="search".*?\$\{topCards\(\)\}/s);
  for(const name of ['products','restaurant','wholesale'])assert.ok(app.includes('data-filter="'+name+'" class="launch-tile"'));
  assert.match(app,/class="launch-tile" href="\.\/zabota\.html"/);
- assert.match(app,/class="category-row"/);assert.doesNotMatch(app,/aria-hidden="true">12\+/);
+ assert.match(app,/class="category-row(?: [^"]*)?"/);assert.doesNotMatch(app,/aria-hidden="true">12\+/);
  assert.match(app,/class="sheet-close".*?t\('backUi'\)/);
 });
 
