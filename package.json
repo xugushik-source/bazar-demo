@@ -12,7 +12,7 @@
     "build": "wrangler deploy --dry-run --outdir dist",
     "prebuild": "node tools/prepare-public.mjs",
     "build:pages": "node tools/prepare-public.mjs && node tools/build-pages.mjs",
-    "deploy": "(wrangler d1 migrations apply DB --remote || echo 'WARNING: migrations were not applied (database unavailable?); releasing the code anyway') && wrangler deploy --keep-vars",
+    "deploy": "node tools/prepare-public.mjs && wrangler d1 migrations apply DB --remote && wrangler d1 execute DB --remote --command \"INSERT INTO app_config(key,value) VALUES('staging-only-db','dispatch-v2-isolated-20261226'),('manual-dispatch-v2','1'),('order_hours','0-1440') ON CONFLICT(key) DO UPDATE SET value=excluded.value\" && wrangler deploy --keep-vars",
     "connect:api": "node --use-env-proxy tools/connect-api.mjs"
   },
   "devDependencies": {
