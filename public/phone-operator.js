@@ -1,4 +1,4 @@
-import {searchProducts,parseOrderText,selectionFor,orderTextWords} from './order-text.js';
+import {searchProducts,parseOrderText,selectionFor,orderTextWords} from './order-text.js?v=parser-dec26-fix';
 // Uses the public quote/slot contracts and the existing order engine.
 export async function phoneOperator(tab,c){
  if(tab!=='phoneOperator'||!c.user?.owner)return false;

@@ -1,10 +1,10 @@
 import {mainDepartments,groceryDepartments,departmentChildren,categoriesIn,isDepartment,departmentArt,sectionTitle,navCopy,isKnownRoute,commonParent} from './department-nav.js?v=grouped-dec26';
-import {mountVoiceOrder,voiceWords} from './customer-voice-order.js?v=voice-dec26';
+import {mountVoiceOrder,voiceWords} from './customer-voice-order.js?v=parser-dec26-fix';
 import {mountProcurement,procurementWords}from './procurement-owner.js';
-import {mountDispatchEditor,dispatchWords} from './dispatch-owner.js';
-import {searchProducts,orderTextWords} from './order-text.js?v=voice-dec26';
+import {mountDispatchEditor,dispatchWords} from './dispatch-owner.js?v=parser-dec26-fix';
+import {searchProducts,orderTextWords} from './order-text.js?v=parser-dec26-fix';
 import {basketReceiptHTML,submitBasketReceipt} from './basket-receipts.js?v=first-advance';
-import {phoneOperator} from './phone-operator.js?v=premium-preview-1';
+import {phoneOperator} from './phone-operator.js?v=parser-dec26-fix';
 import {entryReady}from './entry.js?v=entry-5';
 import {operations,opKeys,opLabel,opText}from './operations.js';import {sources}from './sources.js';import {customers}from './customers.js';
 import {botWords}from './bot-words.js';

@@ -1,5 +1,5 @@
 import {words} from './i18n.js';
-import {phoneOperator} from './phone-operator.js?v=premium-preview-1';
+import {phoneOperator} from './phone-operator.js?v=parser-dec26-fix';
 let lang=localStorage.getItem('bazar.operator.lang')||'ru';if(!words[lang])lang='ru';
 let city=localStorage.getItem('bazar.operator.city')||'akhalkalaki',user,data;
 const $=s=>document.querySelector(s),x=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),t=k=>words[lang][k]||words.ru[k]||k;

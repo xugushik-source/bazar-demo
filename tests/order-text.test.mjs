@@ -31,3 +31,31 @@ test('natural Russian dictation handles inflections, conjunction and half a kilo
  assert.equal(rows.length,2);assert.equal(rows[0].amount,2);assert.equal(rows[0].unit,'kg');assert.equal(rows[0].choices[0].id,'apple');assert.equal(rows[1].unit,'g');assert.equal(rows[1].amount,500);assert.deepEqual(rows[1].choices.map(p=>p.id),['tomato']);
  const grams=parseOrderText('500 граммов помидоров',[tomato,jar]);assert.equal(grams[0].unit,'g');assert.deepEqual(grams[0].choices.map(p=>p.id),['tomato']);
 });
+
+test('Armenian and Georgian typed and dictated two-product orders use the shared parser',async()=>{
+ const {spokenOrderText}=await import('../public/customer-voice-order.js');
+ const apple=p('apple',{ru:'Яблоки',hy:'Խնձոր',ka:'ვაშლი'});
+ const tomato=p('tomato',{ru:'Помидоры',hy:'Լոլիկ',ka:'პომიდორი'});
+ const jar=p('jar',{ru:'Помидоры маринованные',hy:'Մարինացված լոլիկ',ka:'დამარინადებული პომიდორი'},{mode:'EACH'});
+ const phrases=[
+  'два килограмма яблок и полкило помидоров',
+  'երկու կիլոգրամ խնձոր և կես կիլոգրամ լոլիկ',
+  'երկու կիլոգրամ խնձոր եւ կես կիլո լոլիկ',
+  'ორი კილოგრამი ვაშლი და ნახევარი კილოგრამი პომიდორი',
+  '2 կգ խնձոր և 500 գ լոլիկ',
+  '2 կգ խնձոր եւ 500 գ լոլիկ',
+  '2 კგ ვაშლი და 500 გ პომიდორი',
+  '2 კგ ვაშლი და 500 გრ პომიდორი',
+  '2 կգ խնձոր և 0,5 կգ լոլիկ'
+ ];
+ for(const phrase of phrases){
+  for(const input of [phrase,spokenOrderText(phrase)]){
+   const rows=parseOrderText(input,[apple,tomato,jar]);
+   assert.equal(rows.length,2,phrase);
+   assert.deepEqual(rows.map(r=>r.chosen?.id),['apple','tomato'],phrase);
+   assert.deepEqual(rows.map(r=>r.selection),[{grams:2000},{grams:500}],phrase);
+  }
+ }
+ const [unquantified]=parseOrderText('լոլիկ',[tomato]);
+ assert.equal(unquantified.selection,null);
+});

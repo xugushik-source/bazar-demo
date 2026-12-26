@@ -57,9 +57,12 @@ export function selectionFor(product,amount,unit){
  if(p.mode==='EACH'&&(!unit||unit==='count')&&Number.isSafeInteger(amount))return {count:amount};
  return null;
 }
+// Normalize a small set of spoken numerals without guessing unspecified order quantities.
+export function spokenOrderText(text){const map={один:'1',одна:'1',одну:'1',два:'2',две:'2',три:'3',четыре:'4',пять:'5',мեկ:'1',երկու:'2',երեք:'3',չորս:'4',հինգ:'5',ერთი:'1',ორი:'2',სამი:'3',ოთხი:'4',ხუთი:'5'};return String(text??'').replace(/(^|\s)(один|одна|одну|два|две|три|четыре|пять|մեկ|երկու|երեք|չորս|հինգ|ერთი|ორი|სამი|ოთხი|ხუთი)(?=\s)/giu,(m,p,x)=>p+(map[x.toLowerCase()]||x)).replace(/(^|[\s;,\n])пол(?:кило(?:грамма)?|килограмма)(?=\s)/giu,'$1 500 г').replace(/(^|[\s;,\n])(?:կես\s+կիլո(?:գրամ)?|ნახევარი\s+კილო(?:გრამი)?)(?=\s)/giu,'$1 500 g').replace(/(^|[;,\n]\s*)килограмм(?=\s)/giu,'$1 1 кг');}
+const conjunctionPattern=new RegExp('\\s+(?:и|և|եւ|და)\\s+(?=\\d+(?:[.,]\\d+)?\\s*(?:'+unitPattern+')(?:\\s|$))','giu');
 export function parseOrderText(text,products){
  const valid=products.filter(p=>p.available>0&&!['SOON','REQUEST'].includes(p.profile?.mode));
- return String(text).slice(0,12000).replace(/\s+(?:и|և|და)\s+(?=\d+(?:[.,]\d+)?\s*(?:кг|килограмм|грамм|гр|г|шт|kg|pcs?|կգ|կիլոգրամ|գրամ|հատ|კგ|კილოგრამი|გრამი|ცალი))/giu,'; ').split(/\r?\n|;|,(?!\d)/).map(s=>s.trim()).filter(Boolean).slice(0,100).map(line=>{
+ return spokenOrderText(String(text).slice(0,12000)).replace(conjunctionPattern,'; ').split(/\r?\n|;|,(?!\d)/).map(s=>s.trim()).filter(Boolean).slice(0,100).map(line=>{
   const {query,amount,unit}=splitOrderLine(line.replace(/^(?:(?:мне|хочу|добавьте|пожалуйста)\s+)+/iu,'')),rankedAll=rankedProducts(valid,query),weighted=rankedAll.filter(r=>r.product.profile?.mode==='WEIGHED'),ranked=['kg','g'].includes(unit)&&weighted.length?weighted:rankedAll,choices=ranked.slice(0,12).map(r=>r.product);
   // Exact unique names or a single strong weighted match may be preselected; confirmation is always required.
   const exact=ranked[0]?.score===1000&&ranked[1]?.score!==1000;
