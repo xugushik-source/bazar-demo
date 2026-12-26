@@ -1,3 +1,4 @@
+import {manualDispatch}from './manual-dispatch.mjs';
 // Owner 10.11: «полный контроль». The owner names the courier (or changes him), presses any stuck step for whoever forgot
 // («Готово» for a supplier — the ordered weight stands for the weighed one; «Забрал / Выехал / Доставил» for the courier),
 // and a stuck order first reminds the one who has to press (3 min), then the owner (6 min) with the buttons to do it himself.
@@ -20,14 +21,14 @@ export async function driversFor(db,city){const c=clock('Asia/Tbilisi'),list=(aw
  return list.sort((a,b)=>b.on-a.on)}
 // The owner's control buttons for one order (his order card and the 6-minute reminder). `o` is the order row or its view.
 export async function ownerRows(db,l,o,addButton){const w=W(l.lang),rows=[],btn=async(a,label,x={})=>rows.push([await addButton(db,l,o,a,label,x)]);if(['COMPLETED','CANCELLED'].includes(o.status))return rows;
- if(o.fulfillment==='delivery'&&!['PICKED_UP','OUT_FOR_DELIVERY'].includes(o.status))await btn('ctl_pick',o.driver_id?w.reassign:w.assign);
+ const manual=await manualDispatch(db);if(o.fulfillment==='delivery'&&!['PICKED_UP','OUT_FOR_DELIVERY'].includes(o.status)&&(!manual||o.confirmed&&o.status!=='AWAITING_APPROVAL'))await btn('ctl_pick',o.driver_id?w.reassign:w.assign);
  if(o.confirmed&&['WEIGHING','ASSEMBLING'].includes(o.status)){const arr=v=>Array.isArray(v)?v:parse(v,[])||[],quotes=arr(o.quotes),avail=typeof o.availability==='string'?parse(o.availability,{}):o.availability||{},done=new Set([...arr(o.actuals),...arr(o.weighing)].map(a=>a.line_id));// a view (arrays) or a raw order row (JSON text) — the reminders pass the row
  for(const g of(await q(db,"SELECT g.vendor_id,v.names FROM order_groups g JOIN vendors v ON v.id=g.vendor_id WHERE g.order_id=? AND g.status NOT IN('READY','MISSING') ORDER BY v.id",o.id).all()).results){const n=parse(g.names,{}),vn=n[l.lang]||n.ru||g.vendor_id;
   // Owner 18.11: the supplier weighs on the scale and tells the owner — the owner enters it for him, one item at a time, and can close an item for him
   if(quotes.some(x=>x.vendor_id===g.vendor_id&&['WEIGHED','WHOLE_BY_WEIGHT'].includes(x.mode)&&avail[x.line_id]!=='MISSING'&&!done.has(x.line_id)))await btn('own_weigh',w.forWeigh.replace('{v}',vn),{vendor_id:g.vendor_id});
   await btn('own_missing',w.forMissing.replace('{v}',vn),{vendor_id:g.vendor_id});await btn('force_ready',w.forReady.replace('{v}',n[l.lang]||n.ru||g.vendor_id),{vendor_id:g.vendor_id})}}
  // Owner 18.11: the order again, as a NEW message, in a supplier's group — an edit of the old card gives him no notification
- for(const g of(await q(db,"SELECT g.vendor_id,v.names FROM order_groups g JOIN vendors v ON v.id=g.vendor_id WHERE g.order_id=? ORDER BY v.id",o.id).all()).results){const n=parse(g.names,{});await btn('own_resend',w.forResend.replace('{v}',n[l.lang]||n.ru||g.vendor_id),{vendor_id:g.vendor_id})}
+ if(!manual||o.confirmed&&o.status!=='AWAITING_APPROVAL')for(const g of(await q(db,"SELECT g.vendor_id,v.names FROM order_groups g JOIN vendors v ON v.id=g.vendor_id WHERE g.order_id=? ORDER BY v.id",o.id).all()).results){const n=parse(g.names,{});await btn('own_resend',w.forResend.replace('{v}',n[l.lang]||n.ru||g.vendor_id),{vendor_id:g.vendor_id})}
  const step=o.fulfillment==='delivery'&&o.driver_id&&courierStep[o.status];if(step)await btn('own_'+step,w[{pickup:'forPickup',depart:'forDepart',deliver:'forDeliver'}[step]]);
  return rows}
 // A courier named by the owner: a dispatcher (taxi firm) is asked in his own chat for the courier's name and the car, as after «Беру».
