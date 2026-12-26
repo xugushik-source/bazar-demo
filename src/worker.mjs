@@ -1,3 +1,6 @@
+import {sendProcurementConfirmation}from './supplier-check.mjs';import {telegramCall}from './telegram.mjs';
+import {saveProcurementOffer,confirmProcurementOffers,procurementOfferList,saveProcurementTariff,saveProcurementRoute,procurementOptions,selectProcurement} from './procurement.mjs';
+import {manualDispatch}from './manual-dispatch.mjs';import {capability,ownerProposalPreview}from './commerce.mjs';
 import {roundOptPrice}from '../public/opt-price.js';
 import {prepayVisibleSql} from './order-prepay.mjs';
 import { ownerRecovery } from './owner-recovery.mjs';
@@ -48,12 +51,14 @@ export async function handle(req,env,ctx){try{
  if(p==='/api/manage/doll-requests'&&req.method==='GET')return reply(await dollRequests(db,user,url.searchParams.get('cursor')));
  if(p==='/api/manage/doll-request-photo'&&req.method==='GET')return await dollPhoto(db,user,url.searchParams.get('id'));
  if(p==='/api/manage/doll-requests/status'&&b)return reply(await dollStatus(db,user,b));
- if(p==='/api/bootstrap'&&req.method==='GET')return reply({brand:config.brand,contact:{phone:config.phone,address:config.address},demo:config.demo,advertising:await advertising(db),cities:(await db.prepare('SELECT * FROM cities WHERE active=1 ORDER BY id').all()).results.map(c=>({...c,names:parse(c.names)})),user,manual_card_transfer_cities:await receivingCardCities(db,env),integrations:{telegram:configured(env)?'CONFIGURED':'DISABLED',googleSheets:'DISABLED',acquiring:false}});
+ if(p==='/api/bootstrap'&&req.method==='GET')return reply({brand:config.brand,contact:{phone:config.phone,address:config.address},demo:config.demo,advertising:await advertising(db),cities:(await db.prepare('SELECT * FROM cities WHERE active=1 ORDER BY id').all()).results.map(c=>({...c,names:parse(c.names)})),user,manual_card_transfer_cities:await receivingCardCities(db,env),voice_order:await manualDispatch(db),manual_dispatch:!!user?.owner&&await manualDispatch(db),integrations:{telegram:configured(env)?'CONFIGURED':'DISABLED',googleSheets:'DISABLED',acquiring:false}});
  if(p==='/api/delivery-zones'&&req.method==='GET'){const c=await q(db,'SELECT id,delivery_fee FROM cities WHERE id=? AND active=1',url.searchParams.get('city')).first();if(!c)fail('NOT_FOUND',404);return reply({delivery_fee:c.delivery_fee,zones:(zones[c.id]||[]).map(z=>({...z,free_from:null}))});}
- if(p==='/api/catalog'&&req.method==='GET')return reply(await cachedCatalog(db,'c:delivery-dec25:'+url.searchParams.get('city')+':'+clock('Asia/Tbilisi').day,()=>catalog(db,url.searchParams.get('city'))));
+ if(p==='/api/catalog'&&req.method==='GET')return reply(await cachedCatalog(db,'c:delivery-dec25:'+url.searchParams.get('city')+':'+clock('Asia/Tbilisi').day+':'+(await manualDispatch(db)?'manual':'classic'),()=>catalog(db,url.searchParams.get('city'))));
  if(p==='/api/slots'&&req.method==='GET')return reply(await slots(db,url.searchParams.get('city'),url.searchParams.get('day'),url.searchParams.get('products')||'',url.searchParams.get('lead')||0));
  if(p==='/api/promotions'&&req.method==='GET')return reply(await listPromotions(db,url.searchParams.get('city')));
  if(p==='/api/manage/order/share'&&b)return reply(await createOrderShare(db,user,b));
+ if(p==='/api/manage/order/proposal-preview'&&b)return reply(await ownerProposalPreview(db,b,user));
+ if(p==='/api/manage/order/customer-view'&&b){if(!user?.owner)fail('FORBIDDEN',403);const {o}=await access(db,b.id,user);return reply(await orderView(db,o.id,null,await capability(db,o.id)));}
  if(p==='/api/order/share'&&b)return reply(await redeemOrderShare(db,b));
  if(p==='/api/order/shared-payment'&&b)return reply(await selectSharedPayment(db,b,city=>receivingCardsConfigured(db,env,city)));
  if(p==='/api/order/referral'&&b)return reply(await referralInfo(db,b));
@@ -82,6 +87,7 @@ export async function handle(req,env,ctx){try{
  if(p==='/api/logout'&&b){const cookie=(req.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('bazar_session='))?.slice(14);if(cookie)await q(db,'DELETE FROM sessions WHERE hash=?',await sha(cookie)).run();return reply({ok:true},200,{'Set-Cookie':'bazar_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});}
  if(p==='/api/join'&&b){const invite=await q(db,'SELECT * FROM invites WHERE hash=? AND used=0 AND expires>?',await sha(text(b.invite,100,true)),Date.now()).first();if(!invite)fail('INVALID_INVITE',409);const password=text(b.password,200,true);if(password.length<12)fail('PASSWORD_TOO_SHORT');const id=uuid(),salt=token(),email=text(b.email,200,true).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))fail('INVALID_INPUT');const account=q(db,'INSERT INTO users(id,email,name,hash,salt) VALUES(?,?,?,?,?)',id,email,text(b.name,100,true),await passwordHash(password,salt),salt);
  await db.batch([q(db,'UPDATE invites SET used=1 WHERE hash=? AND used=0',invite.hash),db.prepare('INSERT INTO guards(value) VALUES(changes())'),account,q(db,'INSERT INTO memberships(user_id,vendor_id,role) VALUES(?,?,?)',id,invite.vendor_id,invite.role),db.prepare('DELETE FROM guards')]);return reply({ok:true});}
+ if(p.startsWith('/api/manage/dispatch/v2/')){if(!user)fail('LOGIN_REQUIRED',401);const sub=p.split('/').pop();if(sub==='offers'&&req.method==='GET')return reply(await procurementOfferList(db,Object.fromEntries(url.searchParams),user));if(!b)fail('METHOD_NOT_ALLOWED',405);if(sub==='offer')return reply(await saveProcurementOffer(db,b,user));if(sub==='offer-confirm')return reply(await confirmProcurementOffers(db,b,user));if(sub==='offer-send')return reply(await sendProcurementConfirmation(db,env,telegramCall,b,user));if(sub==='tariff')return reply(await saveProcurementTariff(db,b,user));if(sub==='route')return reply(await saveProcurementRoute(db,b,user));if(sub==='options')return reply(await procurementOptions(db,b,user));if(sub==='select')return reply(await selectProcurement(db,b,user));fail('NOT_FOUND',404)}
  if(p==='/api/manage/dispatch/board'||p==='/api/manage/dispatch/assign'){if(!user)fail('LOGIN_REQUIRED',401);if(!user.owner)fail('FORBIDDEN',403);
    if(p==='/api/manage/dispatch/board')return reply(await dispatchBoard(db,b||{}));
    return reply(await assignMany(db,b||{},user))}
