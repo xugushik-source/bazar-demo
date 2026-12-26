@@ -91,12 +91,12 @@ test('owner 24.11: Karo (fruit and vegetables) delivers in the evening by its ow
   if(other){const m=await call(e,`slots?city=${cid}&day=${day}&products=${karo},${other}`);assert.ok(Math.max(...m.slots.map(s=>s.minute))<=1060,'with Artur: the usual 18:00 cap')}
   const c=await call(e,'catalog?city='+cid);assert.deepEqual(c.city.evening_vendors,['akhalkalaki-karo'])}finally{if(prev!==undefined)process.env.BAZAR_IGNORE_ORDER_HOURS=prev}}finally{e.DB.close()}});
 
-test('home puts search first, then the four named Bazar entrances and the full department list',()=>{
- const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+test('home puts search first, then six broad departments, services and a full-catalog path',async()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),{mainDepartments}=await import('../public/department-nav.js');
  assert.match(app,/id="search".*?\$\{topCards\(\)\}/s);
- for(const name of ['products','restaurant','wholesale'])assert.ok(app.includes('data-filter="'+name+'" class="launch-tile"'));
- assert.match(app,/class="launch-tile" href="\.\/zabota\.html"/);
- assert.match(app,/class="category-row(?: [^"]*)?"/);assert.doesNotMatch(app,/aria-hidden="true">12\+/);
+ assert.deepEqual(mainDepartments,['products','restaurant','wholesale','homemarket','electronics','auto']);
+ assert.match(app,/class="department-service" href="\.\/zabota\.html"/);
+ assert.match(app,/mainDepartments\.map\(navTile\)/);assert.doesNotMatch(app,/class="more-departments"/);
  assert.match(app,/class="sheet-close".*?t\('backUi'\)/);
 });
 
@@ -186,7 +186,7 @@ test('owner 26.11: the lamb ribs shashlik is back as it was (hidden by 0133, sho
  const mine=c.products.filter(p=>p.vendor_id==='akhalkalaki-forel');for(const s of forelSets.filter(s=>s[4].some(([k])=>forelLambBack.includes(k))))assert.ok(setInfo(c.products,mine.find(p=>p.id===pid('forel_'+s[0]))).lines.every(l=>l.product),s[0]+': the set shows all its dishes')}finally{e.DB.close()}});
 
 test('owner 29.11: a direct link opens a section — …/#restaurant',()=>{const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.match(app,/if\(chipGroups\.some\(\(\[g\]\)=>g===id\)\)\{filter=id;renderProducts\(\)/);assert.match(app,/\['restaurant',/)});
+ assert.match(app,/if\(isKnownRoute\(id,chipGroups,data.categories\)\|\|id==='groceryall'\)\{filter=id;renderProducts\(\)/);assert.match(app,/\['restaurant',/)});
 
 test('owner 03.12: «Автотовары» — 605 goods of David (Avtandil) in 12 sections, his markup tiers, no purchase price public, search by car make, neutral picture without a photo; migration equals the generator',async()=>{
  const {autoSql,autoProducts,autoPrice,autoVendor}=await import('../src/auto-parts.mjs'),{autoCategoryIds}=await import('../public/auto-parts.js');
