@@ -10134,5 +10134,44 @@
     "sha256": "8f5cba58a148fc7eaa27e6d392ce921e6011d23ec96ed6333ecfe0e7ea986112",
     "verified": "2026-12-27",
     "note": "Manufacturer catalogue page 23 (printed page 19), exact Iksir Black Siyah 3 L; barcode 8682911360316. Cropped only the actual product from its official packshot."
+  },
+  {
+    "key": "amul-fruit-murcott",
+    "source": "https://commons.wikimedia.org/wiki/File:Murcott_coupe.jpg",
+    "cdn": "https://upload.wikimedia.org/wikipedia/commons/2/21/Murcott_coupe.jpg",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "license_name": "CC BY 4.0",
+    "author": "Jpbrigand",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Murcott_coupe.jpg",
+    "file": "public/media/amul-fruit-murcott.jpg",
+    "sha256": "8c6c4333172379321724e8b3cd5dab531ae2188db634e01db85afe1a531071c9",
+    "verified": "2026-12-27",
+    "note": "Verified exact cultivar in Commons file description. Real reference photograph; resized, padded only; not supplier batch photo. Derivative remains licensed under CC BY 4.0."
+  },
+  {
+    "key": "amul-fruit-clementine",
+    "source": "https://commons.wikimedia.org/wiki/File:Clementines_%2801014%29s.jpg",
+    "cdn": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Clementines_%2801014%29s.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "license_name": "CC BY-SA 4.0",
+    "author": "Rhododendrites",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Clementines_%2801014%29s.jpg",
+    "file": "public/media/amul-fruit-clementine.jpg",
+    "sha256": "b63182145dd35609113ae5dcbfc2fef3f2cf738ef808de931546950b3e901ef1",
+    "verified": "2026-12-27",
+    "note": "Verified exact cultivar in Commons file description. Real reference photograph; resized, padded only; not supplier batch photo. Derivative remains licensed under CC BY-SA 4.0."
+  },
+  {
+    "key": "amul-fruit-thompson",
+    "source": "https://commons.wikimedia.org/wiki/File:Thompson_seedless_grapes.JPG",
+    "cdn": "https://upload.wikimedia.org/wikipedia/commons/8/85/Thompson_seedless_grapes.JPG",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "license_name": "CC BY-SA 3.0",
+    "author": "Glane23",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/8/85/Thompson_seedless_grapes.JPG",
+    "file": "public/media/amul-fruit-thompson.jpg",
+    "sha256": "4da479608c1d47728bda86aa73be622b69b0e5b748955720ab05cf25b7c738fe",
+    "verified": "2026-12-27",
+    "note": "Verified exact cultivar in Commons file description. Real reference photograph; resized, padded only; not supplier batch photo. Derivative remains licensed under CC BY-SA 3.0."
   }
 ]
