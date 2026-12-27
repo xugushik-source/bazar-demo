@@ -8,5 +8,17 @@ export async function manualDispatch(db,order=null){
  const cutoff=(await db.prepare("SELECT value FROM app_config WHERE key='manual-dispatch-started-at'").first())?.value;
  return !cutoff||!order.created_at||order.created_at>=cutoff;
 }
-// Exact retail weights only for loose produce. Whole-by-weight products and wholesale keep their existing profile.
-export function manualRetailProfile(profile,category,enabled){if(!enabled||profile?.mode!=='WEIGHED'||profile.ws||!['fruit','vegetables','herbs','berries'].includes(category))return profile;return {...profile,minimum_g:1,order_step_g:1,suggested_order_g:1000,exact_order_weight:true,tolerance_bps:0,tolerance_cap_g:0};}
+// Exact retail weights for loose produce. Owner 27.12: new loose retail fruit
+// orders start at 500 g, while exact input remains available in single grams.
+// Historical quotes are retained separately and never change during weighing.
+export function manualRetailProfile(profile,category,enabled,{retainMinimum=false}={}){
+ if(profile?.mode!=='WEIGHED'||profile.ws)return profile;
+ const fruit=category==='fruit';
+ if(!enabled){
+  if(!fruit||retainMinimum||profile.minimum_g>=500)return profile;
+  const step=profile.order_step_g||1,min=profile.minimum_g||1;
+  return {...profile,minimum_g:min+Math.ceil((500-min)/step)*step};
+ }
+ if(!['fruit','vegetables','herbs','berries'].includes(category))return profile;
+ return {...profile,minimum_g:fruit?(retainMinimum?profile.minimum_g:500):1,order_step_g:1,suggested_order_g:1000,exact_order_weight:true,tolerance_bps:0,tolerance_cap_g:0};
+}

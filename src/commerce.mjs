@@ -58,7 +58,14 @@ export async function priceBasket(db,b,credits=new Map()){
  const promos=await promotionMap(db,c.id),manual=await manualDispatch(db),seen=new Set(),lines=[];
  for(const item of b.items){if(seen.has(item.product_id))fail('DUPLICATE_LINE');seen.add(item.product_id);
  let p=await q(db,'SELECT p.* FROM products p JOIN vendors v ON v.id=p.vendor_id WHERE p.id=? AND v.city_id=? AND p.active=1 AND v.active=1',item.product_id,c.id).first();if(p)p=promotionPrice(p,promos);if(!p)fail('PRODUCT_UNAVAILABLE',409);if(['REQUEST','SOON'].includes(parse(p.profile,{}).mode))fail('PRODUCT_UNAVAILABLE',409);// owner 10.11: pre-order only, price by season and weight
- const profile=manualRetailProfile(ownerProfile(parse(p.profile,{}),p.category),p.category,manual);p=optPriced(p,profile);const product={...profile,...(b.exact_order_weight===true?{exact_order_weight:true}:{}),id:p.id,variant_id:p.id,currency:c.currency,...(weighted(profile.mode)?{price_per_kg_minor:p.price}:{price_per_unit_minor:p.price})};
+ const originalProfile=ownerProfile(parse(p.profile,{}),p.category);
+ let profile=manualRetailProfile(originalProfile,p.category,manual);
+ // Only internal edits of a previously reserved sub-500g fruit line can keep
+ // its old quantity. The reservation may include up to 20% tolerance.
+ // New customer quotes/orders have no reservation credit.
+ const oldReserve=credits.get(p.id),requested=item.selection?.grams;
+ if(p.category==='fruit'&&profile.mode==='WEIGHED'&&!profile.ws&&oldReserve>0&&oldReserve<600&&requested<500&&requested<=oldReserve)profile=manual?{...profile,minimum_g:1}:originalProfile;
+ p=optPriced(p,profile);const product={...profile,...(b.exact_order_weight===true?{exact_order_weight:true}:{}),id:p.id,variant_id:p.id,currency:c.currency,...(weighted(profile.mode)?{price_per_kg_minor:p.price}:{price_per_unit_minor:p.price})};
  let line;try{line=quote(product,item.selection,p.id)}catch(e){fail(e.message||'INVALID_SELECTION')}
  const reserve=weighted(line.mode)?line.max_g:line.count;
  if(reserve>p.stock-p.reserved+(credits.get(p.id)||0))fail('OUT_OF_STOCK',409);
@@ -70,7 +77,7 @@ export async function priceBasket(db,b,credits=new Map()){
 async function ownerProposalBasket(db,o,items,oldLines){
  const credits=new Map(oldLines.map(l=>[l.product_id,l.reserved]));const basket=await priceBasket(db,{city_id:o.city_id,items,exact_order_weight:true},credits);
  for(let i=0;i<basket.lines.length;i++){const live=basket.lines[i],old=oldLines.find(l=>l.product_id===live.product_id);if(!old)continue;
-  const past=parse(old.quote),p=manualRetailProfile({...past.product,exact_order_weight:true},past.category,true);let line;try{line=quote(p,live.selection,past.line_id)}catch(e){fail(e.message||'INVALID_SELECTION')}
+  const past=parse(old.quote),p=manualRetailProfile({...past.product,exact_order_weight:true},past.category,true,{retainMinimum:true});let line;try{line=quote(p,live.selection,past.line_id)}catch(e){fail(e.message||'INVALID_SELECTION')}
   const reserve=weighted(line.mode)?line.max_g:line.count;if(reserve>live.reserve) {const row=await q(db,'SELECT stock,reserved FROM products WHERE id=?',live.product_id).first();if(!row||reserve>row.stock-row.reserved+(credits.get(live.product_id)||0))fail('OUT_OF_STOCK',409)}
   basket.lines[i]={...line,names:past.names,vendor_id:live.vendor_id,category:past.category,product_version:live.product_version,reserve,cost:old.cost};
  }

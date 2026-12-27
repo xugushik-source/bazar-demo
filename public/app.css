@@ -382,3 +382,19 @@ body.sheet-open #products{scroll-padding-top:135px}
 .catalog-voice-status[hidden],.catalog-voice-status button[hidden]{display:none}
 .catalog-voice-status button{display:block;min-height:44px;margin-top:4px;padding:5px 12px;border:1px solid #9bb7a4;border-radius:10px;background:#fff;color:#173c29}
 .shell #catalog .section-head{flex-wrap:wrap}
+
+/* Shopper +/- buttons use practical weight increments; the number field
+   retains its exact server-valid value and keyboard input. */
+.weight-entry>label{display:block;margin:0 0 6px}
+.weight-stepper,.cart-weight-stepper{display:flex;align-items:center;gap:8px}
+.weight-stepper>button,.cart-weight-stepper>button{flex:none;min-width:44px;min-height:44px;padding:0;border:1px solid #9bb7a4;border-radius:10px;background:#fff;color:#173c29;font-size:24px;line-height:1}
+.weight-stepper>input{flex:1;width:0;min-width:0;margin:0;min-height:44px;text-align:center;font-size:18px;appearance:textfield;-moz-appearance:textfield}
+.weight-stepper>input::-webkit-inner-spin-button,.weight-stepper>input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.cart-weight-stepper{margin:6px 0 0}
+
+.row.cart-weighed-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;column-gap:10px;row-gap:6px}
+.row.cart-weighed-row img{width:48px;height:48px}
+.cart-weighed-actions{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cart-weighed-actions .cart-weight-stepper{margin:0}
+.cart-weighed-actions>button{min-height:44px}
+.weight-minimum{display:block;color:var(--muted);font-size:13px;margin-top:5px}
