@@ -372,3 +372,13 @@ body.sheet-open #catalog .section-head{display:none}
 .sheet-search [data-clear-section-search]{flex:none;min-width:44px;min-height:44px;margin:0;padding:0;border:1px solid #a5b9a8;border-radius:10px;background:#fff;color:#173c29;font-size:24px;line-height:1}
 .sheet-search [data-clear-section-search][hidden]{display:none}
 body.sheet-open #products{scroll-padding-top:135px}
+
+/* One microphone beside each visible search, with accessible status/fallback. */
+.shell #catalog .section-head .search{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+.shell #catalog .section-head .search input{flex:1;min-width:0;font-size:16px}
+[data-catalog-mic]{display:grid;place-items:center;flex:none;width:46px;height:46px;padding:0;border:1px solid #a5b9a8;border-radius:12px;background:#fff;color:#173c29}
+[data-catalog-mic][aria-pressed="true"]{background:#254637;color:white;border-color:#254637}
+.catalog-voice-status{flex:0 0 100%;width:100%;font-size:13px;line-height:1.4;color:#173c29;padding:4px 0}
+.catalog-voice-status[hidden],.catalog-voice-status button[hidden]{display:none}
+.catalog-voice-status button{display:block;min-height:44px;margin-top:4px;padding:5px 12px;border:1px solid #9bb7a4;border-radius:10px;background:#fff;color:#173c29}
+.shell #catalog .section-head{flex-wrap:wrap}
