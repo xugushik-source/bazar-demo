@@ -8,3 +8,14 @@ export async function closedToday(db,day){try{return new Set((await db.prepare('
 export async function closedOnDay(db,day){try{return new Set((await db.prepare('SELECT product_id FROM day_closures WHERE day=?').bind(day).all()).results.map(r=>r.product_id))}catch{return new Set()}}
 // «Ask first» dishes (profile.ask_availability, mode REQUEST: only WhatsApp / a call, never the cart) are shown the same way — the vendace.
 export const isPreorder=profile=>{const o=typeof profile==='string'?(()=>{try{return JSON.parse(profile)}catch{return {}}})():profile;return Number(o?.lead_minutes)>0||o?.ask_availability===1};
+
+// Only explicit supplier-stock groups share a product's availability. No name
+// guessing or cross-supplier closure.
+export async function supplierPairIds(db,productId,vendor){
+ const p=await db.prepare('SELECT profile FROM products WHERE id=? AND vendor_id=?').bind(productId,vendor).first();
+ let profile;try{profile=JSON.parse(p?.profile||'{}')}catch{return [productId]}
+ const group=profile?.supplier_stock_group;
+ if(profile?.supplier_stock_untracked!==true||!group)return [productId];
+ const rows=(await db.prepare("SELECT id FROM products WHERE vendor_id=? AND active=1 AND json_extract(profile,'$.supplier_stock_untracked')=1 AND json_extract(profile,'$.supplier_stock_group')=?").bind(vendor,group).all()).results;
+ return [...new Set([productId,...rows.map(r=>r.id)])];
+}

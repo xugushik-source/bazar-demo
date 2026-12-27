@@ -1,5 +1,6 @@
+import {supplierStockUnknown,supplierStockNotice} from './supplier-stock.js?v=supplier-untracked-dec27';
 import {fruitPhotoCredit} from './fruit-photo-credit.js?v=amul-fruit-dec27';
-import {searchProducts,orderTextWords} from './order-text.js?v=parser-dec26-fix';
+import {searchProducts,orderTextWords} from './order-text.js?v=supplier-untracked-dec27';
 import {roundOptPrice}from './opt-price.js';
 import {WHOLE_MAX_COUNT,weightPrice} from './weight-policy.js?v=ws-whole-v1';
 import {mediaVersions} from './media-versions.js?v=amul-fruit-dec27';
@@ -123,7 +124,7 @@ function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=m
  (noPrice?'':out?`<p class="ws-out">${ctx.esc(t('wsNoStock'))}</p>`:
  `<div class="ws-qty"><button type="button" data-ws="dec" data-id="${ctx.esc(p.id)}" aria-label="−" ${q<=w.min?'disabled':''}>−</button><input type="number" inputmode="${weighed(p)?'decimal':'numeric'}" min="${w.min}" max="${ceiling(p)}" step="${w.step||1}" value="${q}" data-ws-qty="${ctx.esc(p.id)}" aria-label="${ctx.esc(U(p,'wsPcs'))}"><button type="button" data-ws="inc" data-id="${ctx.esc(p.id)}" aria-label="+" ${q>=ceiling(p)?'disabled':''}>+</button></div>`+
  `<p class="ws-warn" hidden>${ctx.esc(U(p,'wsMin').replace('{n}',w.min))}</p><p class="ws-total">${head?`<span class="ws-head-weight">${ctx.esc(headLabel(p,q,'wsHeadSelectedWeight'))}</span><br>`:''}${whole(p)?`<span class="ws-whole-weight">${ctx.esc(wholeText('wsWholeWeight',wholeWeight(p,q)))}</span><br>`:''}${ctx.esc(t(whole(p)?'estimated':'wsTotalFor'))}: <b>${ctx.money(cardTotal(p,q))}</b></p>${whole(p)?`<p class="ws-from">${ctx.esc(t('wsWholeSettlement'))}</p>`:''}`+
- `<button type="button" class="primary ws-add" data-ws="add" data-id="${ctx.esc(p.id)}">${ctx.esc(t(line?'wsUpdate':'wsAdd'))}</button>${line?`<p class="inbasket ws-in">${ctx.esc((head?t('wsHeadInCart'):U(p,'wsInCart')).replace('{n}',selected(p,line.selection)))}</p>`:''}`)+`${ctx.availabilityLink?.(p)||''}${fruitPhotoCredit(p.art,ctx.locale?.())}</article>`}
+ `<button type="button" class="primary ws-add" data-ws="add" data-id="${ctx.esc(p.id)}">${ctx.esc(t(line?'wsUpdate':'wsAdd'))}</button>${line?`<p class="inbasket ws-in">${ctx.esc((head?t('wsHeadInCart'):U(p,'wsInCart')).replace('{n}',selected(p,line.selection)))}</p>`:''}`)+`${ctx.availabilityLink?.(p)||''}${supplierStockUnknown(p.profile)?`<p class="bulk-hint">${ctx.esc(supplierStockNotice(ctx.locale?.()))}</p>`:''}${fruitPhotoCredit(p.art,ctx.locale?.())}</article>`}
 
 // Owner 06.12: every section and subsection has its own link: /?cat=wholesale&opt=<category>&brand=<brand>&man=<manufacturer>. The address bar follows the clicks; an unknown id falls back to the whole section.
 const ID=/^[a-z0-9_-]{1,40}$/;

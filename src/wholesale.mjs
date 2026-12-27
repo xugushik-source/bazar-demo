@@ -1,3 +1,4 @@
+import {supplierStockUnknown} from '../public/supplier-stock.js';
 import {optSalePrice,roundOptPrice}from '../public/opt-price.js';
 // «ОПТ» (owner 05.12): the owner's side of the wholesale section — categories, manufacturers, brands, goods, prices, stock, images, orders and profit.
 // Everything here is owner-only (the worker checks it before calling). The storefront gets its part from wholesale-public.mjs: no purchase price,
@@ -72,6 +73,7 @@ export async function saveProduct(db,b){
 // Stock: a number = what is really available now; empty = not known (it does not limit an order). The technical value is never shown.
 export async function setStock(db,b){
  const p=await q(db,'SELECT p.id,p.reserved,p.profile FROM products p JOIN ws_products w ON w.product_id=p.id WHERE p.id=?',String(b.product_id||'')).first();if(!p)fail('NOT_FOUND',404);
+ if(supplierStockUnknown(parse(p.profile,{}))){if(b.stock===null||b.stock==='')return {ok:true,known:false,available:null};fail('INVALID_ACTION',409)}
  if(b.stock===null||b.stock===''){await q(db,'UPDATE products SET stock=?,version=version+1 WHERE id=?',Math.max(WS_STOCK_UNKNOWN,p.reserved),p.id).run();await q(db,'UPDATE ws_products SET stock_known=0 WHERE product_id=?',p.id).run();return {ok:true,known:false}}
  const byWeight=gramStock(parse(p.profile,{}).mode);const n=byWeight?integer(Number(String(b.stock).replace(',','.'))*1000,0,1000000):integer(b.stock,0,1000000);await q(db,'UPDATE products SET stock=?,version=version+1 WHERE id=?',p.reserved+n,p.id).run();await q(db,'UPDATE ws_products SET stock_known=1 WHERE product_id=?',p.id).run();return {ok:true,known:true,available:n/(byWeight?1000:1)}}
 // Mass recalculation: set a new general markup and/or recompute the prices of a scope (all / a category / a brand / a manufacturer) from the purchase prices.
