@@ -9704,5 +9704,405 @@
     "license": "owner-provided product photo",
     "file": "public/media/artur-candy-moskvichka.jpg",
     "sha256": "80a0dd3a59155d8baea2a0b4e1f0f52531aed97c8bee880a43e89db83002a855"
+  },
+  {
+    "key": "artur-hh-013",
+    "source": "https://res.cloudinary.com/nplol0wg/image/upload/v1788775128/medusa_products/product_23_transparent.png",
+    "author": "https://www.saglikexpress.com/urunler/temizlik-urunleri/temizlik-kimyasallari/domestos-ultra-camasir-suyu-dag-esintisi-3240-ml",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-013.jpg",
+    "sha256": "a77694878f573a2e99e81f8e0423fc989b8013b904a040ea1d1c47d697f237ad",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-023",
+    "source": "https://cdn.rossmann.com.tr/media/catalog/product/d/0/d09c05a66e3d1149ff77ddd766fa75547893d4725217537de860e587f9a1f959.jpeg",
+    "author": "https://www.rossmann.com.tr/fairy-ultra-hizli-sivi-bulasik-deterjani-limon-1000-ml-p-st22110201",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-023.jpg",
+    "sha256": "aacf4c1c439ee5968387ba7be1e3ac8c2608a73540763890725734b6c5741ec6",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-043",
+    "source": "https://www.yiltas.com/idea/et/40/myassets/products/525/sdsd.jpg?revision=1778056759",
+    "author": "https://www.yiltas.com/urun/mr-oxy-sivi-amasir-deterjani-renklisiyah-1480ml-15302360165",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-043.jpg",
+    "sha256": "9675384694d72d1dfc71eee4778c8b5e331b1148ceaf23b6dca3ed88f3b41285",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-057",
+    "source": "https://cdn.rossmann.com.tr/media/catalog/product/4/3/439387ac6419d768bb9556709aef342f0654544047e61c15ac8107ef445c94ec.jpeg",
+    "author": "https://www.rossmann.com.tr/omo-active-fresh-cold-power-renkliler-sivi-deterjan-30y-1500ml-p-st25070086",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-057.jpg",
+    "sha256": "1c1a499a849cbda7a6598d4d1c926adce3b4983fcc4a219eeef37e3d804f232f",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-301",
+    "source": "https://babymarket.uz/wp-content/uploads/2020/05/podguzniki-bumble-baby-no4-7-18kg-60sht.jpg",
+    "author": "https://babymarket.uz/magazin/product/podguzniki-bumble-baby-no4-7-18kg-60sht/",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-301.jpg",
+    "sha256": "59948129a41cb585c2c7a2de41ac0dd559d0f5f6fe949bda16e60f44a73afb99",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-317",
+    "source": "https://images.migrosone.com/sanalmarket/product/30539786/30539786-144645.jpg",
+    "author": "https://www.migros.com.tr/ariel-sivi-siyahlar-29-yikama-1595-l-p-1d2000a",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-317.jpg",
+    "sha256": "4deafc93fa08f7636d6cdbaa89f147e2cbdaeb7247aa1f62033f402f1703d0cc",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-347",
+    "source": "https://www.sklavenitis.gr/images/767x337/1/jpg/files/products/1583591/0.jpg",
+    "author": "https://www.sklavenitis.gr/en/katigories/paper-products-diapers-sanitary-pads/paper-products/toilet-rolls/zewa-deluxe-harti-ugeias-lavender-dreams-3-fullon-8tem-704g-1583591/",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-347.jpg",
+    "sha256": "6e8388aa716782693efb34128ffad8e849d00e5fcc984b4bab82bb8531049904",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-368",
+    "source": "https://assets.unileversolutions.com/v1/124494410.png",
+    "author": "https://www.clearhaircare.com/tr/p/clear-women-kil-terapisi-sampuan.html/08683130040782",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-368.jpg",
+    "sha256": "291f62443fed9a446ea1f0f2755e5c32ca28107f41ce2f39a559e71cab064c22",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-369",
+    "source": "https://assets.unileversolutions.com/v1/126080240.png",
+    "author": "https://www.clearhaircare.com/tr/p/clear-women-hyaluron-nem-terapisi-sampuan.html/08683130082690",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-369.jpg",
+    "sha256": "63319eb15e5cae35f9ce196efd299747bfbefdad147c577b1d88c5b0fd9b18b3",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-012",
+    "source": "https://akalkurumsal.com.tr/image/cache/catalog/data-new/urun/xt14061-2-1600x1600.jpg",
+    "author": "https://akalkurumsal.com.tr/domestos-kar-beyaz-3240ml",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-012.jpg",
+    "sha256": "a54748e7d53708f29ba4bab2e5efee85f211c60c7a387c49f2fa0dbf2110b0b2",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-038",
+    "source": "https://gltusefqkvmxmhuxemfp.supabase.co/storage/v1/object/public/product-images/a26fce30-bb7e-45e7-855c-ef39fca49706/products/84cd8185-93be-4925-8e5a-b22252a22dd6/main.optimized.webp",
+    "author": "https://www.baksgt.com/urun/bingo-bulasik-deterjani-4-kg",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-038.jpg",
+    "sha256": "6072d9901a4c9d5c5d1ba2f4d07e4e6e21eac6e28e1a367ea6553b906fb288c7",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-064",
+    "source": "https://productimages.hepsiburada.net/s/777/375/110001527865941.jpg/format:webp",
+    "author": "https://www.hepsiburada.com/vernel-max-konsantre-camasir-yumusaticisi-1440ml-60-yikama-ihlamur-cicegi-pm-HBC0000CWRLLK",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-064.jpg",
+    "sha256": "3eb7f45ea5f5357600d61a33c953f89646d3a42e8ae76c755d9ec946b7b89c20",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-092",
+    "source": "https://www.alternatifgross.com/storage/1789486085_6aa96405aed5f.webp",
+    "author": "https://www.alternatifgross.com/product/abc-yumusatici-5-lt-huzur-mor",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-092.jpg",
+    "sha256": "768b253a8f1730f6da075d5fd2bb4d608e424a8a035710bcc3223661d1c3b3d6",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-214",
+    "source": "https://productimages.hepsiburada.net/s/777/424-600/110001676474462.jpg",
+    "author": "https://www.hepsiburada.com/vernel-camasir-yumusaticisi-aromatherapy-relax-5l-50-yikama-pm-zyhen1944813",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-214.jpg",
+    "sha256": "b795e2a909e0cb96c2efb751e221f6f9f09979be23beb1dbc931b9e1dc8d41a4",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-233",
+    "source": "https://aintab.fr/wholesale/8682539000182.webp",
+    "author": "https://aintab.fr/pro/product/8682539000182",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-233.jpg",
+    "sha256": "dc21d3c7e65020c372d86cdbd9cb6fd3311cc5e596c1dea189b58599681ebac2",
+    "verified": "2026-12-27",
+    "note": "Original Excel EAN 8682539000182; verified on this wholesaler product page, Vanish Oxi Action 3-in-1 spray 500 ml."
+  },
+  {
+    "key": "artur-hh-304",
+    "source": "https://cdn.pharmadepot.ge/uploads/medicament_image/image/210372/d10ebdfa-ab0e-4f97-a124-33ab337fdd47_image.png",
+    "author": "https://pharmadepot.ge/en/details/mother-and-baby/baby-diaper/bambli-bavshvis-safeni-z-7-19kg-32?product=229198",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-304.jpg",
+    "sha256": "01eecafa5faa65003e6d6b1ee8743924561e6999b1d9dca3450b84966935f951",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-332",
+    "source": "https://canpazarlama.tsoftstatic.com/domestos-750-ml-kar-beyaz-camasir-sulari-domestos-22106-48-B.jpg",
+    "author": "https://www.canpazarlama.com.tr/domestos-750-ml-kar-beyaz",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-332.jpg",
+    "sha256": "6cf067f3877520870fa14348d2326b67e9e3e01ec6b14babb9b8eb938dd6877f",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-348",
+    "source": "https://storage.googleapis.com/paket.mk/uploads/ATL650065.jpg",
+    "author": "https://www.paket.mk/en/product/teo-milk-rich-delicate-rose-techen-sapun-400ml",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-348.jpg",
+    "sha256": "ef325b89f92b844326d5c6d0b20bd53bf5613e9b44181972a810660c5dbbae72",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-142",
+    "source": "https://www.kardemgida.com/wp-content/uploads/2026/04/SEA-BULASIK-DETERJANI-LIMON-3800-ML.webp",
+    "author": "https://www.kardemgida.com/urun/sea-bulasik-deterjani-limon-3800-ml/",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-142.jpg",
+    "sha256": "4540406cb80180f85a50554abe1cf5b1ef853981459be6691ac21107e8beb85d",
+    "verified": "2026-12-27",
+    "note": "Original Excel SEA 3800 ml; distributor page exactly 3800 ml dishwashing liquid."
+  },
+  {
+    "key": "artur-hh-143",
+    "source": "https://cdn.myikas.com/images/2a80e598-65f5-4f20-8f6c-b52a74e23f2f/d3e77bbc-9e87-4ec1-a902-4941cc9c4f6f/image_1080.webp",
+    "author": "https://hygieneoffice.com.tr/oluklu-bulasik-sungeri-5-li-dsh000022",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-143.jpg",
+    "sha256": "e375d63be9399e1b6da147153f63aa4da8246790ba486ade92cae5073c6e9306",
+    "verified": "2026-12-27",
+    "note": "Original Excel MIKRO 5 LI OLUKLU SUNGER; page Mikro and photo contains exactly 5 grooved sponges."
+  },
+  {
+    "key": "artur-hh-054",
+    "source": "https://image03.idefix.com/resize/890/0/product/7514181/johnsons-baby-jb-sabun-sutlu-90-gr-2li-67db565a455b1.jpg",
+    "author": "https://www.idefix.com/johnsons-baby-jb-sabun-sutlu-90-gr-2li-p-7514181",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-054.jpg",
+    "sha256": "3021cade4cdf110ad85d008531a20ccf4cdfa3264867bc9095224c7cfa8e5ea1",
+    "verified": "2026-12-27",
+    "note": "Original Excel Johnson soap two 90 g; product page identifies 2 x 90 g."
+  },
+  {
+    "key": "artur-hh-008",
+    "source": "https://images.migrosone.com/sanalmarket/product/30530016/30530016-0321ce-1650x1650.jpg",
+    "author": "https://www.migros.com.tr/perwoll-gelistirilmis-renkli-sivi-deterjan-54-yikama-2970ml-p-1d1d9e0",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-008.jpg",
+    "sha256": "28473f184e063af1441672c7226f7ec5830d860926ee52b7feb887bfd5654b3d",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-009",
+    "source": "https://productimages.hepsiburada.net/s/34/1500/10430142119986.jpg",
+    "author": "https://www.hepsiburada.com/perwoll-sivi-deterjan-renkli-2-97-lt-pm-HB00000PQKWX",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-009.jpg",
+    "sha256": "589512cd2ccaf1686d1820b66f14c332feaa93cf0419438dca7b80532889dd0d",
+    "verified": "2026-12-27",
+    "note": "Original Excel specifies red 2.97 L, 50 washes; product page 2.97 L and the photo explicitly says 50 Yıkama."
+  },
+  {
+    "key": "artur-hh-010",
+    "source": "https://images.migrosone.com/sanalmarket/product/30619811/30619811-d66ddd-1650x1650.jpg",
+    "author": "https://www.migros.com.tr/fairy-sivi-bulasik-deterjani-limon-kokulu-super-ekonomik-paket-26-l-p-1d338a3",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-010.jpg",
+    "sha256": "66ee7ad8ba22ad8ad0b4fa960b04d81e5655c218d21c8fa12fba0276984ed6b8",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-029",
+    "source": "https://kirmizibeyazz.com/johnsons-baby-sampuan-750-ml-bebek-yagi-200-ml-29730-79-B.jpg",
+    "author": "https://kirmizibeyazz.com/johnsons-baby-sampuan-750-ml-bebek-yagi-200-ml",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-029.jpg",
+    "sha256": "5c27fa4fc8b413e110172e645ec6b768eac49e86b3748706f20f6de631fe6e75",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-050",
+    "source": "https://static.ticimax.cloud/7594/uploads/urunresimleri/buyuk/yeni-urunler-5-4bd2.jpg",
+    "author": "https://www.depo61.com/sivi-sabun-258675",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-050.jpg",
+    "sha256": "4abc638e69bbb975ae96ea3e44b8c4c18317490351efcc2e2dbd747d3eafdce9",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-168",
+    "source": "https://paketmarket.rs/cdn/shop/files/50_1FAIRYMARAMICEZACISCENJEPODALILY_9639cb45-33b7-4a66-b48e-71c184a1026a.jpg?v=1772895612&width=1946",
+    "author": "https://paketmarket.rs/products/50-1-fairy-maramice-za-ciscenje-poda-lily",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-168.jpg",
+    "sha256": "f60ce5d97c0412ca1a32b97a448472f9b294be50a2971b90dadf1e28b2f7ebb0",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-237",
+    "source": "https://apimedias.treew.com/imgproducts/middle/502371c8-cd09-4093-aff9-6ed60f0d35fd.jpg",
+    "author": "https://www.laffrag.com/en/producto/303331",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-237.jpg",
+    "sha256": "f9e6f1f3655767c66aedc306eaaa8f7a111253486e54061661b416e4374c0017",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-294",
+    "source": "https://pwa-api.eva.ua/img/0/0/source/1/6/1647252_1_1770111707.jpg",
+    "author": "https://eva.ua/ua/pr3335682/",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-294.jpg",
+    "sha256": "d969ec9baca3c6ddb9cb3ac322dbf8e139f1f2bdeecacf2ae53259a6328ccc74",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-305",
+    "source": "https://ch.ge/api/uploads/c687970f3d148abc9b9381b7dc04af23.webp",
+    "author": "https://ch.ge/product/21550",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-305.jpg",
+    "sha256": "1ec29b05dc6f5199b97ce0178a06f307ead205672e3b56ba20d1f8a6fa4cfb3f",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-333",
+    "source": "https://imagedelivery.net/Dp1lIf5jOJmvQ9N2YPEaog/aba3f87c-5b6e-4bf5-4e7d-df6ce2521b00/width550",
+    "author": "https://www.toptantr.com/1282-gold-ace-camasir-suyu-4000-ml",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-333.jpg",
+    "sha256": "2849cd1dbd41da4f8e2773aef30f49660787c882566fe1c80bed1914c75c1ecf",
+    "verified": "2026-12-27",
+    "note": "Packshot matches owner-provided shelf photo IMG_2281 (Gold ACE label, yellow %50 banner). Label on full packshot confirms 4 kg."
+  },
+  {
+    "key": "artur-hh-363",
+    "source": "https://ch.ge/_next/image?q=75&url=https%3A%2F%2Fch.ge%2Fapi%2Fuploads%2Ff4075604f18b309c52ef7fc3843a6000.webp&w=640",
+    "author": "https://ch.ge/product/8237",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-363.jpg",
+    "sha256": "95cd53038fd1920458a3f5edc7339cfcb8d7f85cf1bdc88916a3deb6469de831",
+    "verified": "2026-12-27",
+    "note": "Brand, variant and pack size visually checked against the supplied Excel and product listing."
+  },
+  {
+    "key": "artur-hh-204",
+    "source": "https://kontakt.az/media/catalog/product/cache/7879779a33419e181769bd71b84a871f/t/m/tm-dg-csm-1119-dz-0071_1.png",
+    "author": "https://kontakt.az/ru/antiperspirant-nivea-men-ultra-150ml-4005900495679-ru",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-204.jpg",
+    "sha256": "9a5a0aee9f80365053aa36756fb1f2ab0cb6d4a40f06f2dee71c806372511406",
+    "verified": "2026-12-27",
+    "note": "EAN 4005900495679 exactly identifies Nivea MEN Ultra 150 ml; prior Fa name corrected in catalogue."
+  },
+  {
+    "key": "artur-hh-207",
+    "source": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw5a1c8e66/images/col/852/8521231-hero.jpg?sh=2000&sw=2000",
+    "author": "https://www.continente.pt/produto/desodorizante-spray-derma-control-defend-72h-nivea-nivea-8521231.html",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-207.jpg",
+    "sha256": "6f64973af55c7d8561f97c0a2749e88fafdb6b675cf90371c03180b3b9532513",
+    "verified": "2026-12-27",
+    "note": "EAN 4006000177748 identifies Nivea Derma Control Defend 150 ml; prior Fa name corrected in catalogue."
+  },
+  {
+    "key": "artur-hh-066",
+    "source": "https://koctas-img.mncdn.com/mnresize/600/600/productimages/1000633384/1000633384_1_MC/8845933379634_1667222526677.jpg",
+    "author": "https://www.koctas.com.tr/asperox-yuzey-temizleyici-gun-isigi-sari-2-5-l/p/1000633384",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-066.jpg",
+    "sha256": "a91383ce48bf5d0685ea99ac0683cc7c9a195029cc97b35b65bb3044b3320556",
+    "verified": "2026-12-27",
+    "note": "Original Excel Asperox lemon 2.5 L; image label states citrus/orange and lemon blossom, 2.5 L."
+  },
+  {
+    "key": "artur-hh-072",
+    "source": "https://eu-images.contentstack.com/v3/assets/blt4dde3b0988d0aae1/blt4e03a1e82532a927/6a3d46b9ef6e3129f0a62212/8690570545098_1.jpg",
+    "author": "https://www.finish.com.tr/products/combopack/",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-072.jpg",
+    "sha256": "22185a3a1eed410a53ff77117ddff93d628b30e2f9cc532719a2b60153482215",
+    "verified": "2026-12-27",
+    "note": "Original Excel specifies FINISH COMBOPACK 400 ml; manufacturer set includes 400 ml rinse aid."
+  },
+  {
+    "key": "artur-hh-028",
+    "source": "https://akartoptangida.com/media/ks-prod/images/shop/623c802bd9a59/product/69d0dd07c191f/image.jpeg",
+    "author": "https://akartoptangida.com/category/kagit-pecete",
+    "license": "Public product-page packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-028.jpg",
+    "sha256": "5b217a9746fbe5036c7542d477720d318a3383f068ea1bbd224fcd28a97049f1",
+    "verified": "2026-12-27",
+    "note": "Original Excel specifies Familia Çek Al 150; package displays Kolay Çek and 150 Mendil."
+  },
+  {
+    "key": "artur-hh-306",
+    "source": "owner: supplier shelf photo IMG_2261.HEIC, 23.11.2026",
+    "author": "BAZAR owner-provided supplier photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/artur-hh-306.jpg",
+    "sha256": "e6be498ae93f6eedd47ab5a8402fe2fbd3e157c04a2e61874da2cfe218fc2686",
+    "verified": "2026-12-27",
+    "note": "Exact supplier product cropped; internal procurement price sticker blurred."
+  },
+  {
+    "key": "artur-hh-314",
+    "source": "owner: supplier shelf photo IMG_2261.HEIC, 23.11.2026",
+    "author": "BAZAR owner-provided supplier photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/artur-hh-314.jpg",
+    "sha256": "79d79f5c2552ed38238f8d99a06387dbb95c61fad504b787d27b1dd155e006a6",
+    "verified": "2026-12-27",
+    "note": "Exact supplier product cropped; internal procurement price sticker blurred. Real package label states 4000 g; renamed catalogue unit to 4 kg, no price change."
+  },
+  {
+    "key": "artur-hh-346",
+    "source": "owner: supplier shelf photo IMG_2261.HEIC, 23.11.2026",
+    "author": "BAZAR owner-provided supplier photo",
+    "license": "owner-provided product photo",
+    "file": "public/media/artur-hh-346.jpg",
+    "sha256": "6fa5ae5afb70186e64356867e346d7b19fa5a5ed9f7c656c22185b070cfc3eb7",
+    "verified": "2026-12-27",
+    "note": "Exact supplier product cropped; internal procurement price sticker blurred. Real package label states 4000 g; renamed catalogue unit to 4 kg, no price change."
   }
 ]
