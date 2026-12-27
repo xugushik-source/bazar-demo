@@ -10104,5 +10104,35 @@
     "sha256": "6fa5ae5afb70186e64356867e346d7b19fa5a5ed9f7c656c22185b070cfc3eb7",
     "verified": "2026-12-27",
     "note": "Exact supplier product cropped; internal procurement price sticker blurred. Real package label states 4000 g; renamed catalogue unit to 4 kg, no price change."
+  },
+  {
+    "key": "artur-hh-026",
+    "source": "https://cdn.dsmcdn.com/mnresize/420/620/ty1138/product/media/images/prod/SPM/PIM/20240118/11/a37bbdfa-34aa-31a9-9c63-e10a93866ae2/1_org.jpg",
+    "author": "https://www.trendyol.com/selpak/kutu-mendil-150-yaprak-5-li-kutu-p-767539927",
+    "license": "Public product-page or manufacturer catalogue packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-026.jpg",
+    "sha256": "e2a923767f13491dd39cc0ce9fd48523941fefe160603f524007bd7dac1f3b2b",
+    "verified": "2026-12-27",
+    "note": "Public listing for Selpak Kutu Mendil 150 sheets; image shows actual box design variants, quantity sold is per individual box."
+  },
+  {
+    "key": "artur-hh-310",
+    "source": "https://ch.ge/api/uploads/34ab7fd466542a3c94bf37eead992869.webp",
+    "author": "https://ch.ge/en/product/21876",
+    "license": "Public product-page or manufacturer catalogue packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-310.jpg",
+    "sha256": "300dc218ae65b7a0ec73c29d2ba65003bd3daae49500a74e1a288e37f0e46452",
+    "verified": "2026-12-27",
+    "note": "Exact Lexi Aqua Fresh Beauty Cream Bar 120 g public product listing; one piece is pictured, catalogue offer is six pieces."
+  },
+  {
+    "key": "artur-hh-321",
+    "source": "https://mcmkimya.com/pdf/MCM%20KATOLOG.pdf#page=23",
+    "author": "https://mcmkimya.com/pdf/MCM%20KATOLOG.pdf",
+    "license": "Public product-page or manufacturer catalogue packshot; used at owner request for matching catalogue item. No separate reuse-license claim.",
+    "file": "public/media/artur-hh-321.jpg",
+    "sha256": "8f5cba58a148fc7eaa27e6d392ce921e6011d23ec96ed6333ecfe0e7ea986112",
+    "verified": "2026-12-27",
+    "note": "Manufacturer catalogue page 23 (printed page 19), exact Iksir Black Siyah 3 L; barcode 8682911360316. Cropped only the actual product from its official packshot."
   }
 ]
