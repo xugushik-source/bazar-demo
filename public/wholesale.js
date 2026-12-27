@@ -1,3 +1,4 @@
+import {searchProducts,orderTextWords} from './order-text.js?v=parser-dec26-fix';
 import {roundOptPrice}from './opt-price.js';
 import {WHOLE_MAX_COUNT,weightPrice} from './weight-policy.js?v=ws-whole-v1';
 import {mediaVersions} from './media-versions.js?v=sheep-cheese-dec20';
@@ -44,11 +45,11 @@ const qtyOf=p=>clamp(p,state.qty[p.id]??selected(p,inCart(p)?.selection)??p.prof
 const hay=p=>{const b=brandOf(p),m=manOf(p);return lc([...Object.values(p.names||{}),...Object.values(b?.names||{}),...Object.values(m?.names||{}),p.profile.ws.volume].join(' '))};
 const wsAdultCategories=['cognac','vodka','sparkling'];// 18+ (owner 06.12)
 const cats=()=>wsData().categories,kids=id=>cats().filter(c=>c.parent_id===id),inTree=(p,id)=>p.profile.ws.category_id===id||cats().find(c=>c.id===p.profile.ws.category_id)?.parent_id===id;
-const matches=p=>{const w=p.profile.ws,q=lc(ctx.search()).trim();
+const inScope=p=>{const w=p.profile.ws;
  if(state.cat&&!inTree(p,state.cat))return false;
  if(state.brand&&w.brand_id!==state.brand)return false;
  if(state.man&&manOf(p)?.id!==state.man)return false;
- return !q||hay(p).includes(q)};
+ return true};
 const logo=(o,fallback)=>o?.logo?`<img src="${ctx.esc(o.logo)}" alt="" width="64" height="64" loading="lazy">`:`<i class="ws-mono" aria-hidden="true">${ctx.esc([...String(fallback||'?')][0].toUpperCase())}</i>`;
 const countOf=(pred)=>wsGoods().filter(pred).length;
 
@@ -60,7 +61,7 @@ function scopeBar(){const t=ctx.t,w=wsData();if(!state.cat&&!state.brand&&!state
  const cur=w.categories.find(c=>c.id===state.cat);
  if(cur&&!kids(cur.id).length){const inCat=wsGoods().filter(p=>inTree(p,cur.id)),bs=w.brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id));
   if(bs.length>1)out+=`<div class="ws-chips ws-chips-brands">${chip(`data-cat="${ctx.esc(cur.id)}" data-brand="" data-man=""`,t('wsAllBrands'),!state.brand)}${bs.map(b=>chip(`data-cat="${ctx.esc(cur.id)}" data-brand="${ctx.esc(b.id)}" data-man=""`,ctx.name(b),state.brand===b.id,inCat.filter(p=>p.profile.ws.brand_id===b.id).length)).join('')}</div>`}
- setTimeout(()=>document.querySelector('.ws-chip.active')?.scrollIntoView({inline:'center',block:'nearest'}),0);
+ if(!ctx.search().trim())setTimeout(()=>document.querySelector('.ws-chip.active')?.scrollIntoView({inline:'center',block:'nearest'}),0);
  return out+'</div>'}
 function crumbs(){const t=ctx.t,w=wsData(),parts=[`<button type="button" data-ws="go" data-cat="" data-brand="" data-man="">‹ ${ctx.esc(t('group_wholesale'))}</button>`];
  const c=w.categories.find(x=>x.id===state.cat),m=w.manufacturers.find(x=>x.id===state.man),b=w.brands.find(x=>x.id===state.brand);
@@ -127,11 +128,11 @@ function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=m
 const ID=/^[a-z0-9_-]{1,40}$/;
 export function wsRoute(sp){const g=k=>{const v=sp.get(k)||'';return ID.test(v)?v:''};state.cat=g('opt');state.brand=g('brand');state.man=g('man')}
 export function wsLink(){const sp=new URLSearchParams({cat:'wholesale'});if(state.cat)sp.set('opt',state.cat);if(state.brand)sp.set('brand',state.brand);if(state.man)sp.set('man',state.man);return '?'+sp}
-function syncUrl(){try{history.replaceState(null,'',location.pathname+wsLink())}catch{}}
+function syncUrl(){if(ctx.syncRoute)return ctx.syncRoute();try{history.replaceState(null,'',location.pathname+wsLink())}catch{}}
 function sane(){const w=wsData();if(state.cat&&!w.categories.some(c=>c.id===state.cat))state.cat='';if(state.brand&&!w.brands.some(b=>b.id===state.brand))state.brand='';if(state.man&&!w.manufacturers.some(m=>m.id===state.man))state.man=''}
-export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.search()).trim(),goods=all.filter(matches),
+export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.search()).trim(),scoped=all.filter(inScope),literal=q?scoped.filter(p=>hay(p).includes(q)):scoped,goods=literal.length||!q?literal:searchProducts(scoped,q,hay),
  top=!state.cat&&!state.brand&&!state.man&&!q;
- let out=`<section class="ws-section"><div class="ws-head"><h2>${ctx.esc(t('group_wholesale'))}</h2><p class="ws-lead">${ctx.esc(t('wsLead'))}</p><input type="search" class="ws-search" data-ws-search placeholder="${ctx.esc(t('search'))}" value="${ctx.esc(ctx.search())}" aria-label="${ctx.esc(t('search'))}"></div>${state.cat==='basturma'?`<div class="ws-scope"><div class="ws-chips"><a class="ws-chip" href="?cat=basturma">${ctx.esc(t('basturmaRetail'))}</a><span class="ws-chip active" aria-current="page">${ctx.esc(t('basturmaWholesale'))}</span></div></div>`:''}${scopeBar()}`;
+ let out=`<section class="ws-section"><div class="ws-head"><h2>${ctx.esc(t('group_wholesale'))}</h2><p class="ws-lead">${ctx.esc(t('wsLead'))}</p></div>${state.cat==='basturma'?`<div class="ws-scope"><div class="ws-chips"><a class="ws-chip" href="?cat=basturma">${ctx.esc(t('basturmaRetail'))}</a><span class="ws-chip active" aria-current="page">${ctx.esc(t('basturmaWholesale'))}</span></div></div>`:''}${scopeBar()}`;
  if(!all.length)return out+`<p class="empty">${ctx.esc(t('wsEmpty'))}</p></section>`;
  if(top){
   out+=w.categories.filter(c=>!c.parent_id).map(g=>{const ks=kids(g.id);return ks.length?`<section class="ws-group"><h3 class="ws-sub"><button type="button" data-ws="go" data-cat="${ctx.esc(g.id)}" data-brand="" data-man="">${ctx.esc(ctx.name(g))}</button></h3><div class="ws-nav">${ks.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',all.filter(p=>inTree(p,c.id)).length,all)).join('')}</div></section>`:`<div class="ws-nav">${navCard(`data-cat="${ctx.esc(g.id)}"`,g,'',all.filter(p=>inTree(p,g.id)).length,all)}</div>`}).join('');
@@ -143,10 +144,10 @@ export function wsHTML(){sane();const t=ctx.t,w=wsData(),all=wsGoods(),q=lc(ctx.
   if(sub.length&&!q){// a group: only its categories, the goods come one level down
    out+=`<h3 class="ws-sub">${ctx.esc(t('categories'))}</h3><div class="ws-nav">${sub.map(c=>navCard(`data-cat="${ctx.esc(c.id)}"`,c,'',all.filter(p=>inTree(p,c.id)).length,all)).join('')}</div>`;return out+`</section>`}
   if(man)out+=`<div class="ws-man-head">${logo(man,ctx.name(man))}<div><h3>${ctx.esc(ctx.name(man))}</h3>${man.country?`<small>${ctx.esc(t('wsCountry'))}: ${ctx.esc(man.country)}</small>`:''}<small>${ctx.esc(t('wsGoods').replace('{n}',countOf(p=>manOf(p)?.id===man.id)))}</small></div></div>`;
-  if(mans.length&&!state.man)out+=`<h3 class="ws-sub">${ctx.esc(t('wsMans'))}</h3><div class="ws-nav">${mans.map(m=>navCard(`data-cat="${ctx.esc(state.cat)}" data-man="${ctx.esc(m.id)}" data-brand=""`,m,m.country||'',inCat.filter(p=>manOf(p)?.id===m.id).length)).join('')}</div>`;
+  if(mans.length&&!state.man&&!q)out+=`<h3 class="ws-sub">${ctx.esc(t('wsMans'))}</h3><div class="ws-nav">${mans.map(m=>navCard(`data-cat="${ctx.esc(state.cat)}" data-man="${ctx.esc(m.id)}" data-brand=""`,m,m.country||'',inCat.filter(p=>manOf(p)?.id===m.id).length)).join('')}</div>`;
   const shownBrands=state.man?brands.filter(b=>inCat.some(p=>p.profile.ws.brand_id===b.id&&manOf(p)?.id===state.man)):brands;
   if(state.man&&shownBrands.length)out+=`<div class="ws-chips">${shownBrands.map(b=>chip(`data-cat="${ctx.esc(state.cat)}" data-man="${ctx.esc(state.man)}" data-brand="${ctx.esc(state.brand===b.id?'':b.id)}"`,ctx.name(b),state.brand===b.id)).join('')}</div>`;
-  out+=`<div class="grid ws-grid">${goods.map(productCard).join('')||`<p class="empty">${ctx.esc(t('wsEmpty'))}</p>`}</div>`}
+  out+=`<div class="grid ws-grid">${goods.map(productCard).join('')||`<p class="empty" role="status">${ctx.esc(q?orderTextWords(ctx.locale?.()||'ru').noResults:t('wsEmpty'))}</p>`}</div>`}
  return out+`</section>`}
 
 // The cart: wholesale lines are one block with its own header, a badge and their own quantity control (never below the minimum).
@@ -170,7 +171,7 @@ async function click(el){const a=el.dataset.ws,p=el.dataset.id?prod(el.dataset.i
  if(a==='cdec'||a==='cinc'){const cur=selected(p,inCart(p)?.selection)||p.profile.ws.min,v=clamp(p,added(p,cur,a==='cinc'?1:-1));if(v===cur&&a==='cdec'){ctx.toast(U(p,'wsMin').replace('{n}',p.profile.ws.min));return}setBasket(p,v);await ctx.cart()}}
 export function init(c){ctx=c;
  document.addEventListener('click',e=>{const el=e.target.closest?.('[data-ws]');if(el)click(el).catch(err=>ctx.toast(ctx.errorText(err)))});
- document.addEventListener('input',e=>{if(e.target.dataset?.wsSearch!==undefined){const el=e.target,pos=el.selectionStart;ctx.setSearch(el.value);ctx.render();const n=document.querySelector('[data-ws-search]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch{}}return}const id=e.target.dataset?.wsQty;if(!id)return;const p=prod(id),card=e.target.closest('.ws-card');if(p&&card){state.qty[id]=clamp(p,e.target.value);setTotal(card,p,e.target.value)}});
+ document.addEventListener('input',e=>{const id=e.target.dataset?.wsQty;if(!id)return;const p=prod(id),card=e.target.closest('.ws-card');if(p&&card){state.qty[id]=clamp(p,e.target.value);setTotal(card,p,e.target.value)}});
  document.addEventListener('change',async e=>{const id=e.target.dataset?.wsQty,cid=e.target.dataset?.wsCqty;
   if(id){const p=prod(id),v=clamp(p,e.target.value);e.target.value=v;state.qty[id]=v;setTotal(e.target.closest('.ws-card'),p,v)}
   if(cid){const p=prod(cid),v=clamp(p,e.target.value);setBasket(p,v);await ctx.cart()}})}

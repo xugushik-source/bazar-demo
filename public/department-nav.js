@@ -40,4 +40,4 @@ export const isDepartment=k=>Object.hasOwn(combinedCategories,k);
 export const categoriesIn=k=>combinedCategories[k]||null;
 export const sectionTitle=(k,l)=>scopeLabel[l]?.[k]||null;
 export const commonParent=k=>Object.entries(departmentChildren).find(([parent,children])=>parent!=='products'&&children.includes(k))?.[0]||null;
-export const isKnownRoute=(k,groups=[],cats=[])=>k==='all'||k==='home'||mainDepartments.includes(k)||Object.hasOwn(combinedCategories,k)||groups.some(([id])=>id===k)||cats.some(c=>c.id===k)||Object.values(departmentChildren).some(cs=>cs.includes(k));
+export const isKnownRoute=(k,groups=[],cats=[])=>k==='all'||k==='home'||mainDepartments.includes(k)||Object.hasOwn(combinedCategories,k)||groups.some(([id,children])=>id===k||children?.includes(k))||cats.some(c=>c.id===k)||Object.values(departmentChildren).some(cs=>cs.includes(k));
