@@ -246,3 +246,8 @@ Object.assign(words.ka,{yourName:'თქვენი სახელი',yourPho
 Object.assign(words.ru,{group_basturma:'Бастурма и суджук',basturmaRetail:'Розница',basturmaWholesale:'Опт'});
 Object.assign(words.hy,{group_basturma:'Բաստուրմա և սուջուխ',basturmaRetail:'Մանրածախ',basturmaWholesale:'Մեծածախ'});
 Object.assign(words.ka,{group_basturma:'ბასტურმა და სუჯუხი',basturmaRetail:'საცალო',basturmaWholesale:'საბითუმო'});
+
+// Unpriced household assortment remains visible as an inquiry, not an order.
+Object.assign(words.ru,{householdInquiry:"Уточнить цену и наличие",householdInquiryNote:"Цена и наличие уточняются. Напишите или позвоните нам."});
+Object.assign(words.hy,{householdInquiry:"Ճշտել գինը և առկայությունը",householdInquiryNote:"Գինն ու առկայությունը ճշտվում են։ Գրեք կամ զանգահարեք մեզ։"});
+Object.assign(words.ka,{householdInquiry:"ფასისა და ხელმისაწვდომობის დაზუსტება",householdInquiryNote:"ფასი და ხელმისაწვდომობა დაზუსტებას საჭიროებს. მოგვწერეთ ან დაგვირეკეთ."});
