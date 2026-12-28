@@ -398,3 +398,43 @@ body.sheet-open #products{scroll-padding-top:135px}
 .cart-weighed-actions .cart-weight-stepper{margin:0}
 .cart-weighed-actions>button{min-height:44px}
 .weight-minimum{display:block;color:var(--muted);font-size:13px;margin-top:5px}
+
+/* The classic October market: two halves slide away, no fixed loading pause, no hit-test interception. */
+.opening-restored{position:fixed;inset:0;z-index:2000;pointer-events:none;overflow:hidden;animation:opening-restored-end 1ms 1s forwards}
+.opening-restored-panel{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;background:#efe3c9;box-shadow:0 0 28px #35220e35;animation:opening-restored-out .76s .12s cubic-bezier(.22,.72,.23,1) both}
+.opening-restored-panel>img{display:block;position:absolute;top:0;left:0;width:100vw;max-width:none;height:100vh;height:100dvh;object-fit:cover;object-position:center}
+.opening-restored-left{left:0;--opening-end:-103%;transform-origin:top left}
+.opening-restored-right{right:0;--opening-end:103%;transform-origin:top right}
+.opening-restored-right>img{left:-50vw}
+.opening-restored-panel::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,#ffffff0a 5%,#35200e08 10%,transparent 15%)}
+.opening-restored-sign{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);max-width:85vw;background:#faf3dfef;border:1px solid #bba078;border-radius:8px;padding:20px 30px;text-align:center;font:bold clamp(36px,7vw,66px)/1.1 Georgia,serif;color:#254637;box-shadow:0 10px 30px #35200d35;animation:opening-restored-name .22s .10s both}
+.opening-restored-sign small{display:block;font:10px/1.6 system-ui,sans-serif;letter-spacing:.09em;margin-top:9px;max-width:300px}
+@keyframes opening-restored-out{to{transform:translateX(var(--opening-end)) scaleX(.9)}}
+@keyframes opening-restored-name{to{opacity:0}}
+@keyframes opening-restored-end{to{visibility:hidden}}
+@media(max-width:700px){.opening-restored-sign{padding:16px 21px;min-width:210px}.opening-restored-sign small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.opening-restored{display:none!important}}
+
+/* Holiday accent ends automatically at midnight, Jan 8 (Georgia). No running snow animation, no new hit targets. */
+html[data-winter-decor] .shell>header{border-bottom-color:#c3ad77;box-shadow:0 1px 0 #fff7e3}
+html[data-winter-decor] .shell>header>a.brand{position:relative;justify-self:start}
+html[data-winter-decor] .shell>header>a.brand::after{content:'';position:absolute;top:-10px;right:-9px;width:32px;height:28px;background:url('./media/festive-hat.svg') center/contain no-repeat;pointer-events:none}
+html[data-winter-decor] .shell #catalog .premium-hero{background:linear-gradient(102deg,#102f26 0%,#183d31 55%,#254837 100%);border:1px solid #caaa64;box-shadow:0 9px 22px #173a2520}
+html[data-winter-decor] .shell #catalog .premium-hero::before{content:'';position:absolute;z-index:-1;inset:0 0 0 54%;background:url('./media/festive-storefront.webp') right center/auto 100% no-repeat,url('./media/festive-garland.svg') left center/auto 100% no-repeat;mask-image:linear-gradient(90deg,transparent,#000 14%,#000 100%);pointer-events:none}
+html[data-winter-decor] .opening-restored-sign::before{content:'';position:absolute;right:-8px;top:-22px;width:52px;height:45px;background:url('./media/festive-hat.svg') center/contain no-repeat;pointer-events:none}
+@media(max-width:760px){html[data-winter-decor] .shell #catalog .premium-hero::before{inset:0 0 0 57%;background-position:right center,right center;background-size:auto 100%,0;opacity:.92}html[data-winter-decor] .shell>header>a.brand::after{width:26px;height:23px;top:-7px;right:-7px}}
+/* Brief warm twinkle over the opening market illustration and the home banner; no flicker/loops outside the greeting. */
+html[data-winter-decor] .opening-restored-panel::before{content:'';position:absolute;z-index:1;inset:0;background:url('./media/festive-stars.svg') center/100% 100% no-repeat;pointer-events:none;animation:festive-first-glow .78s ease-in-out both}
+html[data-winter-decor] .opening-restored-right::before{background-position:70% 42%;animation-delay:.06s}
+html[data-winter-decor] .shell #catalog .premium-hero::after{content:'';position:absolute;z-index:-1;inset:0 0 0 58%;background:url('./media/festive-stars.svg') center/100% 100% no-repeat;pointer-events:none;animation:festive-garland-glow 2.8s ease-in-out 3 both}
+@keyframes festive-first-glow{0%{opacity:.28}42%{opacity:.86}100%{opacity:.36}}
+@keyframes festive-garland-glow{0%,100%{opacity:.36}50%{opacity:.72}}
+@media(prefers-reduced-motion:reduce){html[data-winter-decor] .shell #catalog .premium-hero::after{animation:none;opacity:.45}}
+/* Soft falling snow is strictly within the original opening panels and is removed with them. */
+html[data-winter-decor] .opening-restored-panel::before{inset:-30px 0 0;background-image:url('./media/festive-stars.svg'),url('./media/festive-snow.svg');background-size:100% 100%,160px 180px;background-repeat:no-repeat,repeat;animation:festive-entry-snow .88s linear both}
+html[data-winter-decor] .opening-restored-right::before{animation-delay:0;--snow-offset:75px}
+@keyframes festive-entry-snow{from{background-position:center,var(--snow-offset,0px) 0;opacity:.48}45%{opacity:.8}to{background-position:center,var(--snow-offset,0px) 38px;opacity:.58}}
+/* A quiet recurring gold snowflake trim also follows the shopper into every department sheet. */
+html[data-winter-decor] body.sheet-open #products>.sheet-head{border-bottom-color:#d3b779}
+html[data-winter-decor] body.sheet-open #products>.sheet-head::after{content:'';position:absolute;left:8px;right:8px;bottom:1px;height:8px;background:url('./media/festive-snowline.svg') center/53px 10px repeat-x;opacity:.64;pointer-events:none}
+html[data-winter-decor] .department-tile{border-color:#d5c49e}

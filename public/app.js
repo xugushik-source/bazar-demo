@@ -10,7 +10,7 @@ import {searchProducts,orderTextWords} from './order-text.js?v=supplier-untracke
 import {catalogURL,catalogQuery,sectionSearchCopy} from './catalog-search.js?v=section-search-dec27';
 import {basketReceiptHTML,submitBasketReceipt} from './basket-receipts.js?v=first-advance';
 import {phoneOperator} from './phone-operator.js?v=supplier-untracked-dec27';
-import {entryReady}from './entry.js?v=entry-5';
+import {entryReady}from './entry.js?v=curtain-dec29';
 import {operations,opKeys,opLabel,opText}from './operations.js';import {sources}from './sources.js';import {customers}from './customers.js';
 import {botWords}from './bot-words.js';
 import {occasions,kitLines,mergeKit,recommend}from './merchandising.js?v=supplier-untracked-dec27';
