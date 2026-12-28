@@ -399,15 +399,17 @@ body.sheet-open #products{scroll-padding-top:135px}
 .cart-weighed-actions>button{min-height:44px}
 .weight-minimum{display:block;color:var(--muted);font-size:13px;margin-top:5px}
 
-/* The classic October market: two halves slide away, no fixed loading pause, no hit-test interception. */
-.opening-restored{position:fixed;inset:0;z-index:2000;pointer-events:none;overflow:hidden;animation:opening-restored-end 1ms 1s forwards}
-.opening-restored-panel{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;background:#efe3c9;box-shadow:0 0 28px #35220e35;animation:opening-restored-out .76s .12s cubic-bezier(.22,.72,.23,1) both}
+/* Classic market: first-paint curtain, then a gentle reveal only after the catalogue has rendered. */
+.opening-restored{position:fixed;inset:0;z-index:2000;pointer-events:none;overflow:hidden;animation:opening-restored-end 1ms 15s forwards}
+.opening-restored-panel{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;background:#153c2c;box-shadow:0 0 28px #35220e35}
+.opening-restored.is-opening .opening-restored-panel{animation:opening-restored-out 1.05s cubic-bezier(.42,0,.58,1) both}
 .opening-restored-panel>img{display:block;position:absolute;top:0;left:0;width:100vw;max-width:none;height:100vh;height:100dvh;object-fit:cover;object-position:center}
 .opening-restored-left{left:0;--opening-end:-103%;transform-origin:top left}
 .opening-restored-right{right:0;--opening-end:103%;transform-origin:top right}
 .opening-restored-right>img{left:-50vw}
 .opening-restored-panel::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,#ffffff0a 5%,#35200e08 10%,transparent 15%)}
-.opening-restored-sign{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);max-width:85vw;background:#faf3dfef;border:1px solid #bba078;border-radius:8px;padding:20px 30px;text-align:center;font:bold clamp(36px,7vw,66px)/1.1 Georgia,serif;color:#254637;box-shadow:0 10px 30px #35200d35;animation:opening-restored-name .22s .10s both}
+.opening-restored-sign{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);max-width:85vw;background:#faf3dfef;border:1px solid #bba078;border-radius:8px;padding:20px 30px;text-align:center;font:bold clamp(36px,7vw,66px)/1.1 Georgia,serif;color:#254637;box-shadow:0 10px 30px #35200d35}
+.opening-restored.is-opening .opening-restored-sign{animation:opening-restored-name .42s .12s both}
 .opening-restored-sign small{display:block;font:10px/1.6 system-ui,sans-serif;letter-spacing:.09em;margin-top:9px;max-width:300px}
 @keyframes opening-restored-out{to{transform:translateX(var(--opening-end)) scaleX(.9)}}
 @keyframes opening-restored-name{to{opacity:0}}
@@ -431,9 +433,9 @@ html[data-winter-decor] .shell #catalog .premium-hero::after{content:'';position
 @keyframes festive-garland-glow{0%,100%{opacity:.36}50%{opacity:.72}}
 @media(prefers-reduced-motion:reduce){html[data-winter-decor] .shell #catalog .premium-hero::after{animation:none;opacity:.45}}
 /* Soft falling snow is strictly within the original opening panels and is removed with them. */
-html[data-winter-decor] .opening-restored-panel::before{inset:-30px 0 0;background-image:url('./media/festive-stars.svg'),url('./media/festive-snow.svg');background-size:100% 100%,160px 180px;background-repeat:no-repeat,repeat;animation:festive-entry-snow .88s linear both}
+html[data-winter-decor] .opening-restored-panel::before{inset:-30px 0 0;background-image:url('./media/festive-stars.svg'),url('./media/festive-snow.svg');background-size:100% 100%,160px 180px;background-repeat:no-repeat,repeat;animation:festive-entry-snow 3.2s linear infinite}
 html[data-winter-decor] .opening-restored-right::before{animation-delay:0;--snow-offset:75px}
-@keyframes festive-entry-snow{from{background-position:center,var(--snow-offset,0px) 0;opacity:.48}45%{opacity:.8}to{background-position:center,var(--snow-offset,0px) 38px;opacity:.58}}
+@keyframes festive-entry-snow{from{background-position:center,var(--snow-offset,0px) 0;opacity:.48}45%{opacity:.8}to{background-position:center,var(--snow-offset,0px) 180px;opacity:.48}}
 /* A quiet recurring gold snowflake trim also follows the shopper into every department sheet. */
 html[data-winter-decor] body.sheet-open #products>.sheet-head{border-bottom-color:#d3b779}
 html[data-winter-decor] body.sheet-open #products>.sheet-head::after{content:'';position:absolute;left:8px;right:8px;bottom:1px;height:8px;background:url('./media/festive-snowline.svg') center/53px 10px repeat-x;opacity:.64;pointer-events:none}

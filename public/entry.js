@@ -1,4 +1,4 @@
-import {enhanceStorefront} from './storefront-opening.js?v=curtain-dec29';
+import {enhanceStorefront} from './storefront-opening.js?v=curtain-paced-dec29';
 // One entry lives outside #app. Re-rendering the shop can never create another.
 export function initEntry({root,image,button,reduced=false,now=()=>performance.now(),schedule=setTimeout,cancel=clearTimeout}){
  if(!root)return {ready(){},dismiss(){}};
