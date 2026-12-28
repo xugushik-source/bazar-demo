@@ -1,3 +1,4 @@
+import {enhanceStorefront} from './storefront-opening.js?v=curtain-dec29';
 // One entry lives outside #app. Re-rendering the shop can never create another.
 export function initEntry({root,image,button,reduced=false,now=()=>performance.now(),schedule=setTimeout,cancel=clearTimeout}){
  if(!root)return {ready(){},dismiss(){}};
@@ -15,5 +16,5 @@ export function initEntry({root,image,button,reduced=false,now=()=>performance.n
  return {ready(){contentReady=true;check()},dismiss};
 }
 let entry;
-export function entryReady(){entry?.ready()}
+export function entryReady(){entry?.ready();enhanceStorefront()}
 if(typeof document!=='undefined')entry=initEntry({root:document.querySelector('#market-entry'),image:document.querySelector('#market-entry img'),button:document.querySelector('#entry-skip'),reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false});

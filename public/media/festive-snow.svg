@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 180">
+ <defs><g id="flake" stroke="#fffced" stroke-linecap="round" stroke-width=".9" fill="none"><path d="M0-6V6M-5.2-3L5.2 3M-5.2 3L5.2-3M-1.8-4.2L0-2.6l1.8-1.6M-1.8 4.2L0 2.6l1.8 1.6M-4.5-1.1l2.2-.2-.8-2M4.5 1.1l-2.2.2.8 2M-4.5 1.1l2.2.2-.8 2M4.5-1.1l-2.2-.2.8-2"/></g></defs>
+ <g opacity=".82"><use href="#flake" transform="translate(17 24)scale(.8)"/><use href="#flake" transform="translate(106 18)scale(.5)"/><use href="#flake" transform="translate(58 78)scale(.55)"/><use href="#flake" transform="translate(132 104)scale(.95)"/><use href="#flake" transform="translate(22 145)scale(.6)"/><use href="#flake" transform="translate(82 167)scale(.7)"/></g>
+ <g fill="#fffdf1" opacity=".75"><circle cx="48" cy="9" r="1.2"/><circle cx="80" cy="35" r="1.7"/><circle cx="136" cy="48" r="1.4"/><circle cx="18" cy="67" r="1.5"/><circle cx="94" cy="101" r="1.8"/><circle cx="41" cy="115" r="1.4"/><circle cx="149" cy="154" r="1.6"/><circle cx="113" cy="139" r="1.1"/><circle cx="60" cy="150" r="1.5"/></g>
+</svg>
