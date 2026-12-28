@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {openingEligible,winterDecorActive} from '../public/storefront-opening.js';
+import {openingEligible,winterDecorActive,openingPhoto} from '../public/storefront-opening.js';
 test('opening only once per session on home, never on a section, checkout, cabinet, accessibility or save-data view',()=>{
  assert.equal(openingEligible('https://bazarka.ge/'),true);
  assert.equal(openingEligible('https://bazarka.ge/?utm_source=instagram'),true);
@@ -8,6 +8,8 @@ test('opening only once per session on home, never on a section, checkout, cabin
 });
 test('holiday decoration expires at midnight of 8 Jan in Georgia; curtains are separate and retained',()=>{
  for(const [date,expected] of [['2026-12-28T19:59:59Z',false],['2026-12-28T20:00:00Z',true],['2027-01-07T19:59:59Z',true],['2027-01-07T20:00:00Z',false],['2027-12-29T00:00:00Z',false]])assert.equal(winterDecorActive(Date.parse(date)),expected,date);
+ assert.equal(openingPhoto(Date.parse('2026-12-29T10:00:00Z')),'./media/bazar-opening-market-winter.webp');
+ assert.equal(openingPhoto(Date.parse('2027-01-07T20:00:00Z')),'./media/bazar-opening-market.jpg');
  assert.equal(openingEligible('https://bazarka.ge/'),true);
 });
 test('the original two-panel opening is decorative, click-through, bounded and motion-aware',()=>{

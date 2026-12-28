@@ -7,7 +7,8 @@ export function openingEligible(url,{reduced=false,seen=false,saveData=false}={}
  const u=new URL(url,'https://store.example');
  return !reduced&&!seen&&!saveData&&!u.hash.replace(/^#/,'')&&!['cat','q','opt','order','review','token'].some(k=>u.searchParams.has(k));
 }
-const SOURCE=new URL('./media/bazar-opening-market.webp',import.meta.url).href;
+export function openingPhoto(at=Date.now()){return winterDecorActive(at)?'./media/bazar-opening-market-winter.webp':'./media/bazar-opening-market.jpg'}
+const SOURCE=new URL(openingPhoto(),import.meta.url).href;
 let attempted=false,preview;
 function preferences(){
  let seen=false;try{seen=sessionStorage.getItem(OPENING_KEY)==='1'}catch{}
