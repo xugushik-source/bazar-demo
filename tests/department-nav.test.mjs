@@ -4,15 +4,15 @@ import fs from 'node:fs';
 import {mainDepartments,groceryDepartments,categoriesIn,departmentChildren,departmentArt,isKnownRoute,sectionTitle,navCopy} from '../public/department-nav.js';
 import {categories} from '../src/categories.mjs';
 
-test('six distinct top departments, nine grocery aisles, no loss of existing catalog categories',()=>{
- assert.equal(mainDepartments.length,6);
+test('seven distinct top departments, ten grocery aisles, no loss of existing catalog categories',()=>{
+ assert.equal(mainDepartments.length,7);
  assert.ok(groceryDepartments.length<=10);
  const mainProducts=categoriesIn('products');
  assert.equal(new Set(mainProducts).size,mainProducts.length);
  const groupCats=[...mainProducts,...categoriesIn('homemarket'),...categoriesIn('electronics')];
  assert.equal(new Set(groupCats).size,groupCats.length);
  for(const c of categories)assert.ok(groupCats.includes(c.id),c.id);
- for(const c of ['basturma','belarus','eggs','frozen','preserves','pantry','drinks','alcohol','sweets','cakes'])assert.ok(mainProducts.includes(c),c);
+ for(const c of ['coffee','basturma','belarus','eggs','frozen','preserves','pantry','drinks','alcohol','sweets','cakes'])assert.ok(mainProducts.includes(c),c);
  assert.deepEqual(categoriesIn('produce'),['fruit','vegetables','herbs','berries']);
  assert.deepEqual(categoriesIn('electronics'),['phones','tablets','keypad']);
  assert.ok(!mainProducts.includes('household')&&!mainProducts.includes('phones'));
@@ -28,7 +28,7 @@ test('department captions RU HY KA and every representative real image exists',(
  }
 });
 test('new and old department direct links remain supported; all and child links explicit',()=>{
- for(const k of ['products','produce','fruit','vegetables','basturma','trout','phones','tablets','keypad','wholesale','restaurant','all','herbs','dried','eggs','preserves','pantry'])
+ for(const k of ['products','coffee','produce','fruit','vegetables','basturma','trout','phones','tablets','keypad','wholesale','restaurant','all','herbs','dried','eggs','preserves','pantry'])
   assert.ok(isKnownRoute(k,[['basturma',['basturma']],['restaurant',['rf_pizza']]]),k);
  assert.equal(isKnownRoute('invalid-category'),false);
  assert.ok(departmentChildren.charcuterie.includes('basturma'));

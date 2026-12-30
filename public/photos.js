@@ -1,7 +1,7 @@
 import {phonePhotos} from './phone-photos.js?v=v2-dec20';
 import {restaurantCategoryIds,restaurantPlaceholder}from './restaurants.js';
 import {autoCategoryIds,autoPlaceholder}from './auto-parts.js';
-import {mediaVersions}from './media-versions.js?v=amul-fruit-dec27';
+import {mediaVersions}from './media-versions.js?v=coffee-dec30';
 // Most images are local; two source-hosted photographs retain their original license links.
 export const remotePhotos={
  ...Object.fromEntries(Object.entries(phonePhotos).filter(([art])=>!mediaVersions[art])),
@@ -17,7 +17,7 @@ export const artLabels={
  pickles:{ru:'Соленья',hy:'Թթու',ka:'მწნილი'},flour:{ru:'Мука, бакалея',hy:'Ալյուր, նպարեղեն',ka:'ფქვილი, ბაკალეა'},drinks:{ru:'Вода, напитки',hy:'Ջուր, ըմպելիքներ',ka:'წყალი, სასმელები'},household:{ru:'Хозтовары',hy:'Տնտեսական ապրանքներ',ka:'სამეურნეო საქონელი'}
 };
 // Picture for a department that has no products yet (shown with «Скоро»).
-export const categoryArt={dairy:'cheese',eggs:'eggs',bread:'bread',meat:'meat',trout:'ws/ph_fish',deli:'sausage',preserves:'pickles',pantry:'flour',drinks:'drinks',alcohol:'alcohol-generic',sweets:'artur-alenka',belarus:'artur-smetana-gorki26',frozen:'artur-shrimp-vanoni',household:'household',perfume:'ws/ph_perfume',...Object.fromEntries(restaurantCategoryIds.map(c=>[c,restaurantPlaceholder])),...Object.fromEntries(autoCategoryIds.map(c=>[c,autoPlaceholder]))};
+export const categoryArt={dairy:'cheese',eggs:'eggs',bread:'bread',meat:'meat',trout:'ws/ph_fish',deli:'sausage',preserves:'pickles',pantry:'flour',coffee:'coffee-arabica',drinks:'drinks',alcohol:'alcohol-generic',sweets:'artur-alenka',belarus:'artur-smetana-gorki26',frozen:'artur-shrimp-vanoni',household:'household',perfume:'ws/ph_perfume',...Object.fromEntries(restaurantCategoryIds.map(c=>[c,restaurantPlaceholder])),...Object.fromEntries(autoCategoryIds.map(c=>[c,autoPlaceholder]))};
 // Photos whose licence asks to name the author (CC BY-SA 4.0): the credit sits on the product's own card (owner 24.10: not in the
 // footer).
 export const photoCredits={'radish-black':'📷 San Juan del Sur · CC BY-SA 4.0','radish-green':'📷 Emőke Dénes · CC BY-SA 4.0','amo-lamb-whole':'📷 Furkan Akkurt · CC BY-SA 4.0'};

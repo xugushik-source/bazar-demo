@@ -1,0 +1,32 @@
+[
+  {
+    "key": "coffee-arabica",
+    "source": "https://unsplash.com/photos/brown-coffee-beans-on-brown-wooden-table-lcfH0p6emhw",
+    "license": "https://unsplash.com/license",
+    "author": "Anastasiia Chepinska",
+    "file": "public/media/coffee-arabica.jpg",
+    "sha256": "1781a796e3c187a90618ae6494e68c80fdc615fb4c25b51c876bce935c165df8",
+    "verified": "2026-12-30",
+    "note": "Illustrative arabica type, not supplier batch or origin proof."
+  },
+  {
+    "key": "coffee-robusta",
+    "source": "https://www.pexels.com/photo/scattered-brown-coffee-beans-on-gray-table-7507362/",
+    "license": "https://www.pexels.com/license/",
+    "author": "Liana Horodetska",
+    "file": "public/media/coffee-robusta.jpg",
+    "sha256": "6e56304617136bb86e15dcb458bbb6ed02131b277346304885a1a21409063deb",
+    "verified": "2026-12-30",
+    "note": "Illustrative robusta type, not supplier batch."
+  },
+  {
+    "key": "coffee-ka-premium",
+    "source": "owner: supplied packaging photo 2026-12-30",
+    "license": "Owner supplied product image for Bazar",
+    "author": "Owner",
+    "file": "public/media/coffee-ka-premium.jpg",
+    "sha256": "b09d3e0109c0beadcabd823835d88a2fd0f27a242579809cdd48c8559b168ecb",
+    "verified": "2026-12-30",
+    "note": "Actual packaging reference."
+  }
+]
