@@ -251,3 +251,7 @@ Object.assign(words.ka,{group_basturma:'ბასტურმა და სუ�
 Object.assign(words.ru,{householdInquiry:"Уточнить цену и наличие",householdInquiryNote:"Цена и наличие уточняются. Напишите или позвоните нам."});
 Object.assign(words.hy,{householdInquiry:"Ճշտել գինը և առկայությունը",householdInquiryNote:"Գինն ու առկայությունը ճշտվում են։ Գրեք կամ զանգահարեք մեզ։"});
 Object.assign(words.ka,{householdInquiry:"ფასისა და ხელმისაწვდომობის დაზუსტება",householdInquiryNote:"ფასი და ხელმისაწვდომობა დაზუსტებას საჭიროებს. მოგვწერეთ ან დაგვირეკეთ."});
+
+Object.assign(words.ru,{group_coffee:'Кофе'});
+Object.assign(words.hy,{group_coffee:'Սուրճ'});
+Object.assign(words.ka,{group_coffee:'ყავა'});

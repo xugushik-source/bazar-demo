@@ -91,10 +91,10 @@ test('owner 24.11: Karo (fruit and vegetables) delivers in the evening by its ow
   if(other){const m=await call(e,`slots?city=${cid}&day=${day}&products=${karo},${other}`);assert.ok(Math.max(...m.slots.map(s=>s.minute))<=1060,'with Artur: the usual 18:00 cap')}
   const c=await call(e,'catalog?city='+cid);assert.deepEqual(c.city.evening_vendors,['akhalkalaki-karo'])}finally{if(prev!==undefined)process.env.BAZAR_IGNORE_ORDER_HOURS=prev}}finally{e.DB.close()}});
 
-test('home puts search first, then six broad departments, services and a full-catalog path',async()=>{
+test('home puts search first, then seven broad departments, services and a full-catalog path',async()=>{
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),{mainDepartments}=await import('../public/department-nav.js');
  assert.match(app,/id="search".*?\$\{topCards\(\)\}/s);
- assert.deepEqual(mainDepartments,['products','restaurant','wholesale','homemarket','electronics','auto']);
+ assert.deepEqual(mainDepartments,['products','coffee','restaurant','wholesale','homemarket','electronics','auto']);
  assert.match(app,/class="department-service" href="\.\/zabota\.html"/);
  assert.match(app,/mainDepartments\.map\(navTile\)/);assert.doesNotMatch(app,/class="more-departments"/);
  assert.match(app,/class="sheet-close".*?t\('backUi'\)/);
