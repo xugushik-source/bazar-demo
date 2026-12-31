@@ -4,7 +4,7 @@ import {LocalD1} from '../tools/sqlite.mjs';
 import {migrate} from '../tools/migrate.mjs';
 import {seed,createUser} from '../tools/seed.mjs';
 import {q,catalog,priceBasket,createOrder,orderView,action,approve,inventoryAction,clock,deliveryFee} from '../src/commerce.mjs';
-import {supplierStockUnknown,canOrderProduct,canOrderQuantity} from '../public/supplier-stock.js';
+import {supplierStockUnknown,canOrderProduct,canOrderQuantity,showSupplierStockNotice} from '../public/supplier-stock.js';
 import {selectionFor,parseOrderText} from '../public/order-text.js';
 import {supplierCallback,morning} from '../src/supplier-check.mjs';
 import {closeForToday} from '../src/missing-pick.mjs';
@@ -83,3 +83,10 @@ test('historical closing and revival retain actual supplier quantity but never a
  assert.equal((await view(db,o,owner)).status,'COMPLETED');await physicalZero(db);
  assert.equal((await q(db,'SELECT reserved FROM order_lines WHERE order_id=?',o.id).first()).reserved,600)
 }finally{db.close()}});
+
+test('coffee notice is hidden on both storefronts without changing supplier stock or other suppliers',()=>{
+ const profile={supplier_stock_untracked:true};
+ for(const category of ['coffee','opt']) {const p={vendor_id:'akhalkalaki-ovik-coffee',category,profile,available:null}; assert.equal(showSupplierStockNotice(p),false);assert.equal(canOrderProduct(p),true);assert.equal(canOrderQuantity(p,5000),true)}
+ assert.equal(showSupplierStockNotice({vendor_id:'akhalkalaki-amul',profile}),true);
+ assert.equal(showSupplierStockNotice({vendor_id:'other',profile:{}}),false);
+});
