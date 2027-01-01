@@ -8,7 +8,14 @@ export async function nextDelivery(fetchSlots,startDay=deliveryDate(),lastDay=de
  }
  return null;
 }
-const formatDate=(day,lang)=>new Intl.DateTimeFormat({ru:'ru-RU',hy:'hy-AM',ka:'ka-GE'}[lang]||'ru-RU',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
+// Explicit month names also work on browsers built with limited locale data.
+const months={
+ ru:['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
+ hy:['հունվարի','փետրվարի','մարտի','ապրիլի','մայիսի','հունիսի','հուլիսի','օգոստոսի','սեպտեմբերի','հոկտեմբերի','նոյեմբերի','դեկտեմբերի'],
+ ka:['იანვარი','თებერვალი','მარტი','აპრილი','მაისი','ივნისი','ივლისი','აგვისტო','სექტემბერი','ოქტომბერი','ნოემბერი','დეკემბერი']
+};
+const formatDate=(day,lang)=>{const [,m,d]=day.split('-').map(Number),month=(months[lang]||months.ru)[m-1];return lang==='hy'?month+' '+d:d+' '+month};
+
 const time=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 export function deliveryNotice(pick,lang,checkout=false){
  const messages={
