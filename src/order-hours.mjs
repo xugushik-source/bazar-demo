@@ -20,3 +20,11 @@ export const readyOpen=(h,minute)=>!h||globalThis.process?.env?.BAZAR_IGNORE_ORD
 
 // Owner 17.11: the latest delivery slot (minutes) the order hours allow for ordinary goods, or null (no limit; also under test).
 export async function deliveryCap(db,gap=20){if(globalThis.process?.env?.BAZAR_IGNORE_ORDER_HOURS==='1')return null;const h=await orderHours(db);return h?h.to-gap:null}
+
+// A full-day zero delivery window is a BAZAR day off, including bot messages.
+// Use the operating city's local calendar, not UTC or the ordinary daily closing hour.
+export async function shopDayOff(db,at=new Date()){
+ if(!db)return false;
+ const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tbilisi',year:'numeric',month:'2-digit',day:'2-digit'}).format(at);
+ return !!await q(db,"SELECT 1 FROM day_hours WHERE city_id='akhalkalaki' AND day=? AND close_minute<540",day).first();
+}
