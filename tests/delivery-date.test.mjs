@@ -7,7 +7,7 @@ test('skips a multi-day closure, returning the first available time for the bask
  assert.deepEqual(calls,['2027-01-01','2027-01-02','2027-01-03','2027-01-04']);
  assert.equal(pick.day,'2027-01-04');assert.equal(pick.slot.minute,570);
  for(const lang of ['ru','hy','ka'])for(const checkout of [true,false]){
-  const msg=deliveryNotice(pick,lang,checkout);assert.match(msg,/4/);assert.match(msg,/09:30/);assert.doesNotMatch(msg,/\{day\}|\{time\}|завтра|Tomorrow/);
+  const msg=deliveryNotice(pick,lang,checkout);assert.match(msg,/4/);assert.match(msg,{ru:/января/,hy:/հունվարի/,ka:/იანვარი/}[lang]);assert.match(msg,/09:30/);assert.doesNotMatch(msg,/\{day\}|\{time\}|завтра|Tomorrow/);
  }
 });
 test('stops at the API booking horizon and does not invent a time',async()=>{
