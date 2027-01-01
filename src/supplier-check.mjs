@@ -1,3 +1,4 @@
+import {shopDayOff}from './order-hours.mjs';
 import {manualDispatch}from './manual-dispatch.mjs';import {confirmProcurementOffers}from './procurement.mjs';
 // Owner 29.10: every morning the bot asks each supplier group «сегодня всё есть?». The supplier answers with buttons only:
 // «❌ нет сегодня» hides a product for that day (src/supplier-day.mjs), «💲» takes a new cost as a plain number. A cost never
@@ -17,7 +18,7 @@ const goods=async(db,vendor)=>(await q(db,'SELECT * FROM products WHERE vendor_i
 // The morning question, once a day per group. Owner 07.11: asked at 08:00 and answered by 09:00, before orders open — silence
 // means everything is there at the listed costs.
 export const ASK_FROM=480,ASK_UNTIL=540;
-export async function supplierCheckTick(db,env,call,at=new Date()){const c=clock(TZ,at);// owner 04.12: a switched-off supplier (Mado «пока не включу») gets no morning list
+export async function supplierCheckTick(db,env,call,at=new Date()){if(await shopDayOff(db,at))return;const c=clock(TZ,at);// owner 04.12: a switched-off supplier (Mado «пока не включу») gets no morning list
  for(const l of(await db.prepare("SELECT l.* FROM tg_links l JOIN vendors v ON v.id=l.ref_id WHERE l.kind='SUPPLIER' AND l.active=1 AND v.active=1").all()).results){let open=540;try{open=(await q(db,'SELECT open_minute FROM vendors WHERE id=?',l.ref_id).first())?.open_minute??540}catch{}
  if(c.minute<ASK_FROM||c.minute>=ASK_UNTIL)continue;const claim=await q(db,'INSERT INTO supplier_checks(link_id,day) VALUES(?,?) ON CONFLICT DO NOTHING',l.id,c.day).run();if(!claim.meta.changes)continue;
  try{const m=await morning(db,env,call,l);await q(db,'UPDATE supplier_checks SET message_id=? WHERE link_id=? AND day=?',m.message_id,l.id,c.day).run()}catch{await q(db,'DELETE FROM supplier_checks WHERE link_id=? AND day=?',l.id,c.day).run()}}}
