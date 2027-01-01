@@ -11,7 +11,7 @@ const checkIn=(f,u)=>f.DB.prepare("INSERT OR IGNORE INTO courier_shifts(user_id,
 async function bind(f,user,tg,kind='IDENTITY',ref=null,chat=tg){const b={kind,ref_id:ref,city_id:'akhalkalaki',lang:'ru'},inv=await botInvite(f.DB,b,user,f.env);const data={update_id:++f.update,message:{message_id:f.update,text:inv.command,chat:{id:chat,type:chat<0?'supergroup':'private',title:'Тестовая группа'},from:{id:tg,first_name:'Тест'}}};assert.equal((await webhook(f,data)).status,200);return (await q(f.DB,'SELECT * FROM tg_links WHERE chat_id=?',String(chat)).first())}
 async function order(f,phone='+995555000001',ref=''){const b={city_id:'akhalkalaki',items:[{product_id:'akhalkalaki--apple_loose',selection:{grams:1000}},{product_id:'akhalkalaki--pear_loose',selection:{grams:1000}}],fulfillment:'delivery'},priced=await priceBasket(f.DB,b);return createOrder(f.DB,{...b,idem:crypto.randomUUID(),day:clock('Asia/Tbilisi',new Date(Date.now()+86400000)).day,minute:600,method:'cash',customer:{name:'ТЕСТ',phone,address:'НЕ ДОСТАВЛЯТЬ'},expected_total:priced.estimate_minor+500,maximum_total:priced.maximum_minor+500,accepted_weight_rules:true,privacy_consent:true,ref})}
 async function act(f,o,a,user=f.owner,extra={}){const x=await q(f.DB,'SELECT version FROM orders WHERE id=?',o.id).first();return action(f.DB,{id:o.id,version:x.version,action:a,command:crypto.randomUUID(),...extra},user)}
-async function click(f,link,o,action,tg){const buttons=(await q(f.DB,'SELECT * FROM tg_buttons WHERE link_id=? AND order_id=? ORDER BY rowid DESC',link.id,o.id).all()).results,button=buttons.find(b=>JSON.parse(b.payload).action===action);assert.ok(button,'missing '+action);const payload={update_id:++f.update,callback_query:{id:'cb'+f.update,data:'bz:'+button.id,from:{id:tg},message:{message_id:100,chat:{id:Number(link.chat_id)}}}};assert.equal((await webhook(f,payload)).status,200);return payload}
+async function click(f,link,o,action,tg){const buttons=(await q(f.DB,'SELECT * FROM tg_buttons WHERE link_id=? AND order_id=? ORDER BY rowid DESC',link.id,o.id).all()).results,button=buttons.find(b=>JSON.parse(b.payload).action===action);assert.ok(button,'missing '+action);const payload={update_id:++f.update,callback_query:{id:'cb'+f.update,data:'bz:'+button.id,from:{id:tg},message:{message_id:100,chat:{id:Number(link.chat_id),type:Number(link.chat_id)<0?'supergroup':'private'}}}};assert.equal((await webhook(f,payload)).status,200);return payload}
 async function drain(f){return drainTelegram(f.env,'https://bazar.test',50)}
 test('webhook denies missing/wrong secret before accepting updates; no external traffic without config',async()=>{const f=await fixture();try{const r=await telegramWebhook(new Request('https://bazar.test/api/telegram/webhook',{method:'POST',body:'{}'}),f.env);assert.equal(r.status,403);assert.equal((await drainTelegram({DB:f.DB},'https://bazar.test')).disabled,true);assert.equal((await f.DB.prepare('SELECT COUNT(*) n FROM tg_updates').first()).n,0)}finally{f.DB.close()}});
 test('group connection is single use and requires Telegram administrator; private identity is a separate step',async()=>{const f=await fixture();try{const inv=await botInvite(f.DB,{kind:'DRIVER',city_id:'akhalkalaki'},f.owner,f.env),u={update_id:++f.update,message:{text:inv.command,chat:{id:-10,type:'supergroup'},from:{id:666}}};await webhook(f,u);assert.equal(await q(f.DB,'SELECT id FROM tg_links WHERE chat_id=?','-10').first(),null);u.update_id=++f.update;u.message.from.id=11;await webhook(f,u);assert.ok(await q(f.DB,'SELECT id FROM tg_links WHERE chat_id=?','-10').first());u.update_id=++f.update;u.message.chat.id=-20;await webhook(f,u);assert.equal(await q(f.DB,'SELECT id FROM tg_links WHERE chat_id=?','-20').first(),null)}finally{f.DB.close()}});
@@ -545,3 +545,37 @@ test('ordered-weight button does not overwrite a manually entered draft and exac
  assert.deepEqual(JSON.parse(d.state).answers,[1050]);assert.ok(f.sent.some(m=>m.method==='answerCallbackQuery'&&/уже ввели вес/.test(m.text)));
  assert.equal((await q(f.DB,'SELECT weighing FROM orders WHERE id=?',o.id).first()).weighing,null);
  }finally{f.DB.close()}});
+
+test('day off: owner sees future orders and can confirm transfer; nobody else receives bot updates',async()=>{const f=await fixture();try{
+ const ol=await bind(f,f.owner,1,'OWNER'),sl=await bind(f,f.owner,1,'SUPPLIER','akhalkalaki-garden',-200),o=await order(f);
+ const inv=await botInvite(f.DB,{id:o.id,key:o.key,lang:'ru'},null,f.env,true);
+ await webhook(f,{update_id:++f.update,message:{text:inv.command,chat:{id:31,type:'private'},from:{id:31}}});
+ await act(f,o,'confirm');await act(f,o,'weigh',f.owner,{actuals:[{line_id:'akhalkalaki--apple_loose',net_g:1000},{line_id:'akhalkalaki--pear_loose',net_g:1000}]});
+ const {savePhoto}=await import('../src/order-photos.mjs');await savePhoto(f.DB,f.env,{id:o.id,kind:'RECEIPT',image:'data:image/jpeg;base64,eA==',command:'r-holiday'},null,o.key);
+ const today=clock('Asia/Tbilisi').day;await q(f.DB,"INSERT INTO day_hours(city_id,day,close_minute) VALUES('akhalkalaki',?,0) ON CONFLICT(city_id,day) DO UPDATE SET close_minute=0",today).run();
+ f.sent.length=0;await drain(f);
+ assert.ok(f.sent.some(x=>x.chat_id===ol.chat_id&&x.text?.includes(o.id)));
+ assert.ok(f.sent.every(x=>x.chat_id===ol.chat_id));
+ const btn=(await q(f.DB,"SELECT id FROM tg_buttons WHERE link_id=? AND order_id=? AND json_extract(payload,'$.action')='receipt_ok'",ol.id,o.id).first()).id;
+ const cb=(from,chat)=>({update_id:++f.update,callback_query:{id:'cb'+f.update,data:'bz:'+btn,from:{id:from},message:{chat:{id:chat,type:'private'}}}});
+ assert.equal((await (await webhook(f,cb(31,31))).json()).paused,true);
+ assert.equal((await orderView(f.DB,o.id,f.owner)).payment,'UNPAID');
+ const response=await webhook(f,cb(1,1));assert.equal(response.status,200);assert.equal((await response.json()).paused,undefined);
+ assert.equal((await orderView(f.DB,o.id,f.owner)).payment,'PAID');
+ assert.ok(f.sent.some(x=>x.method==='answerCallbackQuery'));
+ await drain(f);assert.ok(f.sent.every(x=>x.chat_id===ol.chat_id||x.method==='answerCallbackQuery'));
+ assert.ok(await q(f.DB,'SELECT 1 FROM tg_jobs WHERE link_id=? AND order_id=? AND revision>done_revision',sl.id,o.id).first());
+ }finally{f.DB.close()}})
+test('day off: the owner receives and confirms a new weighed-order advance exactly once',async()=>{const f=await fixture();try{
+ const ol=await bind(f,f.owner,1,'OWNER'),o=await order(f);
+ await q(f.DB,"UPDATE orders SET customer=json_set(customer,'$.method','transfer','$.prepay_first',json('true')) WHERE id=?",o.id).run();
+ const today=clock('Asia/Tbilisi').day;await q(f.DB,"INSERT INTO day_hours(city_id,day,close_minute) VALUES('akhalkalaki',?,0) ON CONFLICT(city_id,day) DO UPDATE SET close_minute=0",today).run();
+ const {savePhoto}=await import('../src/order-photos.mjs');
+ f.env.TELEGRAM_FETCH=async(url,init)=>{const method=url.split('/').pop();const body=init.body instanceof FormData?{chat_id:init.body.get('chat_id')}:JSON.parse(init.body);f.sent.push({method,...body});return Response.json({ok:true,result:{message_id:222}})};
+ f.sent.length=0;await savePhoto(f.DB,f.env,{id:o.id,kind:'RECEIPT',image:'data:image/jpeg;base64,eA==',command:'new-advance-holiday'},null,o.key);
+ assert.ok(f.sent.some(x=>x.method==='sendPhoto'&&x.chat_id===ol.chat_id));
+ const payment=await click(f,ol,o,'receipt_ok',1);await webhook(f,payment);
+ const v=await orderView(f.DB,o.id,f.owner);assert.equal(v.paid,v.total);assert.equal(v.status,'NEW');assert.equal(v.payment,'PARTIAL');assert.equal((await q(f.DB,'SELECT count(*) AS n FROM payments WHERE order_id=?',o.id).first()).n,1);
+ assert.ok(f.sent.some(x=>x.method==='answerCallbackQuery'));
+ assert.ok(f.sent.every(x=>x.chat_id===ol.chat_id||x.method==='answerCallbackQuery'));
+ }finally{f.DB.close()}})
