@@ -1,3 +1,4 @@
+import {shopDayOff}from './order-hours.mjs';
 import {manualDispatch}from './manual-dispatch.mjs';
 // Уведомления для поставщиков и курьеров. Клиенту ничего не отправляется: он заказал и забыл,
 // доставка появляется у него в кабинете.
@@ -96,6 +97,7 @@ function routeFor(chatId,telegramOn){
 
 // ---------- генерация ----------
 export async function buildNotifications(db,at=new Date(),{telegramOn=false}={}){
+  if(await shopDayOff(db,at))return {supplier:0,driver:0};
   const c=clock(TZ,at),today=c.day,minute=c.minute,tomorrow=addDays(today,1);
   const manual=await manualDispatch(db),made={supplier:0,driver:0};
   const add=async(bucket,args)=>{if(await insertOnce(db,manual?{...args,key:'MANUAL:'+args.key}:args))made[bucket]++};
@@ -168,9 +170,12 @@ async function driverList(db,g,day,slot,L,telegramOn,add){
 // ---------- отправка ----------
 // sender(env, method, body). По умолчанию — настоящий Telegram; в тестах подменяется.
 export async function sendNotifications(db,env,{sender=telegramCall,at=new Date(),limit=20}={}){
-  const manual=await manualDispatch(db),report={sent:0,retry:0,ambiguous:0,failed:0};
+  const report={sent:0,retry:0,ambiguous:0,failed:0};
+  if(await shopDayOff(db,at))return report;
+  const manual=await manualDispatch(db);
   const due=(await db.prepare("SELECT * FROM subscription_notifications WHERE status='PENDING' AND next_at<=? ORDER BY created_at LIMIT ?").bind(at.getTime(),limit).all()).results;
   for(const n of due){
+    if(n.audience==='SUPPLIER'&&n.chat_id&&await q(db,"SELECT 1 FROM tg_links l LEFT JOIN vendors v ON v.id=l.ref_id WHERE l.chat_id=? AND l.kind='SUPPLIER' AND (l.active=0 OR v.active=0)",n.chat_id).first()){await setStatus(db,n.id,'OPERATOR_TASK','SUPPLIER_INACTIVE');continue}
     if(manual&&(n.audience==='DRIVER_GROUP'||['DRIVER_PERSONAL','SUPPLIER'].includes(n.audience)&&!n.dedup_key.startsWith('MANUAL:'))){await setStatus(db,n.id,'OPERATOR_TASK','MANUAL_DISPATCH');continue}
     if(!n.chat_id){await setStatus(db,n.id,'OPERATOR_TASK','NO_CHANNEL');continue}
     try{
