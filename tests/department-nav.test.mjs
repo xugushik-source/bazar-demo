@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import {mainDepartments,groceryDepartments,categoriesIn,departmentChildren,departmentArt,isKnownRoute,sectionTitle,navCopy} from '../public/department-nav.js';
 import {categories} from '../src/categories.mjs';
 
-test('seven distinct top departments, ten grocery aisles, no loss of existing catalog categories',()=>{
- assert.equal(mainDepartments.length,7);
+test('eight distinct top departments, ten grocery aisles, no loss of existing catalog categories',()=>{
+ assert.equal(mainDepartments.length,8);
  assert.ok(groceryDepartments.length<=10);
  const mainProducts=categoriesIn('products');
  assert.equal(new Set(mainProducts).size,mainProducts.length);
@@ -28,7 +28,7 @@ test('department captions RU HY KA and every representative real image exists',(
  }
 });
 test('new and old department direct links remain supported; all and child links explicit',()=>{
- for(const k of ['products','coffee','produce','fruit','vegetables','basturma','trout','phones','tablets','keypad','wholesale','restaurant','all','herbs','dried','eggs','preserves','pantry'])
+ for(const k of ['products','coffee','produce','fruit','vegetables','vypechka','basturma','trout','phones','tablets','keypad','wholesale','restaurant','all','herbs','dried','eggs','preserves','pantry'])
   assert.ok(isKnownRoute(k,[['basturma',['basturma']],['restaurant',['rf_pizza']]]),k);
  assert.equal(isKnownRoute('invalid-category'),false);
  assert.ok(departmentChildren.charcuterie.includes('basturma'));
