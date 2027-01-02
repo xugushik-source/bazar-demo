@@ -53,3 +53,16 @@ test('verified caviar, coffee and cheese packs are one card and compare like wei
  const cheese=mk('jl_zavod_brine',2000,{mode:'WEIGHED'}),head=m('ws_jl_zavod_brine',11400,{mode:'EACH',ws:{min:1,step:1,head_weight_g:6000,category_id:'cheese'}});head.names={ru:'Головка 6 кг'};assert.equal(tierIndex([cheese,head]).display.length,1);assert.equal(alternateComparison(cheese,head).difference,100);
  assert.equal(tierIndex([c,{...c1,vendor_id:'different'}]).display.length,2);
 });
+
+test('legacy wholesale search keeps the scoped wholesale match once, unpaired products and other providers',async()=>{
+ const {unifiedWholesaleGroups,wholesaleCardProduct,wholesaleMinimumSelection}=await import('../public/quantity-tiers.js');
+ const retail={...r,id:'akhalkalaki--ovik_coffee_ka_500g',names:{ru:'Coffee Ka 500 g'},art:'coffee-ka',price:1200,available:100,profile:{mode:'EACH',declared_net_g:500}};
+ const carton={...retail,id:'akhalkalaki--ws_ovik_coffee_ka_5kg',names:{ru:'Coffee Ka 5 kg'},category:'opt',price:10500,profile:{mode:'EACH',declared_net_g:5000,ws:{min:1,step:1,category_id:'coffee'}}};
+ const unpaired={...w,id:'other',vendor_id:'other',names:{ru:'Different coffee'}};
+ const i=tierIndex([r,w,retail,carton,unpaired]);
+ assert.deepEqual(unifiedWholesaleGroups(i,{primary:[carton,w],other:[unpaired],opposite:[r,retail]}),{primary:[retail,r],other:[unpaired],opposite:[]});
+ assert.equal(wholesaleCardProduct(i,unpaired),unpaired);
+ assert.deepEqual(wholesaleMinimumSelection(r,w),{grams:5000});assert.equal(tierSelection(r,w,wholesaleMinimumSelection(r,w),q,()=>true).quote.estimate_minor,16000);
+ const {wholesalePackMinimum}=await import('../public/wholesale.js');
+ assert.equal(wholesalePackMinimum(carton).from,'Оптом от 5 кг');assert.equal(wholesalePackMinimum(carton).min,'Минимум 5 кг (1 уп.)');assert.equal(wholesalePackMinimum(w),null);
+});
