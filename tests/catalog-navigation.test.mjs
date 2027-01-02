@@ -74,7 +74,7 @@ function appHarness(start='home',initialQuery=''){
  const watchers={},doc={body,addEventListener:(k,fn)=>watchers[k]=fn};
  const calls={render:0,product:0,cart:0,voice:0};
  const ctx={createCatalogNavigation,history:h,URLSearchParams,URL,catalogURL,catalogQuery,location:{get href(){return new URL(h.url,'https://bazarka.ge/').href},get pathname(){return new URL(this.href).pathname},get origin(){return new URL(this.href).origin},get hash(){return new URL(this.href).hash},get search(){return new URL(this.href).search}},window:{scrollY:0,scrollTo({top}){this.scrollY=top}},document:doc,addEventListener:(k,fn)=>watchers[k]=fn,$:q=>el[q.slice(1)],filter:start,search:initialQuery,data:{categories:[],products:[{id:'p1'}]},chipGroups:[],isKnownRoute:k=>['products','dairy','wholesale'].includes(k),wsLink:()=>'?cat=wholesale',wsRoute(){},cancelCatalogVoice(){calls.voice++},renderProducts(){calls.render++},selectProduct(){calls.product++;el.modal.open=true},cart(){calls.cart++;el.modal.open=true;return Promise.resolve()},toast(){},errorText:x=>String(x),cartOpenId:0,view:''};
- vm.createContext(ctx);vm.runInContext(source,ctx);
+ vm.createContext(ctx);vm.runInContext(source+app.slice(app.indexOf('function clearCatalogSearch'),app.indexOf('const closeSheet=')),ctx);
  h.emit=state=>watchers.popstate({state});
  return {h,el,ctx,calls,watchers,run:s=>vm.runInContext(s,ctx)};
 }
@@ -109,4 +109,15 @@ test('same-tab cross-catalogue links participate in Back without trapping extern
  a.watchers.click({...event,ctrlKey:true});assert.equal(prevented,false);
  a.watchers.click(event);assert.equal(prevented,true);assert.equal(a.ctx.filter,'wholesale');
  a.h.back();assert.equal(a.ctx.filter,'dairy');assert.equal(a.el.products.scrollTop,180);
+});
+
+test('live app search starts just one entry, clear returns exact previous location; direct links clear without leaving the section',()=>{
+ const a=appHarness();a.run('initCatalogHistory()');a.ctx.window.scrollY=480;
+ a.run('setCatalogSearch("к");setCatalogSearch("кортошка")');assert.equal(a.ctx.search,'кортошка');assert.equal(a.h.entries.length,3);
+ a.run('clearCatalogSearch()');assert.equal(a.ctx.filter,'home');assert.equal(a.ctx.search,'');assert.equal(a.ctx.window.scrollY,480);
+ a.run('showCatalogSection("dairy",null)');a.el.products.scrollTop=270;
+ a.run('setCatalogSearch("chechil");setCatalogSearch("чечил")');assert.equal(a.ctx.search,'чечил');
+ a.h.back();assert.deepEqual([a.ctx.filter,a.ctx.search,a.el.products.scrollTop],['dairy','',270]);
+ a.h.forward();assert.equal(a.ctx.search,'чечил');a.run('setCatalogSearch("")');assert.equal(a.ctx.search,'');
+ const direct=appHarness('dairy','сыр');direct.run('initCatalogHistory();clearCatalogSearch()');assert.equal(direct.ctx.filter,'dairy');assert.equal(direct.ctx.search,'');
 });

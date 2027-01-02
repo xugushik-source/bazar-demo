@@ -6,9 +6,9 @@ const cleanId=value=>/^[a-z0-9_-]{1,180}$/i.test(value||'')?value:'';
 const pos=value=>Number.isFinite(value)?Math.max(0,Math.round(value)):0;
 export const safeCatalogScreen=source=>{
  const section=cleanId(source?.section)||'home',modal=['product','cart','checkout'].includes(source?.modal)?source.modal:'',pid=modal==='product'?cleanId(source?.pid):'';
- return {section,query:String(source?.query||'').slice(0,60),opt:section==='wholesale'?cleanId(source?.opt):'',brand:section==='wholesale'?cleanId(source?.brand):'',man:section==='wholesale'?cleanId(source?.man):'',modal:modal==='product'&&!pid?'':modal,pid,scroll:pos(source?.scroll),pageScroll:pos(source?.pageScroll)};
+ return {section,query:String(source?.query||'').slice(0,60),searchEntry:source?.searchEntry===true,opt:section==='wholesale'?cleanId(source?.opt):'',brand:section==='wholesale'?cleanId(source?.brand):'',man:section==='wholesale'?cleanId(source?.man):'',modal:modal==='product'&&!pid?'':modal,pid,scroll:pos(source?.scroll),pageScroll:pos(source?.pageScroll)};
 };
-const sameScreen=(a,b)=>['section','query','opt','brand','man','modal','pid'].every(k=>a[k]===b[k]);
+const sameScreen=(a,b)=>['section','query','searchEntry','opt','brand','man','modal','pid'].every(k=>a[k]===b[k]);
 export function createCatalogNavigation(history){
  let current=null,sequence=0,pending=false,enabled=true;
  // Memory supplements the stored position on native Back/Forward (the outgoing
