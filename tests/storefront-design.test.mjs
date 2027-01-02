@@ -14,7 +14,7 @@ test('restaurant shortcut occupies full outer grid, not one product column; resp
  assert.match(css,/\.department-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.restaurant-shortcuts\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.product-action \.quantity-picker\{position:static/);
- assert.match(html,/class="storefront-modern"/);assert.match(html,/storefront-modern\.css\?v=jan02-photo1/);
+ assert.match(html,/class="storefront-modern"/);assert.match(html,/storefront-modern\.css\?v=jan02-onecard/);
  const card=app.slice(app.indexOf('function productCard(p)'),app.indexOf('const phone=p'));
  assert.ok(card.indexOf('</div>\x24{cardUntil')<card.indexOf('class="product-action"'));
  assert.ok(card.indexOf('class="product-foot"')<card.indexOf('data-do="quickadd"'));

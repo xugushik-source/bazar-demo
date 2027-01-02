@@ -36,3 +36,20 @@ test('unit discounts respect quantity and pack size, including amounts over the 
  assert.equal(tierIndex([a,{...b,profile:{...b.profile,declared_net_g:1000}}]).byRetail.size,0);
 });
 test('human quantities, local translations',()=>{assert.equal(quantityText(r,500,'ru'),'500 г');assert.equal(quantityText(r,5000,'ru'),'5 кг');for(const l of ['ru','hy','ka'])assert.ok(tierCopy[l].cheaper&&tierCopy[l].saving)});
+
+test('whole heads and wholesale kilograms remain distinct order selections but appear in a single card',()=>{
+ const head={...r,id:'cabbage',art:'cabbage',names:{ru:'Капуста кочаном'},category:'vegetables',price:200,available:100000,profile:{mode:'WHOLE_BY_WEIGHT',ranges:[{id:'standard',min_g:1000,max_g:2000,estimate_g:1500}]}};
+ const bulk={...w,id:'ws_cabbage',art:'cabbage',names:head.names,price:150,profile:{...w.profile,ws:{category_id:'karo-veg',min:5,step:1,unit:'kg'}}};
+ const idx=tierIndex([bulk,head]);assert.deepEqual(idx.display.map(x=>x.id),[head.id]);assert.equal(idx.byRetail.size,0);assert.equal(idx.alternateByRetail.get(head.id),bulk);assert.equal(idx.alternateByWholesale.get(bulk.id),head);assert.equal(bulk.profile.minimum_g,5000);assert.equal(head.price,200);
+});
+
+test('verified caviar, coffee and cheese packs are one card and compare like weights',async()=>{
+ const {alternateComparison}=await import('../public/quantity-tiers.js');
+ const mk=(id,price,profile)=>({...r,id:'akhalkalaki--'+id,price,profile});
+ const m=(id,price,profile)=>({...w,id:'akhalkalaki--'+id,price,profile});
+ const c=mk('rafo_trout_caviar_100',2300,{mode:'EACH'}),c1=m('ws_rafo_trout_caviar_100',20000,{mode:'EACH',ws:{min:1,step:1,volume:'1 кг',category_id:'fish'}});
+ c1.names={ru:'Икра 1 кг'};c.names={ru:'Икра 100 г'};assert.equal(tierIndex([c1,c]).display.length,1);assert.equal(alternateComparison(c,c1).difference,3000);
+ const coffee=mk('ovik_coffee_ka_500g',1200,{mode:'FIXED_PACK',declared_net_g:500}),pack=m('ws_ovik_coffee_ka_5kg',11000,{mode:'FIXED_PACK',declared_net_g:5000,ws:{min:1,step:1,unit:'pack',category_id:'coffee'}});pack.names={ru:'5 кг'};assert.equal(tierIndex([coffee,pack]).display.length,1);assert.equal(alternateComparison(coffee,pack).difference,200);
+ const cheese=mk('jl_zavod_brine',2000,{mode:'WEIGHED'}),head=m('ws_jl_zavod_brine',11400,{mode:'EACH',ws:{min:1,step:1,head_weight_g:6000,category_id:'cheese'}});head.names={ru:'Головка 6 кг'};assert.equal(tierIndex([cheese,head]).display.length,1);assert.equal(alternateComparison(cheese,head).difference,100);
+ assert.equal(tierIndex([c,{...c1,vendor_id:'different'}]).display.length,2);
+});
