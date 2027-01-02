@@ -1,7 +1,7 @@
 import {phonePhotos} from './phone-photos.js?v=v2-dec20';
 import {restaurantCategoryIds,restaurantPlaceholder}from './restaurants.js';
 import {autoCategoryIds,autoPlaceholder}from './auto-parts.js';
-import {mediaVersions}from './media-versions.js?v=coffee-dec30';
+import {mediaVersions}from './media-versions.js?v=jan02-photo1';
 // Most images are local; two source-hosted photographs retain their original license links.
 export const remotePhotos={
  ...Object.fromEntries(Object.entries(phonePhotos).filter(([art])=>!mediaVersions[art])),
@@ -21,3 +21,7 @@ export const categoryArt={dairy:'cheese',eggs:'eggs',bread:'bread',meat:'meat',t
 // Photos whose licence asks to name the author (CC BY-SA 4.0): the credit sits on the product's own card (owner 24.10: not in the
 // footer).
 export const photoCredits={'radish-black':'📷 San Juan del Sur · CC BY-SA 4.0','radish-green':'📷 Emőke Dénes · CC BY-SA 4.0','amo-lamb-whole':'📷 Furkan Akkurt · CC BY-SA 4.0'};
+
+// Illustrative commodity photos: real SKU information stays in the product title.
+export const illustrativePhotos=new Set(['artur-chicken-super-frango', 'artur-chicken-whole-qualiko', 'artur-chicken-whole-yellow', 'artur-chicken-fillet', 'artur-chicken-legs', 'artur-chicken-wings', 'artur-turkey-whole-stasin', 'artur-turkey-fillet-stasin', 'artur-crayfish-1kg', 'artur-octopus-kg', 'artur-pork-trotters', 'artur-quail-2', 'artur-kiev-cutlets', 'artur-butter-anchor-200', 'artur-butter-eliseevskoe-200', 'artur-butter-ferma-1kg', 'artur-butter-valio-1kg', 'artur-butter-valio-200']);
+export const illustrativePhotoLabel=lang=>({ru:"Иллюстрация товара",hy:"Ապրանքի օրինակային պատկեր",ka:"პროდუქტის საილუსტრაციო ფოტო"}[lang]||"Иллюстрация товара");
