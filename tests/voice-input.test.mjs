@@ -37,3 +37,12 @@ test('voice UI messages and languages for all catalogues and keyboard fallback',
  const order=fs.readFileSync(new URL('../public/customer-voice-order.js',import.meta.url),'utf8');
  assert.match(order,/data-voice="keyboard"/);assert.match(order,/else if\(a==='parse'\)\{voice.stop\(\);lines=parseOrderText/);
 });
+
+test('disabled customer voice ordering is removed without disabling typed search, voice search or owner manual dispatch',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const worker=fs.readFileSync(new URL('../src/worker.mjs',import.meta.url),'utf8');
+ assert.doesNotMatch(app,/mountVoiceOrder|voiceWords|data-do="voice-order"/);
+ assert.match(app,/id="search"/);assert.match(app,/id="section-search"/);
+ assert.equal((app.match(/\$\{searchMic\(\)\}/g)||[]).length,2);
+ assert.match(worker,/voice_order:false,manual_dispatch:!!user\?\.owner&&await manualDispatch\(db\)/);
+});
