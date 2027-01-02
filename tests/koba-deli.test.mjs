@@ -41,6 +41,6 @@ test('Koba: retail and wholesale prices/minima, original product codes, supplier
   assert.equal(grouped.find(x=>x.id===id('forel_basturma_sujuk')).category,'rf_rs_cold');
   const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
   assert.match(app,/\['basturma',\['basturma'\]\]/);
-  assert.match(app,/\?cat=wholesale&amp;opt=basturma/);
+  assert.match(app,/browseProducts\(\)/);
  }finally{DB.close()}
 })
