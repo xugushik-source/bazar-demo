@@ -225,3 +225,14 @@ html.storefront-modern.big .product-action .add,html.storefront-modern.big .shee
 .storefront-modern .selected-total b{color:var(--green);white-space:nowrap}
 /* This is a commodity illustration rather than photography of the actual pack. */
 .storefront-modern .product .photo-illustration{position:absolute;bottom:5px;left:5px;background:rgba(255,255,255,.92);color:#4a5e50;border-radius:6px;padding:3px 5px;font-size:10px;font-weight:600;line-height:1.15;max-width:calc(100% - 10px)}
+
+/* Different selling units, one product card. Retail and bulk retain separate controls. */
+.storefront-modern .offer-label{margin:2px 0 0;color:#52675a;font-size:12px;font-weight:700}
+.storefront-modern .alternate-offer{border-top:1px solid #d4e4d7;padding-top:9px;margin-top:6px;min-width:0;display:flex;flex-direction:column;gap:5px}
+.storefront-modern .alternate-offer p{margin:0}
+.storefront-modern .alternate-offer .ws-qty{min-width:0;max-width:100%;display:flex}
+.storefront-modern .alternate-offer .ws-qty input{min-width:0;flex:1;width:0}
+.storefront-modern .alternate-offer .ws-add{max-width:100%;white-space:normal}
+
+.storefront-modern .alternate-offer .ws-variant-label{font-size:12px;line-height:1.3;color:#52675a}
+.storefront-modern .product-detail .alternate-offer{margin-top:14px}
