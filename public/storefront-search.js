@@ -83,6 +83,7 @@ const textList=arr=>[...new Set((arr||[]).map(normalizeSearch).filter(Boolean))]
 // When the buyer asks for ordinary staples, do not pass off unrelated dishes
 // and confectionery as that commodity (e.g. eggs ≠ Kinder Surprise).
 const stapleScopes={
+ cheese:{retail:['dairy','belarus'],wholesale:['cheese','dairyws','artur-dairy','artur-belarus']},
  eggs:{retail:['eggs'],wholesale:['eggs','artur-dairy','dairyws','grocery','artur-pantry']},
  milk:{retail:['dairy','pantry','belarus'],wholesale:['dairyws','artur-dairy','artur-pantry','artur-belarus','grocery']},
  flour:{retail:['pantry','grains'],wholesale:['flour','grocery','artur-pantry','karo-grains']},

@@ -10,7 +10,7 @@ import {makeVoiceInput,voiceInputWords,speechLocale,isAppleMobile} from './voice
 import {mountProcurement,procurementWords}from './procurement-owner.js';
 import {mountDispatchEditor,dispatchWords} from './dispatch-owner.js?v=supplier-untracked-dec27';
 import {orderTextWords} from './order-text.js?v=supplier-untracked-dec27';
-import {storefrontSearch,searchGroups,searchSuggestions,storefrontSearchCopy} from './storefront-search.js?v=jan02-search';
+import {storefrontSearch,searchGroups,searchSuggestions,storefrontSearchCopy} from './storefront-search.js?v=jan02-search-cheese';
 import {catalogURL,catalogQuery,sectionSearchCopy} from './catalog-search.js?v=jan02-search';
 import {basketReceiptHTML,submitBasketReceipt} from './basket-receipts.js?v=first-advance';
 import {phoneOperator} from './phone-operator.js?v=supplier-untracked-dec27';
