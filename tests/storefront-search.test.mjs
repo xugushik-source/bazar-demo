@@ -90,3 +90,9 @@ test('no-results help and section suggestions exist in all locales; search input
  assert.match(app,/wa\.me\/\$\{BAZAR_PHONE\}\?text=\$\{encodeURIComponent\(copy\.message/);
  assert.match(app,/head\.insertAdjacentHTML\('afterend',html\)/);assert.match(css,/\.search-group\.subhead\{grid-column:1\/-1/);
 });
+
+test('one-word cheese queries do not mistake Armenian breading for cheese, even in the meat aisle',()=>{
+ const items=[{id:'shrimp',category:'frozen',names:{ru:'Креветки в панировке',hy:'Ծովախեցգետին պանիրովկայով'}},{id:'cheese',category:'dairy',names:{ru:'Сыр Лори',hy:'Լոռի պանիր'}},{id:'cream',category:'belarus',names:{ru:'Крем-сыр',hy:'Կրեմ-պանիր'}}];
+ for(const q of ['պանիր','panir','сыр']){const res=storefrontSearch(items,q).map(x=>x.product.id);assert.deepEqual(new Set(res),new Set(['cheese','cream']),q)}
+ assert.equal(storefrontSearch(items,'панировке')[0]?.product.id,'shrimp');
+});
