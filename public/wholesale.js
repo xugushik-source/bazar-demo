@@ -52,6 +52,13 @@ const inScope=p=>{const w=p.profile.ws;
  if(state.brand&&w.brand_id!==state.brand)return false;
  if(state.man&&manOf(p)?.id!==state.man)return false;
  return true};
+// Search uses the same wholesale scope and card renderer as normal browsing.
+export const wsSearchInScope=p=>isWs(p)&&inScope(p);
+export const wsSearchFields=p=>{
+ if(!isWs(p))return {category:[],brand:[],extra:[]};
+ const c=cats().find(c=>c.id===p.profile.ws.category_id),parent=cats().find(x=>x.id===c?.parent_id);
+ return {category:[...Object.values(c?.names||{}),...Object.values(parent?.names||{})],brand:[...Object.values(brandOf(p)?.names||{}),...Object.values(manOf(p)?.names||{})],extra:[p.profile.ws.volume]};
+};
 const logo=(o,fallback)=>o?.logo?`<img src="${ctx.esc(o.logo)}" alt="" width="64" height="64" loading="lazy">`:`<i class="ws-mono" aria-hidden="true">${ctx.esc([...String(fallback||'?')][0].toUpperCase())}</i>`;
 const countOf=(pred)=>wsGoods().filter(pred).length;
 
@@ -126,6 +133,8 @@ function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=m
  `<p class="ws-warn" hidden>${ctx.esc(U(p,'wsMin').replace('{n}',w.min))}</p><p class="ws-total">${head?`<span class="ws-head-weight">${ctx.esc(headLabel(p,q,'wsHeadSelectedWeight'))}</span><br>`:''}${whole(p)?`<span class="ws-whole-weight">${ctx.esc(wholeText('wsWholeWeight',wholeWeight(p,q)))}</span><br>`:''}${ctx.esc(t(whole(p)?'estimated':'wsTotalFor'))}: <b>${ctx.money(cardTotal(p,q))}</b></p>${whole(p)?`<p class="ws-from">${ctx.esc(t('wsWholeSettlement'))}</p>`:''}`+
  `<button type="button" class="primary ws-add" data-ws="add" data-id="${ctx.esc(p.id)}">${ctx.esc(t(line?'wsUpdate':'wsAdd'))}</button>${line?`<p class="inbasket ws-in">${ctx.esc((head?t('wsHeadInCart'):U(p,'wsInCart')).replace('{n}',selected(p,line.selection)))}</p>`:''}`)+`${ctx.availabilityLink?.(p)||''}${showSupplierStockNotice(p)?`<p class="bulk-hint">${ctx.esc(supplierStockNotice(ctx.locale?.()))}</p>`:''}${fruitPhotoCredit(p.art,ctx.locale?.())}</article>`}
 
+export const wsSearchCard=p=>productCard(p);
+
 // Owner 06.12: every section and subsection has its own link: /?cat=wholesale&opt=<category>&brand=<brand>&man=<manufacturer>. The address bar follows the clicks; an unknown id falls back to the whole section.
 const ID=/^[a-z0-9_-]{1,40}$/;
 export function wsRoute(sp){const g=k=>{const v=sp.get(k)||'';return ID.test(v)?v:''};state.cat=g('opt');state.brand=g('brand');state.man=g('man')}
@@ -166,7 +175,7 @@ function setTotal(card,p,v){const warn=card.querySelector('.ws-warn'),n=clamp(p,
 const kg=p=>p?.profile?.ws?.unit==='kg',headKeys={wsPerPiece:'wsPerHead',wsFrom:'wsHeadFrom',wsPcs:'wsHeadPcs',wsMin:'wsHeadMin'},U=(p,k)=>ctx.t(headG(p)?headKeys[k]||k:kg(p)?k+'Kg':k);
 const prod=id=>ctx.data().products.find(p=>p.id===id);
 async function click(el){const a=el.dataset.ws,p=el.dataset.id?prod(el.dataset.id):null;
- if(a==='go'){state.cat=el.dataset.cat??'';state.brand=el.dataset.brand??'';state.man=el.dataset.man??'';syncUrl();ctx.render();return}
+ if(a==='go'){ctx.beforeRoute?.();state.cat=el.dataset.cat??'';state.brand=el.dataset.brand??'';state.man=el.dataset.man??'';syncUrl();ctx.render();return}
  if(!p)return;
  if(a==='dec'||a==='inc'){const card=el.closest('.ws-card'),inp=card.querySelector('[data-ws-qty]'),v=clamp(p,added(p,Number(inp.value)||p.profile.ws.min,a==='inc'?1:-1));state.qty[p.id]=v;inp.value=v;setTotal(card,p,v);return}
  if(a==='add'){const card=el.closest('.ws-card'),v=clamp(p,card.querySelector('[data-ws-qty]').value);state.qty[p.id]=v;setBasket(p,v);ctx.sound('add');ctx.toast(ctx.t('wsAdded'));ctx.render();return}
