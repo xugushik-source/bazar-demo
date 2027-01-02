@@ -1,6 +1,6 @@
 // Presentation-only structure. Every entry is an existing public catalogue route.
 export const groceryFront=['produce','freshmeat','dairymarket','charcuterie','bakery','pantrymarket','coffee','sweets','beverages'];
-export const quickFront=['restaurant','wholesale'];
+export const quickFront=['restaurant'];
 export const otherFront=['homemarket','electronics','auto','belarus'];
 const copy={
  ru:{headline:'Базар с доставкой',intro:'Продукты, готовая еда и товары для дома. По Ахалкалаки и сёлам.',groceries:'Продукты на каждый день',other:'Ещё на Базаре',all:'Все продукты',choose:'Выберите отдел',restaurant:'Ресторан',wholesale:'Опт',produce:'Овощи и фрукты',freshmeat:'Мясо, рыба, заморозка',dairymarket:'Сыр и молочное',charcuterie:'Колбасы и бастурма',bakery:'Хлеб и выпечка',pantrymarket:'Бакалея и орехи',coffee:'Кофе',sweets:'Сладости',beverages:'Напитки',homemarket:'Для дома и ухода',electronics:'Телефоны',auto:'Автотовары',belarus:'Белорусские продукты',vypechka:'Пицца, хачапури, ламаджо',cakes:'Торты и выпечка',allSection:'Все товары'},

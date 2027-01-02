@@ -1,3 +1,4 @@
+import {tierCopy} from './quantity-tiers.js?v=jan02-tiers';
 import {supplierStockUnknown,supplierStockNotice,showSupplierStockNotice} from './supplier-stock.js?v=coffee-clean-dec31';
 import {fruitPhotoCredit} from './fruit-photo-credit.js?v=amul-fruit-dec27';
 import {searchProducts,orderTextWords} from './order-text.js?v=supplier-untracked-dec27';
@@ -125,7 +126,7 @@ const headUnitPrice=p=>ctx.money(roundOptPrice(p.price*1000/headG(p)));
 const headHint=p=>ctx.esc(headLabel(p,1,'wsHeadOneWeight'))+' · '+ctx.money(p.price)+' '+ctx.esc(ctx.t('wsPerHead'));
 function productCard(p){const t=ctx.t,w=p.profile.ws,q=qtyOf(p),b=brandOf(p),m=manOf(p),line=inCart(p),out=(available(p)!=null&&available(p)<w.min)||(whole(p)&&!currentRange(p)),noPrice=!(p.price>0),
  who=b?ctx.name(b):'',head=headG(p);// the brand (EGLE, Domox …) may be written on the card (owner 06.12); the manufacturer and the supplier never are
- return `<article class="product ws-card" data-ws-id="${ctx.esc(p.id)}"><div class="art">${photoHTML(p)}<span class="ws-badge">${ctx.esc(t('group_wholesale'))}</span>${wsAdultCategories.includes(w.category_id)?`<span class="adult-badge">${ctx.esc(t('adultOnly'))}</span>`:''}</div>`+
+ return `<article class="product ws-card" data-ws-id="${ctx.esc(p.id)}"><div class="art">${photoHTML(p)}<span class="ws-badge">${ctx.esc(p.category!=='opt'?(tierCopy[ctx.locale?.()]||tierCopy.ru).only:t('group_wholesale'))}</span>${wsAdultCategories.includes(w.category_id)?`<span class="adult-badge">${ctx.esc(t('adultOnly'))}</span>`:''}</div>`+
  `${who?`<p class="supplier ws-who">${ctx.esc(who)}</p>`:''}<h3>${ctx.esc(ctx.name(p))}</h3>${w.volume&&!ctx.name(p).includes(w.volume)?`<p class="ws-vol">${ctx.esc(w.volume)}</p>`:''}`+
  `<div class="product-foot"><span class="price">${noPrice?ctx.esc(t('wsNoPrice')):(head?'≈ '+headUnitPrice(p):ctx.money(p.price))+`<small>${ctx.esc(head?t('wsPerPieceKg'):whole(p)?t('wsPerPieceKg'):U(p,'wsPerPiece'))}</small>`}</span></div>${head&&!noPrice?`<p class="ws-from">${headHint(p)}</p>`:''}<p class="ws-from">${ctx.esc(U(p,'wsFrom').replace('{n}',w.min))}</p>`+
  (noPrice?'':out?`<p class="ws-out">${ctx.esc(t('wsNoStock'))}</p>`:

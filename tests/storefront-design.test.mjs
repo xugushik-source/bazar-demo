@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {groceryFront,quickFront,otherFront,designCopy} from '../public/storefront-design.js';import {groceryDepartments,isKnownRoute} from '../public/department-nav.js';import {safeCatalogScreen,createCatalogNavigation} from '../public/catalog-navigation.js';
 const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),css=fs.readFileSync(new URL('../public/storefront-modern.css',import.meta.url),'utf8'),html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-test('front page exposes groceries, independent coffee, restaurant and wholesale with no duplicates or lost existing department',()=>{
+test('front page exposes groceries, independent coffee, restaurant with no separate wholesale entry and no duplicates or lost existing department',()=>{
  const all=[...quickFront,...groceryFront,...otherFront];
- assert.equal(new Set(all).size,all.length);assert.ok(all.includes('coffee')&&all.includes('restaurant')&&all.includes('wholesale'));
+ assert.equal(new Set(all).size,all.length);assert.ok(all.includes('coffee')&&all.includes('restaurant')&&!all.includes('wholesale'));
  for(const id of groceryDepartments)assert.ok(all.includes(id),id);
  for(const id of all)assert.ok(isKnownRoute(id),id);
  for(const lang of ['ru','hy','ka'])for(const id of [...all,'headline','intro','groceries','other','all','vypechka','cakes'])assert.ok(designCopy(lang)[id],lang+id);
@@ -14,7 +14,7 @@ test('restaurant shortcut occupies full outer grid, not one product column; resp
  assert.match(css,/\.department-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.restaurant-shortcuts\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.product-action \.quantity-picker\{position:static/);
- assert.match(html,/class="storefront-modern"/);assert.match(html,/storefront-modern\.css\?v=jan02-modern/);
+ assert.match(html,/class="storefront-modern"/);assert.match(html,/storefront-modern\.css\?v=jan02-tiers/);
  const card=app.slice(app.indexOf('function productCard(p)'),app.indexOf('const phone=p'));
  assert.ok(card.indexOf('</div>\x24{cardUntil')<card.indexOf('class="product-action"'));
  assert.ok(card.indexOf('class="product-foot"')<card.indexOf('data-do="quickadd"'));
