@@ -1,7 +1,7 @@
 import {phonePhotos} from './phone-photos.js?v=v2-dec20';
 import {restaurantCategoryIds,restaurantPlaceholder}from './restaurants.js';
 import {autoCategoryIds,autoPlaceholder}from './auto-parts.js';
-import {mediaVersions}from './media-versions.js?v=jan02-photo1';
+import {mediaVersions}from './media-versions.js?v=jan02-chechil';
 // Most images are local; two source-hosted photographs retain their original license links.
 export const remotePhotos={
  ...Object.fromEntries(Object.entries(phonePhotos).filter(([art])=>!mediaVersions[art])),

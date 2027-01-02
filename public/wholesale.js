@@ -4,8 +4,8 @@ import {fruitPhotoCredit} from './fruit-photo-credit.js?v=amul-fruit-dec27';
 import {searchProducts,orderTextWords} from './order-text.js?v=supplier-untracked-dec27';
 import {roundOptPrice}from './opt-price.js';
 import {WHOLE_MAX_COUNT,weightPrice} from './weight-policy.js?v=ws-whole-v1';
-import {mediaVersions} from './media-versions.js?v=jan02-photo1';
-import {remotePhotos,illustrativePhotos,illustrativePhotoLabel} from './photos.js?v=jan02-photo1';
+import {mediaVersions} from './media-versions.js?v=jan02-chechil';
+import {remotePhotos,illustrativePhotos,illustrativePhotoLabel} from './photos.js?v=jan02-chechil';
 // «ОПТ» (owner 05.12): the wholesale storefront and the wholesale lines of the cart. The goods are ordinary shop products that carry
 // profile.ws = {min, step, category_id, brand_id, manufacturer_id, volume}; nothing about cost, markup or stock reaches this file.
 // app.js gives a context (data, language, helpers, basket access) once through init(); the module draws the section and reacts to
