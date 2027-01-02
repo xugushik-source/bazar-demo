@@ -1,10 +1,10 @@
-// Catalogue search is local and scoped; URL changes keep other query parameters
+// Catalogue search is local; URL changes keep other query parameters
 // (referral, attribution and campaign parameters) and legacy section hash links.
 export const catalogQuery=value=>String(value??'').slice(0,60);
 const labels={
- ru:{search:'Поиск в разделе',clear:'Очистить поиск'},
- hy:{search:'Որոնում բաժնում',clear:'Մաքրել որոնումը'},
- ka:{search:'ძიება განყოფილებაში',clear:'ძებნის გასუფთავება'}
+ ru:{search:'Поиск по всему Базару',clear:'Очистить поиск'},
+ hy:{search:'Որոնում ամբողջ Բազարում',clear:'Մաքրել որոնումը'},
+ ka:{search:'ძებნა მთელ ბაზარში',clear:'ძებნის გასუფთავება'}
 };
 export const sectionSearchCopy=lang=>labels[lang]||labels.ru;
 export function catalogURL(current,section,search,wholesale='',isSection=()=>false){

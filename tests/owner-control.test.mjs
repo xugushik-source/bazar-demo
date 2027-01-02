@@ -188,8 +188,13 @@ test('owner 17.11: the source report counts product views and repeat orders next
  for(const event of ['visit','view','view','cart'])await recordHit(DB,{city_id:'akhalkalaki',event,src:'ig_test',lang:'ru',device:'phone',first:true});
  const r=(await sourceReport(DB,'akhalkalaki',30)).sources.find(s=>s.source==='ig_test');assert.ok(r);assert.deepEqual([r.visitors,r.view,r.cart,r.checkout,r.repeat],[1,2,1,0,0]);
  await assert.rejects(recordHit(DB,{city_id:'akhalkalaki',event:'purchase',src:'x'}),/INVALID_INPUT/)}finally{DB.close()}});
-test('owner 17.11: the storefront search matches section names and names in every language',async()=>{const fs=await import('node:fs'),app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.ok(app.includes('searchHay(p).includes(')&&/const searchHay=p=>/.test(app)&&app.includes("t('group_'+g[0])")&&app.includes('Object.values(p.names||{})'))});
+test('owner 17.11: the storefront search matches section names and names in every language without substring noise',async()=>{
+ const {storefrontSearch}=await import('../public/storefront-search.js');
+ const products=[{id:'soap',category:'household',names:{ru:'Мыло',hy:'Օճառ',ka:'საპონი'}},{id:'fuel',category:'auto',names:{ru:'Присадка'}}];
+ const metadata=p=>({category:p.id==='soap'?['Бытовая химия','Կենցաղային քիմիա','საყოფაცხოვრებო ქიმია']:['Автотовары']});
+ for(const term of ['мыло','Օճառ','საპონი','бытовая химия','Կենցաղային քիմիա','საყოფაცხოვრებო ქიმია'])assert.deepEqual(storefrontSearch(products,term,metadata).map(x=>x.product.id),['soap'],term);
+ assert.deepEqual(storefrontSearch(products,'рис',metadata),[]);
+});
 
 test('owner 17.11: a «Позвонить» button (tel: link) is on every storefront screen and in the checkout, in three languages',async()=>{const fs=await import('node:fs'),app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),i18n=fs.readFileSync(new URL('../public/i18n.js',import.meta.url),'utf8'),css=fs.readFileSync(new URL('../public/app.css',import.meta.url),'utf8');
  assert.ok(app.includes('class="call-fab" href="tel:+${BAZAR_PHONE}"')&&app.includes("t('callOrder')")&&css.includes('.call-fab{'));for(const k of['callUs','callOrder'])assert.equal((i18n.match(new RegExp(k+':','g'))||[]).length,3,k)});
