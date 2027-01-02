@@ -82,6 +82,18 @@ export function tierIndex(products){
  const display=products.filter(p=>!byWholesale.has(p.id)&&!alternateByWholesale.has(p.id)).map(p=>ws(p)?{...p,category:displayCat.get(p.id)}:p);
  const result={byRetail,byWholesale,alternateByRetail,alternateByWholesale,displayCat,display};cached.set(products,result);return result;
 }
+// Legacy wholesale URLs keep their original scope and ranking but share the canonical product card.
+export function wholesaleCardProduct(index,p){return index.byWholesale.get(p.id)||index.alternateByWholesale.get(p.id)||p}
+export function unifiedWholesaleGroups(index,groups){
+ const seen=new Set(),result={};
+ for(const group of ['primary','other','opposite'])result[group]=groups[group].map(p=>wholesaleCardProduct(index,p)).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true});
+ return result;
+}
+export function wholesaleMinimumSelection(r,w){
+ if(!w)return null;
+ const n=tierMin(w);
+ return mode(r)==='WEIGHED'?{grams:n}:mode(r)==='WHOLE_BY_WEIGHT'?{count:n,range_id:r.profile.ranges[0].id}:{count:n};
+}
 export function tierValid(p,s){
  const n=qty(p,s),min=tierMin(p),step=tierStep(p);
  return Number.isSafeInteger(n)&&n>=min&&(n-min)%step===0;
